@@ -30,7 +30,9 @@ const scanClose = (text, open) => {
 };
 
 const v = (rule, file, line, name, detail) => ({ rule, file, line, name, detail });
-const isCode = (path) => /\.(m?js)$/.test(path) && !path.startsWith('prototype/') && !path.startsWith('node_modules/');
+const RULE_SOURCES = new Set(['scripts/rules.mjs', 'tests/scripts/rules.test.mjs']);
+const isScript = (path) => /\.(m?js|cjs)$/.test(path);
+const isCode = (path) => (isScript(path) || path.endsWith('.html')) && !path.startsWith('prototype/') && !path.startsWith('node_modules/');
 
 const sizeRules = (path, text) => [
   ...(text.split('\n').length > MAX_MODULE_LINES ? [v('max-module-lines', path, 1, '', `${text.split('\n').length} lines > ${MAX_MODULE_LINES}`)] : []),
@@ -38,17 +40,26 @@ const sizeRules = (path, text) => [
     .map((s) => v('max-function-lines', path, s.start, s.name, `${s.lines} lines > ${MAX_FUNCTION_LINES}`)),
 ];
 
+// Real provider endpoints or key names: only the gateway may touch them, tests included (no live calls in tests).
+const PROVIDER_RE = /dashscope|aliyuncs\.com|deepseek\.com|openai\.com|anthropic\.com|generativelanguage|DASHSCOPE_(API_KEY|BASE_URL)|DEEPSEEK_API_KEY/i;
+// Setting auth headers outside the gateway (tests may assert on them against a local stub).
+const AUTH_RE = /['"]authorization['"]\s*[,:]|\bauthorization\s*:|\bBearer\s/i;
+
 const LINE_RULES = [
-  { rule: 'excuse-comment', when: () => true, re: /\/\/.*\b(should never happen|just in case|defensive)\b|\/\*.*\b(should never happen|just in case|defensive)\b/i },
+  { rule: 'excuse-comment', when: (p) => !p.startsWith('tests/'), re: /(\/\/|\/\*|^\s*\*).*\b(should (never|not) happen|just in case|defensive(ly)?)\b/i },
   { rule: 'impure-lib', when: (p) => p.startsWith('js/lib/'), re: /\bconsole\.|\bDate\.now\(|\bnew Date\(\)|\bMath\.random\(|\bfetch\(|\bdocument\.|\bwindow\.|\blocalStorage\b/ },
-  { rule: 'provider-outside-gateway', when: (p) => !GATEWAY_FILES.has(p), re: /dashscope\.aliyuncs\.com|api\.deepseek\.com|\bAuthorization\b\s*['"]?\s*:/i },
+  { rule: 'provider-outside-gateway', when: (p) => !GATEWAY_FILES.has(p) && !RULE_SOURCES.has(p), re: PROVIDER_RE },
+  { rule: 'provider-outside-gateway', when: (p) => !GATEWAY_FILES.has(p) && !RULE_SOURCES.has(p) && !p.startsWith('tests/'), re: AUTH_RE },
 ];
 
 const lineRules = (path, text) => text.split('\n').flatMap((line, i) => LINE_RULES
-  .filter((r) => !path.startsWith('tests/') && r.when(path) && r.re.test(line))
+  .filter((r) => r.when(path) && r.re.test(line))
   .map((r) => v(r.rule, path, i + 1, line.trim().slice(0, 80), line.trim().slice(0, 120))));
 
-export const checkFile = ({ path, text }) => (isCode(path) ? [...sizeRules(path, text), ...lineRules(path, text)] : []);
+const dedupe = (vs) => vs.filter((x, i) => vs.findIndex((y) => y.rule === x.rule && y.line === x.line) === i);
+
+export const checkFile = ({ path, text }) => (isCode(path)
+  ? dedupe([...(isScript(path) ? sizeRules(path, text) : []), ...lineRules(path, text)]) : []);
 
 export const checkRoot = ({ rootFiles, agents }) => [
   ...rootFiles.filter((f) => f.endsWith('.md') && !ROOT_DOCS.has(f))

@@ -3,6 +3,7 @@ import { test, expect } from './evidence.mjs';
 
 const TITLE = 'Write the T0 journey';
 const itemNamed = (page) => page.evaluate((t) => fetch('/api/data/items').then((r) => r.json()).then((l) => l.find((i) => i.title === t)), TITLE);
+const nextDay = (key) => new Date(Date.parse(`${key}T12:00:00Z`) + 86_400_000).toISOString().slice(0, 10);
 const center = async (loc) => { const b = await loc.boundingBox(); return [b.x + b.width / 2, b.y + b.height / 2]; };
 
 const addTask = async (page, { shot, check }) => {
@@ -32,13 +33,13 @@ const deferIt = async (page, { shot, check }) => {
   const card = page.locator('[data-item]', { hasText: TITLE });
   await card.locator('[data-action=defer]').click();
   await page.locator('#df-reason').fill('Low energy');
-  const nextDay = await page.locator('#df-next-day').inputValue();
+  const before = await itemNamed(page);
   await shot('defer-dialog');
   await page.locator('#defer-form button[type=submit]').click();
   await expect.poll(async () => (await itemNamed(page))?.defers?.length).toBe(1);
   await shot('deferred');
   const d = await itemNamed(page);
-  check('defer moved it to the next day, kept the hour, recorded the reason', d.date === nextDay && d.slot === 16 && d.defers[0].reason === 'Low energy', d);
+  check('defer moved it to the next day, kept the hour, recorded the reason', d.date === nextDay(before.date) && d.slot === 16 && d.defers[0].reason === 'Low energy', d);
   check("the task left today's Day view", (await card.count()) === 0);
 };
 

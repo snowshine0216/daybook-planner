@@ -5,3 +5,4 @@ playwright-report/
 verification/runs/*/*.png
 verification/runs/*/**/*.png
 .env
+.env.*

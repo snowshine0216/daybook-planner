@@ -68,9 +68,8 @@ test('compareBaseline: only new violations fail; fixed ones are reported as stal
   assert.deepEqual(stale, ['max-module-lines|b.js|']);
 });
 
-test('tests/ may hold rule fixtures: line rules skip it, size rules still apply', () => {
-  const src = "// just in case\nfetch('https://api.deepseek.com');";
-  assert.deepEqual(checkFile({ path: 'tests/x.test.mjs', text: src }), []);
+test('tests/ may hold excuse-comment fixtures; size rules still apply', () => {
+  assert.deepEqual(checkFile({ path: 'tests/x.test.mjs', text: '// just in case' }), []);
   assert.deepEqual(checkFile({ path: 'tests/x.test.mjs', text: lines(201, '// c') }).map((x) => x.rule), ['max-module-lines']);
 });
 
@@ -78,4 +77,26 @@ test('line-rule names are the line text, so baseline keys survive line shifts', 
   const [a] = checkFile({ path: 'js/lib/x.js', text: 'const d = new Date();' });
   const [b] = checkFile({ path: 'js/lib/x.js', text: '\n\nconst d = new Date();' });
   assert.equal(a.name, b.name);
+});
+
+test('provider rule catches env-based URLs, header setters, key names, other hosts, .cjs and inline HTML (T0 grade D1)', () => {
+  const bad = [
+    'fetch(`${process.env.DASHSCOPE_BASE_URL}/chat`)',
+    "headers.set('Authorization', k)",
+    "const k = process.env.DEEPSEEK_API_KEY;",
+    "fetch('https://api.openai.com/v1/chat')",
+    "const h = { authorization: 'Bearer ' + k };",
+  ];
+  bad.forEach((line) => assert.deepEqual(checkFile({ path: 'js/app/x.js', text: line }).map((x) => x.rule), ['provider-outside-gateway'], line));
+  assert.deepEqual(checkFile({ path: 'scripts/x.cjs', text: bad[0] }).map((x) => x.rule), ['provider-outside-gateway']);
+  assert.deepEqual(checkFile({ path: 'index.html', text: `<script>${bad[1]}</script>` }).map((x) => x.rule), ['provider-outside-gateway']);
+});
+
+test('tests may not call real providers either; only the rules fixture file is exempt', () => {
+  assert.deepEqual(checkFile({ path: 'tests/server/llm.test.mjs', text: "fetch('https://api.deepseek.com')" }).map((x) => x.rule), ['provider-outside-gateway']);
+  assert.deepEqual(checkFile({ path: 'tests/server/llm.test.mjs', text: "assert.equal(req.headers.authorization, 'Bearer k')" }), []);
+});
+
+test('excuse rule also catches block-comment lines and "should not happen"', () => {
+  assert.deepEqual(checkFile({ path: 'js/app/x.js', text: '/*\n * this should not happen\n */' }).map((x) => x.rule), ['excuse-comment']);
 });

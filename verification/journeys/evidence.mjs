@@ -10,11 +10,12 @@ export const test = base.extend({
     const dir = join(runDir, info.title.split(' ')[0]);
     mkdirSync(dir, { recursive: true });
     const checks = [];
+    const shots = { n: 0 };
     const errors = [];
     page.on('pageerror', (e) => errors.push(String(e)));
     page.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource/.test(m.text())) errors.push(m.text()); });
     page.on('response', (r) => { if (r.status() >= 400 && !/fonts\.(googleapis|gstatic)/.test(r.url())) errors.push(`${r.status()} ${r.url()}`); });
-    const shot = (name) => page.screenshot({ path: join(dir, `${String(checks.length).padStart(2, '0')}-${name}.png`) });
+    const shot = (name) => { shots.n += 1; return page.screenshot({ path: join(dir, `${String(shots.n).padStart(2, '0')}-${name}.png`) }); };
     const check = (name, ok, detail = null) => { checks.push({ name, ok: Boolean(ok), detail }); expect(ok, `${name}: ${JSON.stringify(detail)}`).toBeTruthy(); };
     await use({ shot, check, dir });
     checks.push({ name: 'no console or page errors', ok: errors.length === 0, detail: errors });
