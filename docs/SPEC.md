@@ -186,3 +186,11 @@ Existing style holds (see `CLAUDE.md`). Unit (`node:test`) for every pure functi
 3. **Notes-to-LLM:** default OFF.
 4. **Rolling horizon:** 7 days of daily blocks; the Sunday check-in plans the next week.
 5. **"Add anyway":** allowed for the user's own edits. LLM output is always held to the hard rules.
+
+## 15. Amendments after approval (clarifications only; behaviour changes go to Snow first)
+
+| Date | Section | Change | Why |
+|---|---|---|---|
+| 2026-12-15 | §4 `llm-gateway`, §5 coverage | The gateway is `server/llm.mjs` **and** `server/providers.mjs`; retry waits 1s; deterministic steps write spans | T2 grade N7: the text named one file, the rule enforces two |
+| 2026-12-15 | §4 `traces` | Spans are written via `POST /api/traces/spans` and read via `GET /api/traces/:traceId/spans`; span records carry `spanId`, `traceId`, `parentId`, server-set `ts` | T2 grade S6/N14: the pipeline runs in the browser, so spans need a route |
+| 2026-12-15 | §4 `scheduler` | The validator also flags `gave_up` (fewer useful hours than the rule-based scheduler places) and refuses malformed input (`input`) | T3 grade D4/D7: "no giving up on feasible" was only an eval grader |

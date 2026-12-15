@@ -27,3 +27,14 @@ test('deterministic spans (validate, fallback, user review) are stored per pipel
   assert.deepEqual((await store.spans('pl_x')).map((s) => [s.name, s.kind, s.totalMs]), [['validate', 'det', 3]]);
   assert.deepEqual(await store.list(), []);
 });
+
+test('span records use server-owned type, spanId and ts; callers cannot forge a trace (T2 grade N13, N14)', async () => {
+  const store = createTraceStore({ dir: tempDir(), now: () => '2026-12-16T02:30:00.000Z' });
+  await store.span({ type: 'trace', id: 'tr_fake', spanId: 'mine', traceId: 'pl_x', parentId: 'tr_1', name: 'validate', kind: 'det', totalMs: 2, result: { ok: true } });
+  assert.deepEqual(await store.list(), []);
+  const [s] = await store.spans('pl_x');
+  assert.equal(s.type, 'span');
+  assert.match(s.spanId, /^sp_/);
+  assert.equal(s.id, undefined);
+  assert.deepEqual([s.parentId, s.name, s.ts], ['tr_1', 'validate', '2026-12-16T02:30:00.000Z']);
+});

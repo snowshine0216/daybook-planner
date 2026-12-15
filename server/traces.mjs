@@ -33,7 +33,9 @@ export const createTraceStore = ({ dir, offsetHours = 8, now = () => new Date().
     await append(type === 'labels' ? { type, id, labels: payload } : { type: 'outcome', id, outcome: payload }, trace.ts);
     return true;
   };
-  const span = ({ at = now(), ...s }) => append({ type: 'span', id: `sp_${randomUUID()}`, ts: at, ...s }, at);
+  // Server-owned fields are set here, never taken from the caller.
+  const span = ({ at = now(), traceId, parentId = null, name, kind = 'det', totalMs = null, result = null }) =>
+    append({ type: 'span', spanId: `sp_${randomUUID()}`, traceId, parentId, ts: at, name, kind, totalMs, result }, at);
   const spans = async (traceId) => (await records()).filter((r) => r.type === 'span' && r.traceId === traceId);
   return { append, list, update, span, spans, files };
 };

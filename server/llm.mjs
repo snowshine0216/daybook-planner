@@ -10,11 +10,12 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 export const pickParams = (params = {}) => Object.fromEntries(Object.entries(params ?? {}).filter(([k]) => PARAMS.has(k)));
 
+// Provider extras (e.g. qwen-nothink's enable_thinking:false) win over request params: a model id means one config.
 // Provider error text can echo a masked key tail; never store it.
 export const redact = (text) => String(text ?? '').replace(/sk-[\w-]+/g, 'sk-[redacted]').replace(/\*{3,}[\w-]*/g, '[redacted]').slice(0, 300);
 
 const requestBody = (p, req) => ({
-  ...p.extra, ...pickParams(req.params), model: p.model, messages: req.messages,
+  ...pickParams(req.params), ...p.extra, model: p.model, messages: req.messages,
   ...(req.json ? { response_format: { type: 'json_object' } } : {}),
 });
 
@@ -53,7 +54,7 @@ const attempt = async ({ fetchFn, p, key, body, timeoutMs, json }) => {
 
 const traceInput = (req, p, n, r, id, at, appVersion, prices) => ({
   id, traceId: req.traceId, parentId: req.parentId, at, job: req.job, model: req.model, provider: p.provider,
-  params: { ...p.extra, ...pickParams(req.params), json: Boolean(req.json) }, request: { messages: req.messages }, response: r.response,
+  params: { ...pickParams(req.params), ...p.extra, json: Boolean(req.json) }, request: { messages: req.messages }, response: r.response,
   usageRaw: r.usageRaw, timing: r.timing, attempt: n, status: r.status, error: r.error, prices, promptVersion: req.promptVersion, appVersion,
 });
 

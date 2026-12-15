@@ -29,6 +29,24 @@ const updateTrace = async (req, res, ctx, id, kind) => {
   return found ? sendJson(res, 200, { ok: true }) : sendJson(res, 404, { error: `unknown trace ${id}` });
 };
 
+const ID_RE = /^[\w.:-]{1,120}$/;
+const SPAN_KINDS = ['det', 'user', 'llm'];
+export const spanError = (s) => {
+  if (!s || typeof s !== 'object' || Array.isArray(s)) return 'span must be an object';
+  if (!ID_RE.test(s.traceId ?? '') || (s.parentId != null && !ID_RE.test(s.parentId))) return 'traceId (and parentId) must be ids';
+  if (!JOB_RE.test(s.name ?? '') || !SPAN_KINDS.includes(s.kind ?? 'det')) return `name must be a job-like id; kind one of ${SPAN_KINDS}`;
+  return s.totalMs == null || (Number.isFinite(s.totalMs) && s.totalMs >= 0) ? null : 'totalMs must be a number ≥ 0';
+};
+
+const addSpan = async (req, res, ctx) => {
+  const { value, error } = parseJson(await readBody(req));
+  const bad = error ?? spanError(value);
+  if (bad) return sendJson(res, 400, { error: bad });
+  const { traceId, parentId, name, kind, totalMs, result } = value;
+  await ctx.traces.span({ traceId, parentId, name, kind, totalMs, result });
+  return sendJson(res, 201, { ok: true });
+};
+
 const decode = (s) => { try { return decodeURIComponent(s); } catch { return null; } };
 const query = (url) => Object.fromEntries(new URL(url, 'http://x').searchParams);
 
@@ -39,6 +57,8 @@ export const handleLlm = (req, res, ctx) => {
   if (path === '/api/llm/status' && req.method === 'GET') return sendJson(res, 200, { models: keyStatus(ctx.registry, ctx.env) });
   if (parts[0] === 'llm' && parts.length === 2 && req.method === 'POST') return callLlm(req, res, ctx, parts[1]);
   if (path === '/api/traces' && req.method === 'GET') return ctx.traces.list(query(req.url)).then((l) => sendJson(res, 200, l));
+  if (path === '/api/traces/spans' && req.method === 'POST') return addSpan(req, res, ctx);
+  if (parts[0] === 'traces' && parts[2] === 'spans' && parts.length === 3 && req.method === 'GET') return ctx.traces.spans(parts[1]).then((l) => sendJson(res, 200, l));
   if (parts[0] === 'traces' && parts[2] === 'outcome' && req.method === 'PATCH') return updateTrace(req, res, ctx, parts[1], 'outcome');
   if (parts[0] === 'traces' && parts[2] === 'labels' && req.method === 'PUT') return updateTrace(req, res, ctx, parts[1], 'labels');
   return sendJson(res, 404, { error: 'unknown llm route' });

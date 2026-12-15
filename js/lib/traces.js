@@ -28,11 +28,17 @@ export const normalizeUsage = (raw = {}) => {
 const line = (kind, tokens, rate) => ({ kind, tokens, rate, amount: (tokens * rate) / 1e6 });
 
 // Cost of one call from provider-reported usage. Reasoning tokens are part of output (completion_tokens).
+const RATE_KEYS = ['input', 'inputCached', 'output'];
+const ratesOk = (r) => Boolean(r) && RATE_KEYS.every((k) => Number.isFinite(r[k]));
+const noCost = (prices, reason) => ({ currency: prices?.currency ?? null, amount: null, priceVersion: prices?.version ?? null, reason });
+
+// A missing or malformed price never throws: the call is already paid for, so the trace must still be written.
 export const costOf = (usage, model, prices, iso) => {
-  const m = prices.models[model];
-  if (!m) return { currency: prices.currency, amount: null, priceVersion: prices.version, reason: `no price for ${model}` };
-  const band = priceBand(m, iso);
-  const rates = m.bands[band];
+  const m = prices?.models?.[model];
+  if (!m) return noCost(prices, `no price for ${model}`);
+  const band = m.bands ? priceBand(m, iso) : null;
+  const rates = m.bands?.[band];
+  if (!ratesOk(rates)) return noCost(prices, `malformed price for ${model} (${band})`);
   const lines = [
     line('input', usage.input - usage.inputCached, rates.input),
     line('inputCached', usage.inputCached, rates.inputCached),

@@ -106,6 +106,8 @@ test('qwen-nothink sends enable_thinking:false to the qwen model and prices as q
   const [t] = await tracesOf(r);
   assert.equal(t.model, 'qwen-nothink');
   assert.equal(t.cost.band, 'standard');
+  await ask('qwen-nothink', { params: { enable_thinking: true } });
+  assert.equal(seen.at(-1).body.enable_thinking, false, 'a request cannot turn thinking back on (T2 grade N10)');
 });
 
 test('unknown model is rejected without a call or a trace', async () => {

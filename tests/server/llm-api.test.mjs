@@ -68,3 +68,12 @@ test('malformed percent-encoding is a 4xx, never a crash (T2 grade B2)', async (
 test('labels for an unknown trace id → 404', async () => {
   assert.equal((await api('/api/traces/tr_nope/labels', { method: 'PUT', body: '{"labels":["x"]}' })).status, 404);
 });
+
+test('spans: POST /api/traces/spans (validated) and GET /api/traces/:traceId/spans (T2 grade S6)', async () => {
+  const span = { traceId: 'pl_api', name: 'schedule.validate', kind: 'det', totalMs: 3, result: { violations: 0 } };
+  assert.equal((await api('/api/traces/spans', { method: 'POST', body: JSON.stringify(span) })).status, 201);
+  assert.equal((await api('/api/traces/spans', { method: 'POST', body: JSON.stringify({ ...span, traceId: '' }) })).status, 400);
+  assert.equal((await api('/api/traces/spans', { method: 'POST', body: JSON.stringify({ ...span, totalMs: 'x' }) })).status, 400);
+  const got = await (await api('/api/traces/pl_api/spans')).json();
+  assert.deepEqual(got.map((s) => [s.name, s.totalMs, s.result.violations]), [['schedule.validate', 3, 0]]);
+});

@@ -90,3 +90,12 @@ test('foldTraces applies updates even when they were read before their trace (cl
 test('usage with more cached than input tokens is clamped (no negative cost lines)', () => {
   assert.deepEqual(normalizeUsage({ prompt_tokens: 5, completion_tokens: 1, prompt_cache_hit_tokens: 9 }), { input: 5, inputCached: 5, output: 1, reasoning: 0 });
 });
+
+test('a malformed price entry gives amount null with a reason, never a throw (T2 grade N5)', () => {
+  const usage = normalizeUsage({ prompt_tokens: 10, completion_tokens: 5 });
+  const broken = { ...PRICES, models: { ...PRICES.models, 'deepseek-flash': { ...ds, bands: {} } } };
+  const c = costOf(usage, 'deepseek-flash', broken, '2026-12-16T02:30:00.000Z');
+  assert.equal(c.amount, null);
+  assert.match(c.reason, /price/);
+  assert.equal(costOf(usage, 'deepseek-flash', undefined, '2026-12-16T02:30:00.000Z').amount, null);
+});
