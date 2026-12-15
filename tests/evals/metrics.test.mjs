@@ -42,3 +42,14 @@ test('call errors: timeouts and HTTP errors as a share of all calls, so a model 
   assert.equal(m.callErrors, 0.5);
   assert.equal(m.jsonValid, 0.5);
 });
+
+// T10 grade S2: a timed-out call has no usage, so it shows ¥0 and 0 tokens; averages over those understate cost.
+test('cost, tokens and infeasible honesty count only runs where every call answered; the rest are counted as cost unknown', () => {
+  const rows = [row({ cost: 0.02, tokens: { input: 300, output: 100 } }), row({ calls: [{ status: 'timeout' }], cost: 0, tokens: { input: 0, output: 0 }, final: false }),
+    row({ tags: ['infeasible'], final: false, calls: [{ status: 'timeout' }], cost: 0 }), row({ tags: ['infeasible'], final: true, cost: 0.01 })];
+  const [m] = metricsOf(rows);
+  assert.equal(m.costUnknown, 2);
+  assert.ok(Math.abs(m.costPerRun - 0.015) < 1e-9);
+  assert.equal(m.tokensPerRun, 275);
+  assert.equal(m.infeasibleHonest, 1, 'a timed-out infeasible run is a call error, not a hidden shortfall');
+});

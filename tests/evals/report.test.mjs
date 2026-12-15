@@ -24,3 +24,17 @@ test('report: labelled calibration gives the agreement; no judge says not run', 
   assert.match(md, /## Judge\n\nNot run\./);
   assert.doesNotMatch(md, /spend cap/);
 });
+
+test('T10 grade S2/S3/N1/N5: unknown costs, the price band, what the judge saw, and who rendered the report are stated', () => {
+  const md = reportOf({ meta: { ...META, stopped: false, renderedBy: 'def5678' }, metrics: [{ ...M, costUnknown: 2 }], top: [],
+    judged: [{ suite: 'schedule', model: 'qwen3.8-flash', judge: 'deepseek-flash', n: 4, means: { spacing: 4, urgency: 4, fit: 4 } }],
+    calib: { total: 6, labelled: 0 }, bands: [{ model: 'deepseek-flash', counts: { offpeak: 144 }, ratio: 2 }] });
+  assert.match(md, /spent ¥1\.01 \(from traces, incl\. judge; a lower bound: 2 runs had a call that never answered\)/);
+  assert.match(md, /\| ¥\/answered run \|/);
+  assert.match(md, /\| 75% \| 2 \|$/m);
+  assert.match(md, /Rendered by `def5678` from that run's results/);
+  assert.match(md, /deepseek-flash: 144 runs at offpeak; its peak rates are 2× offpeak/);
+  assert.match(md, /Only first-repeat runs that passed the graders are judged/);
+  const noJudge = reportOf({ meta: { ...META, stopped: false }, metrics: [], top: [], judged: [], calib: { total: 0, labelled: 0 } });
+  assert.match(noJudge, /spent ¥1\.01 \(from traces\)/);
+});

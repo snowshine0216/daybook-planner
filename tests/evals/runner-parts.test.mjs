@@ -58,3 +58,9 @@ test('the pool is a shared queue: a slow job does not hold back jobs that anothe
   assert.deepEqual(await runPool(jobs, 2, worker), ['slowA', 'fast1', 'fast2', 'fast3']);
   assert.deepEqual(order, ['fast1', 'fast2', 'fast3', 'slowA'], 'round-robin lanes would put fast2 behind slowA');
 });
+
+test('T10 grade S2: an attempt that timed out has no usage, so the run cost is unknown, not ¥0; bands are kept', () => {
+  const t = { ...T('x', 0, 0, 0, 60000), status: 'timeout' };
+  assert.equal(totalsOf([t], 'x').cost, null);
+  assert.deepEqual(totalsOf([{ ...T('y', 0.01, 1, 1, 1), status: 'ok', cost: { amount: 0.01, band: 'offpeak' } }], 'y').bands, ['offpeak']);
+});
