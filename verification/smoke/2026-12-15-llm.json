@@ -6,8 +6,8 @@
       "ok": true,
       "sum": 5
     },
-    "ms": 464,
-    "traceId": "tr_cf287c7a-980c-408f-889b-19a3e5d7eae3",
+    "ms": 729,
+    "traceId": "tr_c47c9c05-9429-4ada-a5ec-104b8862542d",
     "usage": {
       "input": 73,
       "inputCached": 0,
@@ -62,30 +62,30 @@
       "ok": true,
       "sum": 5
     },
-    "ms": 1637,
-    "traceId": "tr_4b34a96e-47a6-43c2-8f4d-7f937b591c61",
+    "ms": 1877,
+    "traceId": "tr_5c93daca-1a88-447c-8ff5-81b535d8f037",
     "usage": {
       "input": 74,
       "inputCached": 0,
-      "output": 57,
-      "reasoning": 45
+      "output": 62,
+      "reasoning": 50
     },
     "usageRaw": {
       "prompt_tokens": 74,
-      "completion_tokens": 57,
-      "total_tokens": 131,
+      "completion_tokens": 62,
+      "total_tokens": 136,
       "prompt_tokens_details": {
         "cached_tokens": 0,
         "text_tokens": 74
       },
       "completion_tokens_details": {
         "text_tokens": 11,
-        "reasoning_tokens": 45
+        "reasoning_tokens": 50
       }
     },
     "cost": {
       "currency": "CNY",
-      "amount": 0.0002131,
+      "amount": 0.0002266,
       "band": "standard",
       "priceVersion": "2026-12-15",
       "lines": [
@@ -103,9 +103,9 @@
         },
         {
           "kind": "output",
-          "tokens": 57,
+          "tokens": 62,
           "rate": 2.7,
-          "amount": 0.0001539
+          "amount": 0.0001674
         }
       ]
     },
@@ -118,29 +118,29 @@
       "ok": true,
       "sum": 5
     },
-    "ms": 519,
-    "traceId": "tr_550869b2-fbbd-41c8-a9c5-773ce12b5aaf",
+    "ms": 624,
+    "traceId": "tr_77207e2e-653f-44a4-8019-e3d10e70adc2",
     "usage": {
       "input": 38,
       "inputCached": 0,
-      "output": 11,
+      "output": 9,
       "reasoning": 0
     },
     "usageRaw": {
       "prompt_tokens": 38,
-      "completion_tokens": 11,
-      "total_tokens": 49,
+      "completion_tokens": 9,
+      "total_tokens": 47,
       "prompt_tokens_details": {
         "cached_tokens": 0,
         "text_tokens": 38
       },
       "completion_tokens_details": {
-        "text_tokens": 11
+        "text_tokens": 9
       }
     },
     "cost": {
       "currency": "CNY",
-      "amount": 0.00006010000000000001,
+      "amount": 0.0000547,
       "band": "standard",
       "priceVersion": "2026-12-15",
       "lines": [
@@ -158,9 +158,9 @@
         },
         {
           "kind": "output",
-          "tokens": 11,
+          "tokens": 9,
           "rate": 2.7,
-          "amount": 0.000029700000000000004
+          "amount": 0.0000243
         }
       ]
     },
