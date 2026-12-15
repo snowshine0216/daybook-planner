@@ -48,13 +48,19 @@ export const pursuitProgress = (p, items) => {
   return { done, planned, remaining: Math.max(0, p.effortHours - done), pct: Math.min(100, Math.round((done / p.effortHours) * 100)) };
 };
 
-// Scheduler pursuits: active, dated, with hours left. The scheduler takes one prerequisite (`after`).
-export const toScheduleInput = (pursuits, items) => {
-  const ready = pursuits.filter((p) => p.status === 'active' && p.deadline && pursuitProgress(p, items).remaining > 0);
+// Hours still to place: effort minus done, minus open blocks already planned from `today` on (when given).
+const toPlace = (p, items, today) => {
+  const planned = today ? hoursOf(items.filter((i) => i.pursuitId === p.id && i.status !== 'done' && i.date && i.date >= today)) : 0;
+  return Math.max(0, pursuitProgress(p, items).remaining - planned);
+};
+
+// Scheduler pursuits: active, due today or later, with hours left. The scheduler takes one prerequisite (`after`).
+export const toScheduleInput = (pursuits, items, today = null) => {
+  const ready = pursuits.filter((p) => p.status === 'active' && p.deadline && (!today || p.deadline >= today) && toPlace(p, items, today) > 0);
   const ids = new Set(ready.map((p) => p.id));
   return ready.map((p) => {
     const after = p.prerequisites.find((id) => ids.has(id));
     const { id, title, deadline, minSession, maxSession } = p;
-    return { id, title, effortHours: pursuitProgress(p, items).remaining, deadline, minSession, maxSession, ...(after ? { after } : {}) };
+    return { id, title, effortHours: toPlace(p, items, today), deadline, minSession, maxSession, ...(after ? { after } : {}) };
   });
 };
