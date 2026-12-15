@@ -34,7 +34,7 @@ const exportBoth = async (page, { shot, check }) => {
   check('the plan downloads as daybook-plan-<date>.json in daybook.plan/v1 with 1 goal, 2 milestones, 3 pursuits, 2 targets, 2 blocks',
     json.name === 'daybook-plan-2026-12-16.json' && f.schema === 'daybook.plan/v1' && expectedCounts(f) === '+1 goal, +2 milestones, +3 pursuits, +2 week targets, +2 blocks', json.name);
   check('the progress report downloads as Markdown with the goal, its pace and the burn-up table',
-    report.name === 'daybook-progress-2026-12-16.md' && /## Ship a RAG demo — /.test(report.text) && /\| Month \| Planned \| Done \|/.test(report.text), report.text.slice(0, 300));
+    report.name === 'daybook-progress-2026-12-16.md' && /## Ship a RAG demo — /.test(report.text) && /\| Month \| Planned \(cumulative\) \| Done \(cumulative\) \|/.test(report.text), report.text.slice(0, 300));
   return { text: json.text, file: f };
 };
 
