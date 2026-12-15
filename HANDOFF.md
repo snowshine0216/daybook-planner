@@ -35,7 +35,7 @@ Unit totals and journeys: 300 unit tests. Journeys (8):
 | J2 | 15 |
 | J3 | 17 |
 | J10 | 12 |
-| J10b | 9 |
+| J10b | 10 |
 | J11 | 11 |
 | J12 | 14 |
 
