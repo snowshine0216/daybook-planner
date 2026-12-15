@@ -34,11 +34,13 @@ const positions = (text, link) => {
   return at(0, []);
 };
 
-// A copy that stops where the text's link goes on is cut off (NS1): the link continues with ASCII, like "(", or the
-// copy ends on a separator, like "/" before "卡尔曼". A script change right after a word ("x" + "を") is a real end.
+// A copy that stops where the text's link goes on is cut off (NS1): the link continues with ASCII, like "(", the copy
+// ends on a separator, like "/" before "卡尔曼", or it stops between two non-ASCII letters. "x" + "を" is a real end.
 const SEPARATOR = /[/_\-=?&#%(]$/;
+// Non-ASCII on both sides of the cut: the copy stopped inside a word like 卡尔曼|滤波 (T4 re-grade NS1′).
+const nonAscii = (ch) => Boolean(ch) && /[^\x00-\x7f]/.test(ch);
 const cutOff = (text, l, i) => extractLinks(text).some((full) => full.length > l.length && full.startsWith(l)
-  && positions(text, full).includes(i) && (/[\x21-\x7e]/.test(full[l.length]) || SEPARATOR.test(l)));
+  && positions(text, full).includes(i) && (/[\x21-\x7e]/.test(full[l.length]) || SEPARATOR.test(l) || (nonAscii(l.at(-1)) && nonAscii(full[l.length]))));
 
 export const isVerbatimLink = (text, link) => {
   const s = String(text ?? '');

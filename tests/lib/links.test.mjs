@@ -42,3 +42,10 @@ test('a copy cut off before the rest of the link is refused (T4 re-grade NS1); a
 test('angle brackets and quotes end a link (T4 re-grade N-b)', () => {
   assert.deepEqual(extractLinks('<https://a.com/x> and "https://b.com/y"'), ['https://a.com/x', 'https://b.com/y']);
 });
+
+test('a copy cut inside a CJK path segment is refused (T4 re-grade NS1′); a full CJK link is kept', () => {
+  const text = '读 https://zh.wikipedia.org/wiki/卡尔曼滤波 吧';
+  assert.equal(isVerbatimLink(text, 'https://zh.wikipedia.org/wiki/卡尔曼'), false);
+  assert.ok(isVerbatimLink(text, 'https://zh.wikipedia.org/wiki/卡尔曼滤波'));
+  assert.ok(isVerbatimLink('https://a.com/xを読む', 'https://a.com/x'));
+});
