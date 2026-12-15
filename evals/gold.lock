@@ -64,7 +64,7 @@
     "js/lib/roadmap-checks.js": "832a766dcb0e0a90d949ab6e9836a7df2ac59622f8d2bf0646341705fea0a017",
     "js/lib/roadmap-edit.js": "a12c68733aad6699b0bdefd0f748cc3f5bfe718edc1ebec815002dec8572d696",
     "js/lib/roadmap-load.js": "809f4f7dbd9361abd930730afa1e2523df8aab4766a246411c7bb6d829cfd9ec",
-    "js/lib/roadmap-prompt.js": "c222b594b3d7e763285c8ac9a6ac9515062610b4bc1d2a009edaf5417653cdae",
+    "js/lib/roadmap-prompt.js": "79ddbf909b0d94c7c6ec6290df6e1dd94272610684c93342ee37a6b78b0880a9",
     "js/lib/roadmap-shape.js": "c20c7de5ce0c0f5eccb8d36a6f6430f7aeadc68ab5613df0d1e130af1baa1179",
     "js/lib/roadmap-weeks.js": "fec483888d838a5db6280cfdc8164efa5aa6328d76d783c60273455b1f2aabbc",
     "js/lib/roadmap.js": "97617e63ba9ee849a5f1e2444ea06263751bb781d603b29375e98a6fe04e9f98",
