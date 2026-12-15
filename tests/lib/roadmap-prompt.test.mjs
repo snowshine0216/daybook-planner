@@ -15,7 +15,7 @@ test('the prompt fixes today, the weekly free hours and the rolling horizon, and
   assert.match(system.content, /copy links exactly/i);
   const body = JSON.parse(user.content);
   assert.deepEqual([body.today, body.weeklyFreeHours, body.horizonEnd, body.roadmap], [TODAY, 21, '2027-01-31', TEXT]);
-  assert.equal(BREAKDOWN_VERSION, 'breakdown@1');
+
 });
 
 test('a good answer becomes a tree that passes validateRoadmap once week targets are planned', () => {
@@ -76,4 +76,16 @@ test('T7 re-grade N-b: the repair prompt drops the user-facing "Fix: … cut sco
   assert.match(last, /- G · 2027-01: 20h needs 5h\/week, budget is 4h\/week \(over by 4h\)\.\n/);
   assert.doesNotMatch(last, /cut scope/);
   assert.equal(REPAIR_VERSION, 'breakdown-repair@2');
+});
+
+// T10 checkpoint (Snow, 2026-12-16): most breakdown fails were months a fraction of an hour over budget ("9h needs
+// 2h/week, over by 0.2h"), so the model gets each month's weeks and the rule to round a month's effort down.
+test('the breakdown prompt gives weeks per month (as the checks count them) and says to round a month down', () => {
+  const [system, user] = buildBreakdownMessages(TEXT, CTX);
+  assert.match(system.content, /at most weeklyBudgetHours × its weeks in that month, rounded down to a whole hour/);
+  const { monthWeeks } = JSON.parse(user.content);
+  assert.equal(monthWeeks['2027-01'], 4.43);
+  assert.equal(monthWeeks['2026-12'], Math.round((16 / 7) * 100) / 100, 'December from today (16th) to the 31st');
+  assert.equal(Object.keys(monthWeeks).length, 13);
+  assert.equal(BREAKDOWN_VERSION, 'breakdown@2');
 });

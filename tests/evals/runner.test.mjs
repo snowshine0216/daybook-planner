@@ -80,6 +80,7 @@ test('T10 grade S1: a run on grader code that changed since the lock is refused 
   const copy = join(dir, 'repo');
   ['evals', 'js', 'server', 'config'].forEach((d) => cpSync(join(ROOT, d), join(copy, d), { recursive: true }));
   writeFileSync(join(copy, 'package.json'), readFileSync(join(ROOT, 'package.json')));
+  assert.equal(spawnSync(process.execPath, ['evals/make-cases.mjs', '--lock-only'], { cwd: copy }).status, 0, 'the copy starts from a fresh lock');
   appendFileSync(join(copy, 'js/lib/schedule.js'), '\n// changed\n');
   const args = ['--suite', 'intake', '--cases', 'i01-one-book', '--models', 'qwen', '--repeats', '1'];
   const refused = runEval(args, dir, copy, []);

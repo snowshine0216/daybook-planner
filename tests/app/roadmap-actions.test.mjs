@@ -24,7 +24,7 @@ test('a good breakdown is shown with planned week targets and no violations; one
   const { box, rm } = harness([answer(GOOD, 'tr_1')]);
   await rm.breakdown('my roadmap', 'deepseek-flash');
   const r = box.state.roadmap;
-  assert.deepEqual([r.status, r.violations.length, box.calls.length, box.calls[0][0], box.calls[0][1].promptVersion], ['ready', 0, 1, 'roadmap.breakdown', 'breakdown@1']);
+  assert.deepEqual([r.status, r.violations.length, box.calls.length, box.calls[0][0], box.calls[0][1].promptVersion], ['ready', 0, 1, 'roadmap.breakdown', 'breakdown@2']);
   assert.ok(r.tree.weekTargets.length > 0);
   assert.deepEqual(box.outcomes[0], ['tr_1', { validator: { ok: true, codes: [] } }]);
   assert.ok(box.spans.some((s) => s.name === 'roadmap.validate'));

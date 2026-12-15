@@ -3,9 +3,10 @@
 import { KINDS } from './pursuits.js';
 import { honestLinks } from './intake-links.js';
 import { horizonEnd, weekFree, weekKeyOf } from './roadmap-weeks.js';
-import { addDays } from './dates.js';
+import { addDays, addMonths } from './dates.js';
+import { weeksIn } from './roadmap.js';
 
-export const BREAKDOWN_VERSION = 'breakdown@1';
+export const BREAKDOWN_VERSION = 'breakdown@2';
 export const REPAIR_VERSION = 'breakdown-repair@2';
 
 const SYSTEM = `You turn a pasted roadmap (one or more goals, Markdown or text, English or Chinese) into a plan.
@@ -17,16 +18,22 @@ Rules:
 - Create pursuits only for milestones in the current and next month (up to horizonEnd). Later months keep only the milestone and its effortHours.
 - Pursuit: key, milestoneKey, kind (${KINDS.join('/')}), title, effortHours, deadline (inside its milestone month), minSession, maxSession (hours, 1-12), resources (links), after (key of a pursuit that must finish first, optional).
 - Copy links exactly as written in the text, character for character. Never invent links.
+- A milestone's effortHours is at most weeklyBudgetHours × its weeks in that month, rounded down to a whole hour. monthWeeks gives the weeks left in each month from today; in a month where the goal starts or ends, count only its days inside the goal (days / 7).
 - Never change a date, a weekly budget or an effort the user wrote. Fit weeklyBudgetHours and weeklyFreeHours by spreading work over months; if it still cannot fit, return it as written: the app reports the shortfall and the user decides.
 - If "keep" is given, those rows are the user's own edits: return them unchanged, with the same keys, and plan the rest around them. Use other keys for new rows.
 Return JSON only: {"goals":[...],"milestones":[...],"pursuits":[...],"notes":"one sentence"}`;
 
 const nextWeek = (today) => weekKeyOf(addDays(today, 7));
 
+// Weeks left in this month and the next 12, counted the way the budget checks count them (T10 checkpoint, Snow).
+const OPEN = { startDate: '0000-01-01', targetDate: '9999-12-31' };
+const monthWeeks = (today) => Object.fromEntries(Array.from({ length: 13 }, (_, i) => addMonths(today, i).slice(0, 7))
+  .map((m) => [m, Math.round(weeksIn(OPEN, { today }, m) * 100) / 100]));
+
 const hasRows = (keep) => Boolean(keep) && ['goals', 'milestones', 'pursuits'].some((k) => keep[k]?.length);
 export const buildBreakdownMessages = (text, ctx, keep = null) => [
   { role: 'system', content: SYSTEM },
-  { role: 'user', content: JSON.stringify({ today: ctx.today, weeklyFreeHours: weekFree(ctx, nextWeek(ctx.today)), horizonEnd: horizonEnd(ctx.today), roadmap: text,
+  { role: 'user', content: JSON.stringify({ today: ctx.today, weeklyFreeHours: weekFree(ctx, nextWeek(ctx.today)), horizonEnd: horizonEnd(ctx.today), monthWeeks: monthWeeks(ctx.today), roadmap: text,
     ...(hasRows(keep) ? { keep } : {}) }) },
 ];
 
