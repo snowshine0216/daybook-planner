@@ -61,7 +61,21 @@ export const createFsStore = ({ dir, today, stamp = () => new Date().toISOString
     await writeAtomic(file(name), []);
     return [];
   });
+  // A named copy of every collection (before an import), then the plan lists written one by one.
+  const snapshot = async (label) => {
+    await prepare();
+    const name = `${label}-${stamp()}`;
+    await copyCollections(dir, join(dir, 'snapshots', name));
+    return name;
+  };
+  const replaceAll = async (lists) => {
+    const name = await snapshot('replace');
+    await Promise.all(Object.entries(lists).map(([c, docs]) => enqueue(c, () => writeAtomic(file(c), docs))));
+    return name;
+  };
   return {
+    snapshot,
+    replaceAll,
     list: (name) => enqueue(name, () => readJson(file(name))),
     put: (name, doc) => mutate(name, (list) => upsert(list, doc)),
     remove: (name, id) => mutate(name, (list) => removeById(list, id)),

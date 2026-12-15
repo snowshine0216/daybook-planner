@@ -33,3 +33,17 @@ export const routeData = (method, path) => {
   if (id === undefined) return { GET: { op: 'list', name }, DELETE: { op: 'clear', name } }[method] ?? null;
   return { PUT: { op: 'put', name, id }, DELETE: { op: 'remove', name, id } }[method] ?? null;
 };
+
+// Replace (T8, one-way door): only plan collections, each a list of documents with valid ids.
+export const PLAN_COLLECTIONS = Object.freeze(['goals', 'milestones', 'pursuits', 'weekTargets', 'items']);
+export const replaceError = (body) => {
+  const lists = body?.collections;
+  if (!lists || typeof lists !== 'object' || Array.isArray(lists)) return 'body must be {collections: {name: [documents]}}';
+  const names = Object.keys(lists);
+  const outside = names.find((n) => !PLAN_COLLECTIONS.includes(n));
+  if (outside) return `${outside} is not a plan collection`;
+  const notList = names.find((n) => !Array.isArray(lists[n]));
+  if (notList) return `${notList} must be a list`;
+  const bad = names.flatMap((n) => lists[n].map((d) => [n, typeof d?.id === 'string' ? docError(d, d.id) : 'every document needs an id']).filter(([, e]) => e));
+  return bad.length ? `${bad[0][0]}: ${bad[0][1]}` : null;
+};

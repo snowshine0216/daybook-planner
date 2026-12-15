@@ -1,0 +1,88 @@
+// plan-io (T8, D9): daybook.plan/v1 export, file checks, diff preview, merge with id remap, replace lists.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { exportPlan, parsePlanFile, diffImport, mergePlan, replaceLists, PLAN_SCHEMA } from '../../js/lib/plan-io.js';
+import { STATE, EMPTY } from './plan-io.fixtures.mjs';
+
+const NOW = '2026-12-16T02:00:00.000Z';
+let n = 0;
+const makeId = (p) => `${p}-new${(n += 1)}`;
+// Apply merge writes to a state the way the store would (put = upsert by id).
+const applyWrites = (state, writes) => writes.reduce((s, [c, d]) => ({ ...s, [c]: [...s[c].filter((x) => x.id !== d.id), d] }), state);
+
+test('export holds outcome goals, milestones, pursuits, week targets, linked blocks and progress; not period goals or plain tasks', () => {
+  const f = exportPlan(STATE, NOW);
+  assert.equal(f.schema, PLAN_SCHEMA);
+  assert.equal(f.exportedAt, NOW);
+  assert.deepEqual(f.goals.map((g) => g.id), ['goal-1']);
+  assert.deepEqual([f.milestones.length, f.pursuits.length, f.weekTargets.length], [2, 3, 2]);
+  assert.deepEqual(f.blocks.map((b) => b.id), ['it-1', 'it-2']);
+  assert.deepEqual(Object.keys(f.progress), ['goal-1']);
+  assert.deepEqual(Object.keys(f.progress['goal-1']).sort(), ['done', 'expected', 'planned', 'status']);
+  assert.equal(f.progress['goal-1'].done, 2);
+});
+
+test('round trip: export → import into empty → export again is equal except exportedAt (D9)', () => {
+  const file = JSON.stringify(exportPlan(STATE, NOW));
+  const parsed = parsePlanFile(file);
+  assert.equal(parsed.ok, true, parsed.errors?.join());
+  const { writes } = mergePlan(parsed.plan, EMPTY, makeId);
+  const again = exportPlan(applyWrites(EMPTY, writes), '2026-12-20T00:00:00.000Z');
+  assert.deepEqual({ ...again, exportedAt: null }, { ...JSON.parse(file), exportedAt: null });
+});
+
+test('round trip holds for random plans too (property)', () => {
+  const pick = (list, seed) => list.filter((_, i) => (seed >> i) & 1);
+  for (let seed = 0; seed < 32; seed += 1) {
+    const state = { ...STATE, weekTargets: pick(STATE.weekTargets, seed), items: pick(STATE.items, seed >> 2) };
+    const { writes } = mergePlan(parsePlanFile(JSON.stringify(exportPlan(state, NOW))).plan, EMPTY, makeId);
+    const back = exportPlan(applyWrites(EMPTY, writes), NOW);
+    assert.deepEqual(back, exportPlan(state, NOW), `seed ${seed}`);
+  }
+});
+
+test('the file check names what is wrong: not JSON, wrong schema, missing lists, broken links', () => {
+  assert.match(parsePlanFile('{nope').errors[0], /not JSON/);
+  assert.match(parsePlanFile(JSON.stringify({ schema: 'other/v9' })).errors[0], /daybook\.plan\/v1/);
+  const f = exportPlan(STATE, NOW);
+  assert.match(parsePlanFile(JSON.stringify({ ...f, pursuits: 'x' })).errors.join(), /pursuits must be a list/);
+  const broken = { ...f, milestones: [{ ...f.milestones[0], goalId: 'goal-404' }, f.milestones[1]] };
+  assert.match(parsePlanFile(JSON.stringify(broken)).errors.join(), /Read DDIA 1-3.*goal-404/);
+  assert.match(parsePlanFile(JSON.stringify({ ...f, blocks: [{ ...f.blocks[0], pursuitId: 'nope' }] })).errors.join(), /block .*nope/);
+});
+
+test('diff preview: into empty everything is new; into the same plan nothing is; a same-title, other-id goal is a conflict', () => {
+  const plan = exportPlan(STATE, NOW);
+  assert.deepEqual(diffImport(plan, EMPTY).add, { goals: 1, milestones: 2, pursuits: 3, weekTargets: 2, blocks: 2 });
+  const same = diffImport(plan, STATE);
+  assert.deepEqual([same.add, same.unchanged], [{ goals: 0, milestones: 0, pursuits: 0, weekTargets: 0, blocks: 0 }, 10]);
+  const other = { ...EMPTY, goals: [{ ...STATE.goals[0], id: 'goal-9' }] };
+  assert.deepEqual(diffImport(plan, other).conflicts, [{ kind: 'goal', title: 'Ship a RAG demo' }]);
+});
+
+test('merge into a state where an id is taken by a different doc remaps that id and every link to it', () => {
+  const plan = exportPlan(STATE, NOW);
+  const taken = { ...EMPTY, pursuits: [{ id: 'pur-1', title: 'Something else', status: 'active' }] };
+  const { writes, remapped } = mergePlan(plan, taken, makeId);
+  const pur = writes.filter(([c]) => c === 'pursuits').map(([, d]) => d);
+  const ddia = pur.find((p) => p.title === 'DDIA ch.1-3');
+  assert.notEqual(ddia.id, 'pur-1');
+  assert.equal(remapped, 1);
+  assert.deepEqual(pur.find((p) => p.id === 'pur-2').prerequisites, [ddia.id]);
+  assert.ok(writes.filter(([c, d]) => c === 'weekTargets').every(([, d]) => d.pursuitId === ddia.id));
+  assert.ok(writes.filter(([c, d]) => c === 'items').every(([, d]) => d.pursuitId === ddia.id));
+  assert.ok(!writes.some(([c, d]) => c === 'pursuits' && d.title === 'Something else'));
+});
+
+test('merging the same file twice writes nothing the second time', () => {
+  const plan = exportPlan(STATE, NOW);
+  assert.deepEqual(mergePlan(plan, STATE, makeId).writes, []);
+});
+
+test('replace lists: the plan replaces plan data; period goals and plain tasks stay', () => {
+  const plan = exportPlan({ ...STATE, goals: [STATE.goals[0]], items: [STATE.items[0]] }, NOW);
+  const lists = replaceLists(plan, STATE);
+  assert.deepEqual(lists.goals.map((g) => g.id), ['wk-1', 'goal-1']);
+  assert.deepEqual(lists.items.map((i) => i.id), ['it-3', 'it-1']);
+  assert.deepEqual(Object.keys(lists).sort(), ['goals', 'items', 'milestones', 'pursuits', 'weekTargets']);
+});
