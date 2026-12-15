@@ -33,7 +33,7 @@
 | T9 | `20261215T143943Z` | PASS (`ecc6b7f`): 3 should-fix + nits fixed in `73f9dd0` |
 | T10 | `20261215T201455Z` | grade pending |
 
-Unit totals and journeys: 437 unit tests (incl. 34 eval tests). Journeys (11):
+Unit totals and journeys: 430 unit tests (incl. 34 eval tests). Journeys (11):
 
 | Journey | Checks |
 |---|---|
