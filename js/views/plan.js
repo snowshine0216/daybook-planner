@@ -47,7 +47,7 @@ const draftRow = (d, titles, removable = true, existing = new Set()) => `<tr dat
   <td>${field(d, 'effortHours', `type="number" min="1" max="1000" value="${d.effortHours}" aria-label="Effort in hours" class="num"`)}</td>
   <td>${field(d, 'deadline', `type="date" value="${esc(d.deadline ?? '')}" aria-label="Deadline"`)}</td>
   <td class="nowrap">${field(d, 'minSession', `type="number" min="1" max="12" value="${d.minSession}" aria-label="Shortest session (h)" class="num"`)}–${field(d, 'maxSession', `type="number" min="1" max="12" value="${d.maxSession}" aria-label="Longest session (h)" class="num"`)}</td>
-  <td><textarea id="dr-${esc(d.draftId)}-resources" name="${esc(d.draftId)}.resources" data-keep rows="2" aria-label="Links (one per line)">${esc(d.resources.join('\n'))}</textarea></td>
+  <td><textarea id="dr-${esc(d.draftId)}-resources" name="${esc(d.draftId)}.resources" data-keep rows="3" aria-label="Links (one per line)">${esc(d.resources.join('\n'))}</textarea></td>
   ${removable ? dropCell(d) : ''}
 </tr>`;
 
