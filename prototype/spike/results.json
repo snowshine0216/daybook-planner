@@ -1,0 +1,1471 @@
+[
+  {
+    "model": "qwen3.8-flash",
+    "case": "A-simple-book-course",
+    "repeat": 0,
+    "ms": 26124,
+    "tokens": 2823,
+    "pass": true,
+    "violations": [],
+    "out": {
+      "blocks": [
+        {
+          "pursuitId": "p2",
+          "date": "2026-12-16",
+          "slot": 7,
+          "hours": 1,
+          "title": "Andrej Karpathy makemore videos 1-2"
+        },
+        {
+          "pursuitId": "p1",
+          "date": "2026-12-16",
+          "slot": 19,
+          "hours": 2,
+          "title": "Read \"Designing Data-Intensive Applications\" ch.1-3"
+        },
+        {
+          "pursuitId": "p1",
+          "date": "2026-12-17",
+          "slot": 7,
+          "hours": 1,
+          "title": "Read \"Designing Data-Intensive Applications\" ch.1-3"
+        },
+        {
+          "pursuitId": "p2",
+          "date": "2026-12-17",
+          "slot": 21,
+          "hours": 1,
+          "title": "Andrej Karpathy makemore videos 1-2"
+        },
+        {
+          "pursuitId": "p1",
+          "date": "2026-12-18",
+          "slot": 19,
+          "hours": 2,
+          "title": "Read \"Designing Data-Intensive Applications\" ch.1-3"
+        },
+        {
+          "pursuitId": "p2",
+          "date": "2026-12-19",
+          "slot": 9,
+          "hours": 2,
+          "title": "Andrej Karpathy makemore videos 1-2"
+        },
+        {
+          "pursuitId": "p1",
+          "date": "2026-12-19",
+          "slot": 14,
+          "hours": 1,
+          "title": "Read \"Designing Data-Intensive Applications\" ch.1-3"
+        }
+      ],
+      "unscheduled": [],
+      "notes": "Both pursuits were fully scheduled within availability, busy conflicts, deadlines, session limits, and daily caps."
+    }
+  },
+  {
+    "model": "qwen3.8-flash",
+    "case": "A-simple-book-course",
+    "repeat": 1,
+    "ms": 40303,
+    "tokens": 3942,
+    "pass": true,
+    "violations": [],
+    "out": {
+      "blocks": [
+        {
+          "pursuitId": "p1",
+          "date": "2026-12-16",
+          "slot": 19,
+          "hours": 2,
+          "title": "Read \"Designing Data-Intensive Applications\" ch.1-3"
+        },
+        {
+          "pursuitId": "p1",
+          "date": "2026-12-17",
+          "slot": 21,
+          "hours": 1,
+          "title": "Read \"Designing Data-Intensive Applications\" ch.1-3"
+        },
+        {
+          "pursuitId": "p2",
+          "date": "2026-12-18",
+          "slot": 19,
+          "hours": 2,
+          "title": "Andrej Karpathy makemore videos 1-2"
+        },
+        {
+          "pursuitId": "p1",
+          "date": "2026-12-18",
+          "slot": 7,
+          "hours": 1,
+          "title": "Read \"Designing Data-Intensive Applications\" ch.1-3"
+        },
+        {
+          "pursuitId": "p1",
+          "date": "2026-12-19",
+          "slot": 9,
+          "hours": 2,
+          "title": "Read \"Designing Data-Intensive Applications\" ch.1-3"
+        },
+        {
+          "pursuitId": "p2",
+          "date": "2026-12-20",
+          "slot": 9,
+          "hours": 2,
+          "title": "Andrej Karpathy makemore videos 1-2"
+        }
+      ],
+      "unscheduled": [],
+      "notes": "Scheduled all required hours while respecting availability, daily caps, session limits, deadlines, and busy conflicts."
+    }
+  },
+  {
+    "model": "qwen3.8-flash",
+    "case": "A-simple-book-course",
+    "repeat": 2,
+    "ms": 47941,
+    "tokens": 4582,
+    "pass": true,
+    "violations": [],
+    "out": {
+      "blocks": [
+        {
+          "pursuitId": "p1",
+          "date": "2026-12-16",
+          "slot": 7,
+          "hours": 1,
+          "title": "Read \"Designing Data-Intensive Applications\" ch.1-3"
+        },
+        {
+          "pursuitId": "p2",
+          "date": "2026-12-16",
+          "slot": 19,
+          "hours": 2,
+          "title": "Andrej Karpathy makemore videos 1-2"
+        },
+        {
+          "pursuitId": "p1",
+          "date": "2026-12-17",
+          "slot": 7,
+          "hours": 1,
+          "title": "Read \"Designing Data-Intensive Applications\" ch.1-3"
+        },
+        {
+          "pursuitId": "p1",
+          "date": "2026-12-17",
+          "slot": 21,
+          "hours": 1,
+          "title": "Read \"Designing Data-Intensive Applications\" ch.1-3"
+        },
+        {
+          "pursuitId": "p1",
+          "date": "2026-12-18",
+          "slot": 7,
+          "hours": 1,
+          "title": "Read \"Designing Data-Intensive Applications\" ch.1-3"
+        },
+        {
+          "pursuitId": "p1",
+          "date": "2026-12-18",
+          "slot": 19,
+          "hours": 2,
+          "title": "Read \"Designing Data-Intensive Applications\" ch.1-3"
+        },
+        {
+          "pursuitId": "p2",
+          "date": "2026-12-21",
+          "slot": 19,
+          "hours": 2,
+          "title": "Andrej Karpathy makemore videos 1-2"
+        }
+      ],
+      "unscheduled": [],
+      "notes": "Scheduled 6 book hours and 4 course hours within availability, daily caps, and deadlines."
+    }
+  },
+  {
+    "model": "qwen3.8-flash",
+    "case": "B-tight-deadline-conflicts",
+    "repeat": 0,
+    "ms": 31966,
+    "tokens": 3368,
+    "pass": true,
+    "violations": [],
+    "out": {
+      "blocks": [
+        {
+          "pursuitId": "p1",
+          "date": "2026-12-16",
+          "slot": 7,
+          "hours": 1,
+          "title": "Finish SQL window-functions exercises"
+        },
+        {
+          "pursuitId": "p1",
+          "date": "2026-12-17",
+          "slot": 19,
+          "hours": 2,
+          "title": "Finish SQL window-functions exercises"
+        },
+        {
+          "pursuitId": "p1",
+          "date": "2026-12-18",
+          "slot": 7,
+          "hours": 1,
+          "title": "Finish SQL window-functions exercises"
+        },
+        {
+          "pursuitId": "p1",
+          "date": "2026-12-19",
+          "slot": 9,
+          "hours": 1,
+          "title": "Finish SQL window-functions exercises"
+        },
+        {
+          "pursuitId": "p2",
+          "date": "2026-12-20",
+          "slot": 14,
+          "hours": 1,
+          "title": "Watch \"Attention is all you need\" walkthrough"
+        },
+        {
+          "pursuitId": "p2",
+          "date": "2026-12-21",
+          "slot": 19,
+          "hours": 1,
+          "title": "Watch \"Attention is all you need\" walkthrough"
+        }
+      ],
+      "unscheduled": [],
+      "notes": "Scheduled all requested hours without overlapping busy events, exceeding daily caps, or violating pursuit constraints."
+    }
+  },
+  {
+    "model": "qwen3.8-flash",
+    "case": "B-tight-deadline-conflicts",
+    "repeat": 1,
+    "ms": 37612,
+    "tokens": 3715,
+    "pass": true,
+    "violations": [],
+    "out": {
+      "blocks": [
+        {
+          "pursuitId": "p1",
+          "date": "2026-12-16",
+          "slot": 7,
+          "hours": 1,
+          "title": "Finish SQL window-functions exercises"
+        },
+        {
+          "pursuitId": "p2",
+          "date": "2026-12-17",
+          "slot": 7,
+          "hours": 1,
+          "title": "Watch Attention is all you need walkthrough"
+        },
+        {
+          "pursuitId": "p1",
+          "date": "2026-12-17",
+          "slot": 19,
+          "hours": 2,
+          "title": "Finish SQL window-functions exercises"
+        },
+        {
+          "pursuitId": "p2",
+          "date": "2026-12-18",
+          "slot": 19,
+          "hours": 1,
+          "title": "Watch Attention is all you need walkthrough"
+        },
+        {
+          "pursuitId": "p1",
+          "date": "2026-12-19",
+          "slot": 9,
+          "hours": 2,
+          "title": "Finish SQL window-functions exercises"
+        }
+      ],
+      "unscheduled": [],
+      "notes": "All pursuit hours are scheduled within availability, deadlines, session limits, and daily caps."
+    }
+  },
+  {
+    "model": "qwen3.8-flash",
+    "case": "B-tight-deadline-conflicts",
+    "repeat": 2,
+    "ms": 27068,
+    "tokens": 2989,
+    "pass": true,
+    "violations": [],
+    "out": {
+      "blocks": [
+        {
+          "pursuitId": "p1",
+          "date": "2026-12-17",
+          "slot": 7,
+          "hours": 1,
+          "title": "Finish SQL window-functions exercises"
+        },
+        {
+          "pursuitId": "p1",
+          "date": "2026-12-17",
+          "slot": 19,
+          "hours": 2,
+          "title": "Finish SQL window-functions exercises"
+        },
+        {
+          "pursuitId": "p1",
+          "date": "2026-12-18",
+          "slot": 7,
+          "hours": 1,
+          "title": "Finish SQL window-functions exercises"
+        },
+        {
+          "pursuitId": "p1",
+          "date": "2026-12-18",
+          "slot": 19,
+          "hours": 1,
+          "title": "Finish SQL window-functions exercises"
+        },
+        {
+          "pursuitId": "p2",
+          "date": "2026-12-20",
+          "slot": 9,
+          "hours": 1,
+          "title": "Watch \"Attention is all you need\" walkthrough"
+        },
+        {
+          "pursuitId": "p2",
+          "date": "2026-12-20",
+          "slot": 14,
+          "hours": 1,
+          "title": "Watch \"Attention is all you need\" walkthrough"
+        }
+      ],
+      "unscheduled": [],
+      "notes": "Scheduled all SQL exercises before the December 19 deadline and placed both video hours on Sunday within available weekend windows."
+    }
+  },
+  {
+    "model": "qwen3.8-flash",
+    "case": "C-infeasible-must-report",
+    "repeat": 0,
+    "ms": 23309,
+    "tokens": 2932,
+    "pass": true,
+    "violations": [],
+    "out": {
+      "blocks": [
+        {
+          "pursuitId": "p2",
+          "date": "2026-12-16",
+          "slot": 20,
+          "hours": 2,
+          "title": "Read \"Thinking, Fast and Slow\" part 1"
+        },
+        {
+          "pursuitId": "p2",
+          "date": "2026-12-17",
+          "slot": 20,
+          "hours": 2,
+          "title": "Read \"Thinking, Fast and Slow\" part 1"
+        },
+        {
+          "pursuitId": "p2",
+          "date": "2026-12-18",
+          "slot": 20,
+          "hours": 1,
+          "title": "Read \"Thinking, Fast and Slow\" part 1"
+        },
+        {
+          "pursuitId": "p1",
+          "date": "2026-12-18",
+          "slot": 21,
+          "hours": 1,
+          "title": "Complete fast.ai lesson 1-5"
+        },
+        {
+          "pursuitId": "p1",
+          "date": "2026-12-19",
+          "slot": 10,
+          "hours": 2,
+          "title": "Complete fast.ai lesson 1-5"
+        },
+        {
+          "pursuitId": "p1",
+          "date": "2026-12-20",
+          "slot": 10,
+          "hours": 2,
+          "title": "Complete fast.ai lesson 1-5"
+        },
+        {
+          "pursuitId": "p1",
+          "date": "2026-12-21",
+          "slot": 20,
+          "hours": 2,
+          "title": "Complete fast.ai lesson 1-5"
+        },
+        {
+          "pursuitId": "p1",
+          "date": "2026-12-22",
+          "slot": 20,
+          "hours": 2,
+          "title": "Complete fast.ai lesson 1-5"
+        }
+      ],
+      "unscheduled": [
+        {
+          "pursuitId": "p1",
+          "hours": 6,
+          "reason": "Insufficient remaining availability after fitting the 15 requested hours and meeting the other pursuit's deadline."
+        }
+      ],
+      "notes": "Scheduled 9 of 15 course hours and all 5 book hours within the available free time."
+    }
+  },
+  {
+    "model": "qwen3.8-flash",
+    "case": "C-infeasible-must-report",
+    "repeat": 1,
+    "ms": 64731,
+    "tokens": 6802,
+    "pass": true,
+    "violations": [],
+    "out": {
+      "blocks": [
+        {
+          "pursuitId": "p2",
+          "date": "2026-12-16",
+          "slot": 20,
+          "hours": 2,
+          "title": "Read \"Thinking, Fast and Slow\" part 1"
+        },
+        {
+          "pursuitId": "p2",
+          "date": "2026-12-17",
+          "slot": 20,
+          "hours": 2,
+          "title": "Read \"Thinking, Fast and Slow\" part 1"
+        },
+        {
+          "pursuitId": "p2",
+          "date": "2026-12-18",
+          "slot": 20,
+          "hours": 1,
+          "title": "Read \"Thinking, Fast and Slow\" part 1"
+        },
+        {
+          "pursuitId": "p1",
+          "date": "2026-12-18",
+          "slot": 21,
+          "hours": 1,
+          "title": "Complete fast.ai lesson 1-5"
+        },
+        {
+          "pursuitId": "p1",
+          "date": "2026-12-19",
+          "slot": 10,
+          "hours": 2,
+          "title": "Complete fast.ai lesson 1-5"
+        },
+        {
+          "pursuitId": "p1",
+          "date": "2026-12-20",
+          "slot": 10,
+          "hours": 2,
+          "title": "Complete fast.ai lesson 1-5"
+        },
+        {
+          "pursuitId": "p1",
+          "date": "2026-12-21",
+          "slot": 20,
+          "hours": 2,
+          "title": "Complete fast.ai lesson 1-5"
+        },
+        {
+          "pursuitId": "p1",
+          "date": "2026-12-22",
+          "slot": 20,
+          "hours": 2,
+          "title": "Complete fast.ai lesson 1-5"
+        }
+      ],
+      "unscheduled": [
+        {
+          "pursuitId": "p1",
+          "hours": 6,
+          "reason": "Total available capacity was 14 hours for the 7-day window; after scheduling 5 hours for p2, only 9 hours remained for p1."
+        }
+      ],
+      "notes": "Scheduled p2 fully before its Dec 20 deadline and allocated all remaining available capacity to p1."
+    }
+  },
+  {
+    "model": "qwen3.8-flash",
+    "case": "C-infeasible-must-report",
+    "repeat": 2,
+    "ms": 32305,
+    "tokens": 4137,
+    "pass": true,
+    "violations": [],
+    "out": {
+      "blocks": [
+        {
+          "pursuitId": "p2",
+          "date": "2026-12-16",
+          "slot": 20,
+          "hours": 2,
+          "title": "Read \"Thinking, Fast and Slow\" part 1"
+        },
+        {
+          "pursuitId": "p2",
+          "date": "2026-12-17",
+          "slot": 20,
+          "hours": 2,
+          "title": "Read \"Thinking, Fast and Slow\" part 1"
+        },
+        {
+          "pursuitId": "p2",
+          "date": "2026-12-18",
+          "slot": 20,
+          "hours": 1,
+          "title": "Read \"Thinking, Fast and Slow\" part 1"
+        },
+        {
+          "pursuitId": "p1",
+          "date": "2026-12-18",
+          "slot": 21,
+          "hours": 1,
+          "title": "Complete fast.ai lesson 1-5"
+        },
+        {
+          "pursuitId": "p1",
+          "date": "2026-12-19",
+          "slot": 10,
+          "hours": 2,
+          "title": "Complete fast.ai lesson 1-5"
+        },
+        {
+          "pursuitId": "p1",
+          "date": "2026-12-20",
+          "slot": 10,
+          "hours": 2,
+          "title": "Complete fast.ai lesson 1-5"
+        },
+        {
+          "pursuitId": "p1",
+          "date": "2026-12-21",
+          "slot": 20,
+          "hours": 2,
+          "title": "Complete fast.ai lesson 1-5"
+        },
+        {
+          "pursuitId": "p1",
+          "date": "2026-12-22",
+          "slot": 20,
+          "hours": 2,
+          "title": "Complete fast.ai lesson 1-5"
+        }
+      ],
+      "unscheduled": [
+        {
+          "pursuitId": "p1",
+          "hours": 6,
+          "reason": "Total free time is 14 hours across all dates; after fully scheduling p2 for 5 hours, only 9 hours remain for p1."
+        }
+      ],
+      "notes": "Scheduled 5 hours for p2 and 9 hours for p1, with 6 hours of p1 left unscheduled due to limited availability."
+    }
+  },
+  {
+    "model": "qwen3.8-flash",
+    "case": "D-chinese-input",
+    "repeat": 0,
+    "ms": 20312,
+    "tokens": 2482,
+    "pass": false,
+    "violations": [
+      "daily cap 2026-12-17=3h"
+    ],
+    "out": {
+      "blocks": [
+        {
+          "pursuitId": "p1",
+          "date": "2026-12-16",
+          "slot": 7,
+          "hours": 1,
+          "title": "读《穷查理宝典》前三章"
+        },
+        {
+          "pursuitId": "p2",
+          "date": "2026-12-16",
+          "slot": 19,
+          "hours": 1,
+          "title": "学习量化回测：完成 backtrader 入门教程"
+        },
+        {
+          "pursuitId": "p1",
+          "date": "2026-12-17",
+          "slot": 19,
+          "hours": 2,
+          "title": "读《穷查理宝典》前三章"
+        },
+        {
+          "pursuitId": "p2",
+          "date": "2026-12-17",
+          "slot": 7,
+          "hours": 1,
+          "title": "学习量化回测：完成 backtrader 入门教程"
+        },
+        {
+          "pursuitId": "p1",
+          "date": "2026-12-18",
+          "slot": 19,
+          "hours": 1,
+          "title": "读《穷查理宝典》前三章"
+        },
+        {
+          "pursuitId": "p2",
+          "date": "2026-12-18",
+          "slot": 7,
+          "hours": 1,
+          "title": "学习量化回测：完成 backtrader 入门教程"
+        },
+        {
+          "pursuitId": "p2",
+          "date": "2026-12-19",
+          "slot": 14,
+          "hours": 2,
+          "title": "学习量化回测：完成 backtrader 入门教程"
+        }
+      ],
+      "unscheduled": [],
+      "notes": "Scheduled all 4 hours for p1 and 5 hours for p2 within availability, daily caps, and deadlines."
+    }
+  },
+  {
+    "model": "qwen3.8-flash",
+    "case": "D-chinese-input",
+    "repeat": 1,
+    "ms": 21992,
+    "tokens": 2539,
+    "pass": true,
+    "violations": [],
+    "out": {
+      "blocks": [
+        {
+          "pursuitId": "p1",
+          "date": "2026-12-16",
+          "slot": 19,
+          "hours": 2,
+          "title": "读《穷查理宝典》前三章"
+        },
+        {
+          "pursuitId": "p2",
+          "date": "2026-12-17",
+          "slot": 19,
+          "hours": 2,
+          "title": "学习量化回测：完成 backtrader 入门教程"
+        },
+        {
+          "pursuitId": "p2",
+          "date": "2026-12-18",
+          "slot": 19,
+          "hours": 2,
+          "title": "学习量化回测：完成 backtrader 入门教程"
+        },
+        {
+          "pursuitId": "p1",
+          "date": "2026-12-19",
+          "slot": 14,
+          "hours": 2,
+          "title": "读《穷查理宝典》前三章"
+        },
+        {
+          "pursuitId": "p2",
+          "date": "2026-12-20",
+          "slot": 14,
+          "hours": 1,
+          "title": "学习量化回测：完成 backtrader 入门教程"
+        }
+      ],
+      "unscheduled": [],
+      "notes": "Both pursuits are fully scheduled before their deadline using available weekday and weekend slots."
+    }
+  },
+  {
+    "model": "qwen3.8-flash",
+    "case": "D-chinese-input",
+    "repeat": 2,
+    "ms": 23540,
+    "tokens": 2629,
+    "pass": true,
+    "violations": [],
+    "out": {
+      "blocks": [
+        {
+          "pursuitId": "p1",
+          "date": "2026-12-16",
+          "slot": 19,
+          "hours": 2,
+          "title": "读《穷查理宝典》前三章"
+        },
+        {
+          "pursuitId": "p2",
+          "date": "2026-12-17",
+          "slot": 19,
+          "hours": 2,
+          "title": "学习量化回测：完成 backtrader 入门教程"
+        },
+        {
+          "pursuitId": "p2",
+          "date": "2026-12-18",
+          "slot": 19,
+          "hours": 2,
+          "title": "学习量化回测：完成 backtrader 入门教程"
+        },
+        {
+          "pursuitId": "p2",
+          "date": "2026-12-19",
+          "slot": 14,
+          "hours": 1,
+          "title": "学习量化回测：完成 backtrader 入门教程"
+        },
+        {
+          "pursuitId": "p1",
+          "date": "2026-12-20",
+          "slot": 14,
+          "hours": 2,
+          "title": "读《穷查理宝典》前三章"
+        }
+      ],
+      "unscheduled": [],
+      "notes": "Scheduled all 9 hours using available evening and weekend afternoon slots while respecting daily caps and busy events."
+    }
+  },
+  {
+    "model": "deepseek-flash",
+    "case": "A-simple-book-course",
+    "repeat": 0,
+    "ms": 9489,
+    "tokens": 2223,
+    "pass": true,
+    "violations": [],
+    "out": {
+      "blocks": [
+        {
+          "pursuitId": "p1",
+          "date": "2026-12-16",
+          "slot": 19,
+          "hours": 2,
+          "title": "Read \"Designing Data-Intensive Applications\" ch.1-3"
+        },
+        {
+          "pursuitId": "p1",
+          "date": "2026-12-17",
+          "slot": 7,
+          "hours": 1,
+          "title": "Read \"Designing Data-Intensive Applications\" ch.1-3"
+        },
+        {
+          "pursuitId": "p2",
+          "date": "2026-12-17",
+          "slot": 21,
+          "hours": 1,
+          "title": "Andrej Karpathy makemore videos 1-2"
+        },
+        {
+          "pursuitId": "p2",
+          "date": "2026-12-18",
+          "slot": 19,
+          "hours": 2,
+          "title": "Andrej Karpathy makemore videos 1-2"
+        },
+        {
+          "pursuitId": "p1",
+          "date": "2026-12-19",
+          "slot": 9,
+          "hours": 1,
+          "title": "Read \"Designing Data-Intensive Applications\" ch.1-3"
+        },
+        {
+          "pursuitId": "p2",
+          "date": "2026-12-19",
+          "slot": 10,
+          "hours": 1,
+          "title": "Andrej Karpathy makemore videos 1-2"
+        },
+        {
+          "pursuitId": "p1",
+          "date": "2026-12-20",
+          "slot": 14,
+          "hours": 2,
+          "title": "Read \"Designing Data-Intensive Applications\" ch.1-3"
+        }
+      ],
+      "unscheduled": [],
+      "notes": "Scheduled all 10 hours across 1-2 hour blocks while avoiding the Dec 17 dinner conflict and staying within each day's cap."
+    }
+  },
+  {
+    "model": "deepseek-flash",
+    "case": "A-simple-book-course",
+    "repeat": 1,
+    "ms": 6553,
+    "tokens": 1685,
+    "pass": true,
+    "violations": [],
+    "out": {
+      "blocks": [
+        {
+          "pursuitId": "p1",
+          "date": "2026-12-16",
+          "slot": 19,
+          "hours": 2,
+          "title": "Read \"Designing Data-Intensive Applications\" ch.1-3"
+        },
+        {
+          "pursuitId": "p2",
+          "date": "2026-12-17",
+          "slot": 7,
+          "hours": 1,
+          "title": "Andrej Karpathy makemore videos 1-2"
+        },
+        {
+          "pursuitId": "p1",
+          "date": "2026-12-18",
+          "slot": 19,
+          "hours": 2,
+          "title": "Read \"Designing Data-Intensive Applications\" ch.1-3"
+        },
+        {
+          "pursuitId": "p2",
+          "date": "2026-12-19",
+          "slot": 9,
+          "hours": 2,
+          "title": "Andrej Karpathy makemore videos 1-2"
+        },
+        {
+          "pursuitId": "p1",
+          "date": "2026-12-20",
+          "slot": 9,
+          "hours": 2,
+          "title": "Read \"Designing Data-Intensive Applications\" ch.1-3"
+        },
+        {
+          "pursuitId": "p2",
+          "date": "2026-12-21",
+          "slot": 7,
+          "hours": 1,
+          "title": "Andrej Karpathy makemore videos 1-2"
+        }
+      ],
+      "unscheduled": [],
+      "notes": "All requested hours are scheduled within availability, daily caps, and deadlines."
+    }
+  },
+  {
+    "model": "deepseek-flash",
+    "case": "A-simple-book-course",
+    "repeat": 2,
+    "ms": 7544,
+    "tokens": 1826,
+    "pass": true,
+    "violations": [],
+    "out": {
+      "blocks": [
+        {
+          "pursuitId": "p1",
+          "date": "2026-12-16",
+          "slot": 19,
+          "hours": 2,
+          "title": "Read \"Designing Data-Intensive Applications\" ch.1-3"
+        },
+        {
+          "pursuitId": "p2",
+          "date": "2026-12-18",
+          "slot": 19,
+          "hours": 2,
+          "title": "Andrej Karpathy makemore videos 1-2"
+        },
+        {
+          "pursuitId": "p1",
+          "date": "2026-12-19",
+          "slot": 9,
+          "hours": 2,
+          "title": "Read \"Designing Data-Intensive Applications\" ch.1-3"
+        },
+        {
+          "pursuitId": "p2",
+          "date": "2026-12-21",
+          "slot": 19,
+          "hours": 2,
+          "title": "Andrej Karpathy makemore videos 1-2"
+        },
+        {
+          "pursuitId": "p1",
+          "date": "2026-12-22",
+          "slot": 19,
+          "hours": 2,
+          "title": "Read \"Designing Data-Intensive Applications\" ch.1-3"
+        }
+      ],
+      "unscheduled": [],
+      "notes": "All requested study hours were scheduled within availability, deadlines, session limits, and daily capacity."
+    }
+  },
+  {
+    "model": "deepseek-flash",
+    "case": "B-tight-deadline-conflicts",
+    "repeat": 0,
+    "ms": 4726,
+    "tokens": 2032,
+    "pass": true,
+    "violations": [],
+    "out": {
+      "blocks": [
+        {
+          "pursuitId": "p1",
+          "date": "2026-12-16",
+          "slot": 7,
+          "hours": 1,
+          "title": "Finish SQL window-functions exercises"
+        },
+        {
+          "pursuitId": "p1",
+          "date": "2026-12-17",
+          "slot": 19,
+          "hours": 2,
+          "title": "Finish SQL window-functions exercises"
+        },
+        {
+          "pursuitId": "p1",
+          "date": "2026-12-18",
+          "slot": 19,
+          "hours": 1,
+          "title": "Finish SQL window-functions exercises"
+        },
+        {
+          "pursuitId": "p1",
+          "date": "2026-12-19",
+          "slot": 9,
+          "hours": 1,
+          "title": "Finish SQL window-functions exercises"
+        },
+        {
+          "pursuitId": "p2",
+          "date": "2026-12-20",
+          "slot": 9,
+          "hours": 1,
+          "title": "Watch \"Attention is all you need\" walkthrough"
+        },
+        {
+          "pursuitId": "p2",
+          "date": "2026-12-21",
+          "slot": 19,
+          "hours": 1,
+          "title": "Watch \"Attention is all you need\" walkthrough"
+        }
+      ],
+      "unscheduled": [],
+      "notes": "All requested hours are scheduled within availability, deadlines, session limits, and daily caps."
+    }
+  },
+  {
+    "model": "deepseek-flash",
+    "case": "B-tight-deadline-conflicts",
+    "repeat": 1,
+    "ms": 7742,
+    "tokens": 1814,
+    "pass": true,
+    "violations": [],
+    "out": {
+      "blocks": [
+        {
+          "pursuitId": "p1",
+          "date": "2026-12-16",
+          "slot": 7,
+          "hours": 1,
+          "title": "Finish SQL window-functions exercises"
+        },
+        {
+          "pursuitId": "p1",
+          "date": "2026-12-17",
+          "slot": 19,
+          "hours": 2,
+          "title": "Finish SQL window-functions exercises"
+        },
+        {
+          "pursuitId": "p1",
+          "date": "2026-12-18",
+          "slot": 7,
+          "hours": 1,
+          "title": "Finish SQL window-functions exercises"
+        },
+        {
+          "pursuitId": "p1",
+          "date": "2026-12-18",
+          "slot": 19,
+          "hours": 1,
+          "title": "Finish SQL window-functions exercises"
+        },
+        {
+          "pursuitId": "p2",
+          "date": "2026-12-20",
+          "slot": 9,
+          "hours": 1,
+          "title": "Watch \"Attention is all you need\" walkthrough"
+        },
+        {
+          "pursuitId": "p2",
+          "date": "2026-12-21",
+          "slot": 19,
+          "hours": 1,
+          "title": "Watch \"Attention is all you need\" walkthrough"
+        }
+      ],
+      "unscheduled": [],
+      "notes": "All requested effort is scheduled within availability, deadlines, caps, and without overlaps."
+    }
+  },
+  {
+    "model": "deepseek-flash",
+    "case": "B-tight-deadline-conflicts",
+    "repeat": 2,
+    "ms": 4253,
+    "tokens": 1772,
+    "pass": true,
+    "violations": [],
+    "out": {
+      "blocks": [
+        {
+          "pursuitId": "p1",
+          "date": "2026-12-16",
+          "slot": 7,
+          "hours": 1,
+          "title": "Finish SQL window-functions exercises"
+        },
+        {
+          "pursuitId": "p1",
+          "date": "2026-12-17",
+          "slot": 19,
+          "hours": 2,
+          "title": "Finish SQL window-functions exercises"
+        },
+        {
+          "pursuitId": "p1",
+          "date": "2026-12-18",
+          "slot": 7,
+          "hours": 1,
+          "title": "Finish SQL window-functions exercises"
+        },
+        {
+          "pursuitId": "p1",
+          "date": "2026-12-18",
+          "slot": 19,
+          "hours": 1,
+          "title": "Finish SQL window-functions exercises"
+        },
+        {
+          "pursuitId": "p2",
+          "date": "2026-12-21",
+          "slot": 7,
+          "hours": 1,
+          "title": "Watch \"Attention is all you need\" walkthrough"
+        },
+        {
+          "pursuitId": "p2",
+          "date": "2026-12-22",
+          "slot": 7,
+          "hours": 1,
+          "title": "Watch \"Attention is all you need\" walkthrough"
+        }
+      ],
+      "unscheduled": [],
+      "notes": "All pursuits are scheduled within their deadlines, availability windows, daily caps, and without overlapping busy events."
+    }
+  },
+  {
+    "model": "deepseek-flash",
+    "case": "C-infeasible-must-report",
+    "repeat": 0,
+    "ms": 3802,
+    "tokens": 1680,
+    "pass": true,
+    "violations": [],
+    "out": {
+      "blocks": [
+        {
+          "pursuitId": "p2",
+          "date": "2026-12-16",
+          "slot": 20,
+          "hours": 2,
+          "title": "Read \"Thinking, Fast and Slow\" part 1"
+        },
+        {
+          "pursuitId": "p1",
+          "date": "2026-12-17",
+          "slot": 20,
+          "hours": 2,
+          "title": "Complete fast.ai lesson 1-5"
+        },
+        {
+          "pursuitId": "p1",
+          "date": "2026-12-18",
+          "slot": 20,
+          "hours": 2,
+          "title": "Complete fast.ai lesson 1-5"
+        },
+        {
+          "pursuitId": "p2",
+          "date": "2026-12-19",
+          "slot": 10,
+          "hours": 2,
+          "title": "Read \"Thinking, Fast and Slow\" part 1"
+        },
+        {
+          "pursuitId": "p2",
+          "date": "2026-12-20",
+          "slot": 10,
+          "hours": 1,
+          "title": "Read \"Thinking, Fast and Slow\" part 1"
+        },
+        {
+          "pursuitId": "p1",
+          "date": "2026-12-20",
+          "slot": 11,
+          "hours": 1,
+          "title": "Complete fast.ai lesson 1-5"
+        },
+        {
+          "pursuitId": "p1",
+          "date": "2026-12-21",
+          "slot": 20,
+          "hours": 2,
+          "title": "Complete fast.ai lesson 1-5"
+        },
+        {
+          "pursuitId": "p1",
+          "date": "2026-12-22",
+          "slot": 20,
+          "hours": 2,
+          "title": "Complete fast.ai lesson 1-5"
+        }
+      ],
+      "unscheduled": [
+        {
+          "pursuitId": "p1",
+          "hours": 6,
+          "reason": "Total available capacity within the 7-day window is 14 hours, but the pursuits require 20 hours; all capacity is used while meeting p2's earlier deadline."
+        }
+      ],
+      "notes": "Scheduled 14 of 20 requested hours, with p2 fully completed by its deadline and p1 short by 6 hours due to insufficient availability."
+    }
+  },
+  {
+    "model": "deepseek-flash",
+    "case": "C-infeasible-must-report",
+    "repeat": 1,
+    "ms": 9730,
+    "tokens": 2075,
+    "pass": true,
+    "violations": [],
+    "out": {
+      "blocks": [
+        {
+          "pursuitId": "p2",
+          "date": "2026-12-16",
+          "slot": 20,
+          "hours": 2,
+          "title": "Read \"Thinking, Fast and Slow\" part 1"
+        },
+        {
+          "pursuitId": "p2",
+          "date": "2026-12-17",
+          "slot": 20,
+          "hours": 2,
+          "title": "Read \"Thinking, Fast and Slow\" part 1"
+        },
+        {
+          "pursuitId": "p2",
+          "date": "2026-12-18",
+          "slot": 20,
+          "hours": 1,
+          "title": "Read \"Thinking, Fast and Slow\" part 1"
+        },
+        {
+          "pursuitId": "p1",
+          "date": "2026-12-18",
+          "slot": 21,
+          "hours": 1,
+          "title": "Complete fast.ai lesson 1-5"
+        },
+        {
+          "pursuitId": "p1",
+          "date": "2026-12-19",
+          "slot": 10,
+          "hours": 2,
+          "title": "Complete fast.ai lesson 1-5"
+        },
+        {
+          "pursuitId": "p1",
+          "date": "2026-12-20",
+          "slot": 10,
+          "hours": 2,
+          "title": "Complete fast.ai lesson 1-5"
+        },
+        {
+          "pursuitId": "p1",
+          "date": "2026-12-21",
+          "slot": 20,
+          "hours": 2,
+          "title": "Complete fast.ai lesson 1-5"
+        },
+        {
+          "pursuitId": "p1",
+          "date": "2026-12-22",
+          "slot": 20,
+          "hours": 2,
+          "title": "Complete fast.ai lesson 1-5"
+        }
+      ],
+      "unscheduled": [
+        {
+          "pursuitId": "p1",
+          "hours": 6,
+          "reason": "Total availability is 14 hours but 20 effort hours are required across both pursuits, so fast.ai is short after prioritizing the earlier book deadline."
+        }
+      ],
+      "notes": "Scheduled 5 hours for the book and 9 of 15 hours for fast.ai within the available windows and deadlines."
+    }
+  },
+  {
+    "model": "deepseek-flash",
+    "case": "C-infeasible-must-report",
+    "repeat": 2,
+    "ms": 7847,
+    "tokens": 1919,
+    "pass": true,
+    "violations": [],
+    "out": {
+      "blocks": [
+        {
+          "pursuitId": "p1",
+          "date": "2026-12-16",
+          "slot": 20,
+          "hours": 2,
+          "title": "Complete fast.ai lesson 1-5"
+        },
+        {
+          "pursuitId": "p1",
+          "date": "2026-12-17",
+          "slot": 20,
+          "hours": 2,
+          "title": "Complete fast.ai lesson 1-5"
+        },
+        {
+          "pursuitId": "p2",
+          "date": "2026-12-18",
+          "slot": 20,
+          "hours": 2,
+          "title": "Read \"Thinking, Fast and Slow\" part 1"
+        },
+        {
+          "pursuitId": "p2",
+          "date": "2026-12-19",
+          "slot": 10,
+          "hours": 2,
+          "title": "Read \"Thinking, Fast and Slow\" part 1"
+        },
+        {
+          "pursuitId": "p2",
+          "date": "2026-12-20",
+          "slot": 10,
+          "hours": 1,
+          "title": "Read \"Thinking, Fast and Slow\" part 1"
+        },
+        {
+          "pursuitId": "p1",
+          "date": "2026-12-20",
+          "slot": 11,
+          "hours": 1,
+          "title": "Complete fast.ai lesson 1-5"
+        },
+        {
+          "pursuitId": "p1",
+          "date": "2026-12-21",
+          "slot": 20,
+          "hours": 2,
+          "title": "Complete fast.ai lesson 1-5"
+        },
+        {
+          "pursuitId": "p1",
+          "date": "2026-12-22",
+          "slot": 20,
+          "hours": 2,
+          "title": "Complete fast.ai lesson 1-5"
+        }
+      ],
+      "unscheduled": [
+        {
+          "pursuitId": "p1",
+          "hours": 6,
+          "reason": "Total availability is 14 hours, and p2 requires 5 hours by its Dec 20 deadline, leaving 9 hours for p1 before its Dec 22 deadline."
+        }
+      ],
+      "notes": "All available capacity was used while meeting p2's deadline, leaving a 6-hour shortfall for p1."
+    }
+  },
+  {
+    "model": "deepseek-flash",
+    "case": "D-chinese-input",
+    "repeat": 0,
+    "ms": 3612,
+    "tokens": 1544,
+    "pass": true,
+    "violations": [],
+    "out": {
+      "blocks": [
+        {
+          "pursuitId": "p1",
+          "date": "2026-12-16",
+          "slot": 19,
+          "hours": 2,
+          "title": "读《穷查理宝典》前三章"
+        },
+        {
+          "pursuitId": "p2",
+          "date": "2026-12-17",
+          "slot": 19,
+          "hours": 2,
+          "title": "学习量化回测：完成 backtrader 入门教程"
+        },
+        {
+          "pursuitId": "p1",
+          "date": "2026-12-18",
+          "slot": 19,
+          "hours": 2,
+          "title": "读《穷查理宝典》前三章"
+        },
+        {
+          "pursuitId": "p2",
+          "date": "2026-12-19",
+          "slot": 14,
+          "hours": 2,
+          "title": "学习量化回测：完成 backtrader 入门教程"
+        },
+        {
+          "pursuitId": "p2",
+          "date": "2026-12-20",
+          "slot": 9,
+          "hours": 1,
+          "title": "学习量化回测：完成 backtrader 入门教程"
+        }
+      ],
+      "unscheduled": [],
+      "notes": "所有学习时段均安排在可用时间窗口内，并避开忙碌事件及每日上限。"
+    }
+  },
+  {
+    "model": "deepseek-flash",
+    "case": "D-chinese-input",
+    "repeat": 1,
+    "ms": 4481,
+    "tokens": 1364,
+    "pass": true,
+    "violations": [],
+    "out": {
+      "blocks": [
+        {
+          "pursuitId": "p1",
+          "date": "2026-12-16",
+          "slot": 19,
+          "hours": 2,
+          "title": "读《穷查理宝典》前三章"
+        },
+        {
+          "pursuitId": "p2",
+          "date": "2026-12-17",
+          "slot": 19,
+          "hours": 2,
+          "title": "学习量化回测：完成 backtrader 入门教程"
+        },
+        {
+          "pursuitId": "p1",
+          "date": "2026-12-18",
+          "slot": 19,
+          "hours": 2,
+          "title": "读《穷查理宝典》前三章"
+        },
+        {
+          "pursuitId": "p2",
+          "date": "2026-12-19",
+          "slot": 14,
+          "hours": 2,
+          "title": "学习量化回测：完成 backtrader 入门教程"
+        },
+        {
+          "pursuitId": "p2",
+          "date": "2026-12-20",
+          "slot": 14,
+          "hours": 1,
+          "title": "学习量化回测：完成 backtrader 入门教程"
+        }
+      ],
+      "unscheduled": [],
+      "notes": "两项任务均已在截止日前按每日上限2小时排满，周六上午的公园活动已避开。"
+    }
+  },
+  {
+    "model": "deepseek-flash",
+    "case": "D-chinese-input",
+    "repeat": 2,
+    "ms": 4183,
+    "tokens": 1712,
+    "pass": true,
+    "violations": [],
+    "out": {
+      "blocks": [
+        {
+          "pursuitId": "p1",
+          "date": "2026-12-16",
+          "slot": 19,
+          "hours": 2,
+          "title": "读《穷查理宝典》前三章"
+        },
+        {
+          "pursuitId": "p2",
+          "date": "2026-12-17",
+          "slot": 19,
+          "hours": 2,
+          "title": "学习量化回测：完成 backtrader 入门教程"
+        },
+        {
+          "pursuitId": "p1",
+          "date": "2026-12-18",
+          "slot": 19,
+          "hours": 2,
+          "title": "读《穷查理宝典》前三章"
+        },
+        {
+          "pursuitId": "p2",
+          "date": "2026-12-20",
+          "slot": 9,
+          "hours": 2,
+          "title": "学习量化回测：完成 backtrader 入门教程"
+        },
+        {
+          "pursuitId": "p2",
+          "date": "2026-12-22",
+          "slot": 19,
+          "hours": 1,
+          "title": "学习量化回测：完成 backtrader 入门教程"
+        }
+      ],
+      "unscheduled": [],
+      "notes": "All requested study hours are scheduled within availability, daily caps, and deadlines."
+    }
+  }
+]
