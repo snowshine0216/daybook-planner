@@ -1,5 +1,6 @@
 // Writes the eval cases from evals/specs/*.mjs and the gold lock. Run once per gold change (ask Snow first: SPEC §11):
-//   node evals/make-cases.mjs
+//   node evals/make-cases.mjs [--suite intake[,breakdown]]   (default: all three)
+// Only the named suites are rewritten: other suites keep their locked cases, and evals/cases/from-traces is never touched.
 // Schedule gold: the exact scheduler input the app would send, and whether the rule-based scheduler places every hour.
 import { mkdirSync, writeFileSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
@@ -25,12 +26,15 @@ const breakdown = (s) => ({ id: s.id, suite: 'breakdown', tags: s.infeasible ? [
   expect: { goals: s.goals, lines: s.lines, infeasible: s.infeasible } });
 
 const write = (suite, cases) => {
+  rmSync(join(CASES, suite), { recursive: true, force: true });
   mkdirSync(join(CASES, suite), { recursive: true });
   cases.forEach((c) => writeFileSync(join(CASES, suite, `${c.id}.json`), `${JSON.stringify(c, null, 2)}\n`));
   return cases.length;
 };
 
-rmSync(CASES, { recursive: true, force: true });
-const n = [write('schedule', S.SPECS.map(schedule)), write('intake', I.SPECS.map(intake)), write('breakdown', B.SPECS.map(breakdown))];
+const BUILD = { schedule: () => S.SPECS.map(schedule), intake: () => I.SPECS.map(intake), breakdown: () => B.SPECS.map(breakdown) };
+const arg = process.argv.indexOf('--suite');
+const suites = arg > 0 ? process.argv[arg + 1].split(',') : Object.keys(BUILD);
+const n = suites.map((s) => `${s} ${write(s, BUILD[s]())}`);
 writeFileSync(join(ROOT, 'evals/gold.lock'), `${JSON.stringify(lockOf(ROOT, CASES), null, 2)}\n`);
-console.log(`wrote ${n.join(' + ')} cases and evals/gold.lock`);
+console.log(`wrote ${n.join(', ')} cases and evals/gold.lock`);
