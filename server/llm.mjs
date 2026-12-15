@@ -6,6 +6,8 @@ import { authHeaders } from './providers.mjs';
 
 const RETRYABLE = new Set(['timeout', 'network_error', 'http_5xx', 'bad_response']);
 const PARAMS = new Set(['temperature', 'top_p', 'max_tokens', 'seed', 'stop', 'presence_penalty', 'frequency_penalty', 'reasoning_effort', 'enable_thinking']);
+// Breakdown and its repair write a whole roadmap; qwen with thinking often needs more than 60 s (T10 eval, Snow's checkpoint).
+const LONG_JOB = /(^|\.)roadmap\.(breakdown|repair)$/;
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 export const pickParams = (params = {}) => Object.fromEntries(Object.entries(params ?? {}).filter(([k]) => PARAMS.has(k)));
@@ -58,12 +60,13 @@ const traceInput = (req, p, n, r, id, at, appVersion, prices) => ({
   usageRaw: r.usageRaw, timing: r.timing, attempt: n, status: r.status, error: r.error, prices, promptVersion: req.promptVersion, appVersion,
 });
 
-export const createGateway = ({ registry, env, fetchFn = fetch, traces, prices, timeoutMs = 60_000, retryDelayMs = 1000, now = () => new Date().toISOString(), ids = randomUUID, appVersion = null }) => {
+export const createGateway = ({ registry, env, fetchFn = fetch, traces, prices, timeoutMs = 60_000, longTimeoutMs = 180_000, retryDelayMs = 1000, now = () => new Date().toISOString(), ids = randomUUID, appVersion = null }) => {
   const once = async (req, p, n) => {
     const at = now();
     const id = `tr_${ids()}`;
     const key = env[p.keyEnv];
-    const r = key ? await attempt({ fetchFn, p, key, body: requestBody(p, req), timeoutMs, json: req.json })
+    const limit = LONG_JOB.test(req.job ?? '') ? longTimeoutMs : timeoutMs;
+    const r = key ? await attempt({ fetchFn, p, key, body: requestBody(p, req), timeoutMs: limit, json: req.json })
       : { status: 'no_key', timing: { ttfbMs: null, totalMs: 0 }, response: null, error: `${p.keyEnv} is not set` };
     const traceError = await traces.append(buildTrace(traceInput(req, p, n, r, id, at, appVersion, prices))).then(() => null, (e) => e.message);
     return { ...r, id, traceError };

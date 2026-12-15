@@ -68,3 +68,8 @@ test('T7 grade S7/N11: goal cards list milestones with their hours and a doneWhe
   assert.match(html, /preserveAspectRatio="none"/);
   assert.match(html, /points="0,60 /);
 });
+
+test('T10 checkpoint: while breaking down, the wait text matches the long breakdown timeout', () => {
+  const html = view({ roadmap: { status: 'running' } });
+  assert.match(html, /Breaking it down \(a slow model can take a few minutes\)/);
+});

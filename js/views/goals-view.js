@@ -6,7 +6,7 @@ import { MODELS } from './plan-models.js';
 import { planFilePanel } from './plan-file.js';
 
 const options = (current) => MODELS.map(([v, label]) => `<option value="${esc(v)}"${v === current ? ' selected' : ''}>${esc(label)}</option>`).join('');
-const statusLine = (r) => (r?.status === 'running' ? 'Breaking it down (up to 2 min if the model is slow), then checking every month and week…'
+const statusLine = (r) => (r?.status === 'running' ? 'Breaking it down (a slow model can take a few minutes), then checking every month and week…'
   : r?.status === 'error' ? `Could not break it down: ${esc(r.error)}` : '');
 
 // The roadmap box gets a new id after each accept, so the accepted text is not restored into it.
