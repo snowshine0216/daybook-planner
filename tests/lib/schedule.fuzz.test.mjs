@@ -19,7 +19,8 @@ const randomInput = (r) => {
   });
   const busy = Array.from({ length: r(5) }, () => ({ date: dates[r(days)], slot: 6 + r(15), hours: 1 + r(3) }));
   const overrides = r(3) === 0 ? { [dates[r(days)]]: r(2) ? [] : [[9, 11]] } : undefined;
-  const pins = r(3) === 0 ? [{ pursuitId: pursuits[0].id, date: dates[r(days)], slot: 6 + r(14), hours: 1 }] : [];
+  // Several pins on any pursuit, 1-3h, possibly overlapping, over the cap, or before their prerequisite (T3 grade D10).
+  const pins = r(3) === 0 ? Array.from({ length: 1 + r(3) }, () => ({ pursuitId: pursuits[r(pursuits.length)].id, date: dates[r(days)], slot: 6 + r(14), hours: 1 + r(3) })) : [];
   return { start, days, availability: { weekday: windows(r), weekend: windows(r) }, overrides, dailyCapHours: 1 + r(5), busy, pursuits, pins };
 };
 

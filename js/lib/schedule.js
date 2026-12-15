@@ -1,79 +1,102 @@
 // Schedule validator (pure, D1): every hard rule, checked by code before a plan reaches the user.
 // Input: {start, days, availability, overrides?, dailyCapHours, busy[], pursuits[], pins[]?}
 // Proposal: {blocks: [{pursuitId, date, slot, hours}], unscheduled?: [{pursuitId, hours, reason}]}
-import { windowsFor, hoursOf, inWindows, lastDate } from './availability.js';
+import { windowsFor, inWindows, lastDate } from './availability.js';
+import { inputErrors, validDate } from './schedule-input.js';
+import { greedySchedule } from './greedy.js';
 
-const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 const pad = (n) => String(n).padStart(2, '0');
 const v = (code, message, extra = {}) => ({ code, message, ...extra });
 const same = (a, b) => a.pursuitId === b.pursuitId && a.date === b.date && a.slot === b.slot && a.hours === b.hours;
-const isPin = (input, b) => (input.pins ?? []).some((p) => same(p, b));
 const label = (b) => `${b.pursuitId} ${b.date} ${pad(b.slot)}:00+${b.hours}h`;
 const at = (date, hour) => `${date}T${pad(hour)}`;
 const overlaps = (a, b) => a.date === b.date && a.slot < b.slot + b.hours && b.slot < a.slot + a.hours;
 const sum = (list) => list.reduce((a, b) => a + b.hours, 0);
 
-const blockShapeOk = (b) => typeof b?.pursuitId === 'string' && DATE_RE.test(b.date ?? '') && Number.isInteger(b.slot)
+const blockShapeOk = (b) => typeof b?.pursuitId === 'string' && validDate(b.date) && Number.isInteger(b.slot)
   && Number.isInteger(b.hours) && b.slot >= 0 && b.hours >= 1 && b.slot + b.hours <= 24;
+const shortOk = (u) => typeof u?.pursuitId === 'string' && Number.isInteger(u.hours) && u.hours >= 0;
 
 export const shapeErrors = (p) => {
   if (!p || !Array.isArray(p.blocks)) return [v('shape', 'proposal must have a blocks list')];
   const bad = p.blocks.map((b, i) => [b, i]).filter(([b]) => !blockShapeOk(b)).map(([, i]) => v('shape', `block ${i} is malformed`));
   const un = p.unscheduled ?? [];
-  const badUn = Array.isArray(un) && un.every((u) => typeof u?.pursuitId === 'string' && Number(u.hours) >= 0) ? [] : [v('shape', 'unscheduled is malformed')];
-  return [...bad, ...badUn];
+  return [...bad, ...(Array.isArray(un) && un.every(shortOk) ? [] : [v('shape', 'unscheduled is malformed')])];
 };
 
-const perBlock = (code, test, message) => (input, blocks, byId) => blocks
-  .filter((b) => test(input, b, byId))
-  .map((b) => v(code, message(input, b, byId), { block: b, pin: isPin(input, b) }));
+// Each pin covers at most one block: a second copy of a pinned block is the LLM's, not the user's.
+const pinMask = (pins, blocks) => blocks.reduce((acc, b) => {
+  const k = acc.left.findIndex((p) => same(p, b));
+  return k < 0 ? { ...acc, mask: [...acc.mask, false] } : { left: acc.left.filter((_, j) => j !== k), mask: [...acc.mask, true] };
+}, { left: pins, mask: [] }).mask;
 
-const unknownPursuit = perBlock('unknown_pursuit', (i, b, byId) => !byId[b.pursuitId], (i, b) => `unknown pursuit in ${label(b)}`);
-const horizon = perBlock('horizon', (i, b) => b.date < i.start || b.date > lastDate(i), (i, b) => `${label(b)} is outside ${i.start}..${lastDate(i)}`);
-const outside = perBlock('outside_availability', (i, b) => !inWindows(windowsFor(i, b.date), b), (i, b) => `${label(b)} is outside your free time`);
-const deadline = perBlock('deadline', (i, b, byId) => byId[b.pursuitId] && b.date > byId[b.pursuitId].deadline, (i, b, byId) => `${label(b)} is after the deadline ${byId[b.pursuitId].deadline}`);
-const session = perBlock('session_length', (i, b, byId) => byId[b.pursuitId] && (b.hours < (byId[b.pursuitId].minSession ?? 1) || b.hours > (byId[b.pursuitId].maxSession ?? 12)),
-  (i, b, byId) => `${label(b)} is outside the ${byId[b.pursuitId].minSession ?? 1}-${byId[b.pursuitId].maxSession ?? 12}h session length`);
+const perBlock = (code, test, message) => (c) => c.blocks.flatMap((b, i) => (test(c, b) ? [v(code, message(c, b), { block: b, pin: c.pinned[i] })] : []));
 
-const overlap = (input, blocks) => blocks.flatMap((b, i) => [
-  ...(input.busy ?? []).filter((e) => overlaps(b, e)).map((e) => v('overlap', `${label(b)} overlaps busy "${e.title ?? 'event'}"`, { block: b, pin: isPin(input, b) })),
-  ...blocks.slice(0, i).filter((o) => overlaps(b, o)).map((o) => v('overlap', `${label(b)} overlaps ${label(o)}`, { block: b, pin: isPin(input, b) && isPin(input, o) })),
+const unknownPursuit = perBlock('unknown_pursuit', (c, b) => !c.byId[b.pursuitId], (c, b) => `unknown pursuit in ${label(b)}`);
+const unknownShort = (c) => c.unscheduled.filter((u) => !c.byId[u.pursuitId]).map((u) => v('unknown_pursuit', `unknown pursuit ${u.pursuitId} reported short`, { pin: false }));
+const horizon = perBlock('horizon', (c, b) => b.date < c.input.start || b.date > lastDate(c.input), (c, b) => `${label(b)} is outside ${c.input.start}..${lastDate(c.input)}`);
+const outside = perBlock('outside_availability', (c, b) => !inWindows(windowsFor(c.input, b.date), b), (c, b) => `${label(b)} is outside your free time`);
+const deadline = perBlock('deadline', (c, b) => c.byId[b.pursuitId] && b.date > c.byId[b.pursuitId].deadline, (c, b) => `${label(b)} is after the deadline ${c.byId[b.pursuitId].deadline}`);
+const limits = (p) => [p.minSession ?? 1, p.maxSession ?? 12];
+const session = perBlock('session_length', (c, b) => c.byId[b.pursuitId] && (b.hours < limits(c.byId[b.pursuitId])[0] || b.hours > limits(c.byId[b.pursuitId])[1]),
+  (c, b) => `${label(b)} is outside the ${limits(c.byId[b.pursuitId]).join('-')}h session length`);
+
+const overlap = (c) => c.blocks.flatMap((b, i) => [
+  ...(c.input.busy ?? []).filter((e) => overlaps(b, e)).map((e) => v('overlap', `${label(b)} overlaps busy "${e.title ?? 'event'}"`, { block: b, pin: c.pinned[i] })),
+  ...c.blocks.slice(0, i).map((o, j) => [o, j]).filter(([o]) => overlaps(b, o))
+    .map(([o, j]) => v('overlap', `${label(b)} overlaps ${label(o)}`, { block: b, pin: c.pinned[i] && c.pinned[j] })),
 ]);
 
-const dailyCap = (input, blocks) => [...new Set(blocks.map((b) => b.date))].sort().flatMap((date) => {
-  const day = blocks.filter((b) => b.date === date);
-  const h = sum(day);
-  return h > input.dailyCapHours ? [v('daily_cap', `${date}: ${h}h > ${input.dailyCapHours}h cap`, { date, pin: day.every((b) => isPin(input, b)) })] : [];
+const dailyCap = (c) => [...new Set(c.blocks.map((b) => b.date))].sort().flatMap((date) => {
+  const idx = c.blocks.map((b, i) => i).filter((i) => c.blocks[i].date === date);
+  const h = sum(idx.map((i) => c.blocks[i]));
+  return h > c.input.dailyCapHours ? [v('daily_cap', `${date}: ${h}h > ${c.input.dailyCapHours}h cap`, { date, pin: idx.every((i) => c.pinned[i]) })] : [];
 });
 
-const endOf = (blocks) => blocks.map((b) => at(b.date, b.slot + b.hours)).sort().at(-1);
-const prerequisite = (input, blocks) => input.pursuits.filter((p) => p.after).flatMap((p) => {
-  const end = endOf(blocks.filter((b) => b.pursuitId === p.after));
-  return blocks.filter((b) => b.pursuitId === p.id && end && at(b.date, b.slot) < end)
-    .map((b) => v('prerequisite', `${label(b)} starts before ${p.after} is finished (${end.replace('T', ' ')}:00)`, { block: b, pin: isPin(input, b) }));
+// Pin-caused only when the dependent block and every prerequisite block it collides with are pinned.
+const prerequisite = (c) => c.input.pursuits.filter((p) => p.after).flatMap((p) => {
+  const pre = c.blocks.map((b, i) => [b, i]).filter(([b]) => b.pursuitId === p.after);
+  return c.blocks.map((b, i) => [b, i]).filter(([b]) => b.pursuitId === p.id).flatMap(([b, i]) => {
+    const late = pre.filter(([o]) => at(o.date, o.slot + o.hours) > at(b.date, b.slot));
+    if (!late.length) return [];
+    const end = late.map(([o]) => at(o.date, o.slot + o.hours)).sort().at(-1);
+    return [v('prerequisite', `${label(b)} starts before ${p.after} is finished (${end.replace('T', ' ')}:00)`, { block: b, pin: c.pinned[i] && late.every(([, j]) => c.pinned[j]) })];
+  });
 });
 
-const effort = (input, blocks, unscheduled) => input.pursuits.flatMap((p) => {
-  const placed = sum(blocks.filter((b) => b.pursuitId === p.id));
-  const reported = unscheduled.filter((u) => u.pursuitId === p.id).reduce((a, u) => a + Number(u.hours), 0);
-  if (placed > p.effortHours) return [v('overscheduled', `${p.id}: ${placed}h placed > ${p.effortHours}h needed`, { pursuitId: p.id })];
+const effort = (c) => c.input.pursuits.flatMap((p) => {
+  const own = c.blocks.map((b, i) => [b, i]).filter(([b]) => b.pursuitId === p.id);
+  const placed = sum(own.map(([b]) => b));
+  const reported = c.unscheduled.filter((u) => u.pursuitId === p.id).reduce((a, u) => a + u.hours, 0);
+  if (placed > p.effortHours) return [v('overscheduled', `${p.id}: ${placed}h placed > ${p.effortHours}h needed`, { pursuitId: p.id, pin: own.every(([, i]) => c.pinned[i]) })];
   return placed + reported === p.effortHours ? []
     : [v('effort_unaccounted', `${p.id}: ${placed}h placed + ${reported}h reported short ≠ ${p.effortHours}h`, { pursuitId: p.id })];
 });
 
-const pinsKept = (input, blocks) => (input.pins ?? []).filter((p) => !blocks.some((b) => same(p, b)))
+const pinsKept = (c) => c.input.pins.filter((p) => !c.blocks.some((b) => same(p, b)))
   .map((p) => v('pin_moved', `pinned ${label(p)} was moved or dropped`, { block: p }));
 
-export const validateSchedule = (input, proposal) => {
+const useful = (input, blocks) => input.pursuits.reduce((a, p) => a + Math.min(p.effortHours, sum(blocks.filter((b) => b.pursuitId === p.id))), 0);
+
+// "No giving up on a feasible plan": the rule-based scheduler is a witness that more hours fit.
+const gaveUp = (c) => {
+  const placed = useful(c.input, c.blocks);
+  if (placed >= c.input.pursuits.reduce((a, p) => a + p.effortHours, 0)) return [];
+  const best = useful(c.input, greedySchedule(c.input).blocks);
+  return best > placed ? [v('gave_up', `${placed}h placed, but ${best}h fit (the rule-based scheduler placed them)`)] : [];
+};
+
+const RULES = [unknownPursuit, unknownShort, horizon, outside, overlap, dailyCap, deadline, session, prerequisite, effort, pinsKept, gaveUp];
+
+export const validateSchedule = (input, proposal, pins = input?.pins ?? []) => {
+  const bad = inputErrors(input);
+  if (bad.length) return bad;
   const shape = shapeErrors(proposal);
   if (shape.length) return shape;
   const { blocks } = proposal;
-  const byId = Object.fromEntries(input.pursuits.map((p) => [p.id, p]));
-  return [
-    ...unknownPursuit(input, blocks, byId), ...horizon(input, blocks, byId), ...outside(input, blocks, byId),
-    ...overlap(input, blocks), ...dailyCap(input, blocks), ...deadline(input, blocks, byId), ...session(input, blocks, byId),
-    ...prerequisite(input, blocks), ...effort(input, blocks, proposal.unscheduled ?? []), ...pinsKept(input, blocks),
-  ];
+  const c = { input: { ...input, pins }, blocks, unscheduled: proposal.unscheduled ?? [], pinned: pinMask(pins, blocks),
+    byId: Object.fromEntries(input.pursuits.map((p) => [p.id, p])) };
+  return RULES.flatMap((rule) => rule(c));
 };
 
 // Violations that are the LLM's fault (not caused only by the user's pinned blocks).
@@ -84,7 +107,7 @@ const GROUPS = [
   ['free', ['outside_availability', 'horizon'], () => 'All blocks are inside your free time'],
   ['cap', ['daily_cap', 'session_length'], (i) => `At most ${i.dailyCapHours}h a day; sessions within their limits`],
   ['deadline', ['deadline'], () => 'Every block is before its deadline'],
-  ['effort', ['shape', 'unknown_pursuit', 'effort_unaccounted', 'overscheduled'], (i, p) => effortText(i, p)],
+  ['effort', ['input', 'shape', 'unknown_pursuit', 'effort_unaccounted', 'overscheduled', 'gave_up'], (i, p) => effortText(i, p)],
   ['order', ['prerequisite'], () => 'Prerequisites come first'],
   ['pins', ['pin_moved'], (i) => ((i.pins ?? []).length ? `${i.pins.length} pinned block(s) kept` : 'No pinned blocks')],
 ];
@@ -92,7 +115,7 @@ const GROUPS = [
 const effortText = (input, proposal) => {
   const total = input.pursuits.reduce((a, p) => a + p.effortHours, 0);
   const placed = sum(proposal.blocks ?? []);
-  const short = (proposal.unscheduled ?? []).reduce((a, u) => a + Number(u.hours), 0);
+  const short = (proposal.unscheduled ?? []).reduce((a, u) => a + (Number(u.hours) || 0), 0);
   return `${placed}/${total} hours placed${short ? `, ${short}h reported as not fitting` : ''}`;
 };
 

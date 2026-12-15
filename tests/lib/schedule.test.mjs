@@ -29,15 +29,18 @@ test('known-bad: one violation per hard rule', () => {
   assert.deepEqual(codes(validateSchedule(F.CASE_A, swap(5, block('p2', '2026-12-22', 19, 2)))), ['deadline']);
   assert.deepEqual(codes(validateSchedule(F.CASE_A, swap(5, block('p2', '2026-12-23', 19, 2)))), ['horizon', 'deadline']);
   assert.deepEqual(codes(validateSchedule(F.CASE_A, swap(1, block('p1', '2026-12-16', 19, 3)))), ['daily_cap', 'session_length', 'overscheduled']);
-  assert.deepEqual(codes(validateSchedule(F.CASE_A, swap(0, block('zz', '2026-12-16', 7, 1)))), ['unknown_pursuit', 'effort_unaccounted']);
-  assert.deepEqual(codes(validateSchedule(F.CASE_A, withBlocks(F.GOOD_A.blocks.slice(1)))), ['effort_unaccounted']);
+  assert.deepEqual(codes(validateSchedule(F.CASE_A, swap(0, block('zz', '2026-12-16', 7, 1)))), ['unknown_pursuit', 'effort_unaccounted', 'gave_up']);
+  assert.deepEqual(codes(validateSchedule(F.CASE_A, withBlocks(F.GOOD_A.blocks.slice(1)))), ['effort_unaccounted', 'gave_up']);
   assert.deepEqual(codes(validateSchedule(F.CASE_A, withBlocks([...F.GOOD_A.blocks, block('p1', '2026-12-16', 19, 1)]))), ['overlap', 'daily_cap', 'overscheduled']);
 });
 
-test('a shortfall that is reported exactly is accepted; unreported or wrong shortfall is not', () => {
+test('a shortfall must be reported exactly, and on a feasible case it is giving up (T3 grade D4)', () => {
   const partial = F.GOOD_A.blocks.slice(1);
-  assert.deepEqual(validateSchedule(F.CASE_A, withBlocks(partial, [{ pursuitId: 'p2', hours: 1, reason: 'no time' }])), []);
-  assert.deepEqual(codes(validateSchedule(F.CASE_A, withBlocks(partial, [{ pursuitId: 'p2', hours: 2 }]))), ['effort_unaccounted']);
+  assert.deepEqual(codes(validateSchedule(F.CASE_A, withBlocks(partial, [{ pursuitId: 'p2', hours: 1, reason: 'no time' }]))), ['gave_up']);
+  assert.deepEqual(codes(validateSchedule(F.CASE_A, withBlocks(partial, [{ pursuitId: 'p2', hours: 2 }]))), ['effort_unaccounted', 'gave_up']);
+  const honest = greedySchedule(F.CASE_C_INFEASIBLE);
+  assert.ok(honest.unscheduled.length > 0);
+  assert.deepEqual(validateSchedule(F.CASE_C_INFEASIBLE, honest), []);
 });
 
 test('free-time overrides replace the template for that date', () => {
