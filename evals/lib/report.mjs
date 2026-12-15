@@ -11,11 +11,11 @@ const header = (m) => [
   `Commit \`${m.commit}\`${m.dirty ? ' (uncommitted changes)' : ''} · gold lock: ${m.gold} · models: ${m.models.join(', ')} · repeats: ${m.repeats}`,
   `Runs: ${m.ran} of ${m.planned}${m.stopped ? ` (stopped at the ¥${m.maxCny} spend cap)` : ''} · spent ${yuan(m.spentCny, 2)} (from traces, incl. judge) · wall time ${secs(m.wallMs)} s`, ''];
 
-const COLS = ['Suite', 'Model', 'Runs', 'Raw pass', 'Final pass', 'Fallback', 'Infeasible honest', 'JSON valid', 'p50 s', 'p95 s', 'Tokens/run', '¥/run', '¥ suite', 'Stable'];
+const COLS = ['Suite', 'Model', 'Runs', 'Raw pass', 'Final pass', 'Fallback', 'Infeasible honest', 'JSON valid', 'Call errors', 'p50 s', 'p95 s', 'Tokens/run', '¥/run', '¥ suite', 'Stable'];
 const results = (metrics) => ['## Results per suite × model', '',
-  'Raw = the first answer passes the grader; final = after the app\'s repair round (a fallback counts as a fail). Stable = cases with the same final verdict in every repeat.', '',
+  'Raw = the first answer passes the grader; final = after the app\'s repair round (a fallback counts as a fail). JSON valid counts answers that came back; call errors are timeouts and HTTP errors (each retried once). Stable = cases with the same final verdict in every repeat.', '',
   row(COLS), row(COLS.map(() => '---')),
-  ...metrics.map((x) => row([x.suite, x.model, x.runs, pct(x.rawPass), pct(x.finalPass), pct(x.fallbackRate), pct(x.infeasibleHonest), pct(x.jsonValid),
+  ...metrics.map((x) => row([x.suite, x.model, x.runs, pct(x.rawPass), pct(x.finalPass), pct(x.fallbackRate), pct(x.infeasibleHonest), pct(x.jsonValid), pct(x.callErrors),
     secs(x.p50Ms), secs(x.p95Ms), x.tokensPerRun, yuan(x.costPerRun), yuan(x.costSuite, 3), pct(x.stable)])), ''];
 
 const problems = (top) => ['## Most common problems (failed runs)', '',

@@ -1,5 +1,5 @@
 // Eval metrics (pure, T10, SPEC §7): per suite × model — raw pass, pass after repair, fallback rate, infeasible honesty,
-// JSON validity, latency p50/p95, tokens, cost per case and per suite (CNY from traces), and cases stable across repeats.
+// JSON validity, call errors (timeouts, HTTP), latency p50/p95, tokens, cost per case and per suite (CNY from traces), and cases stable across repeats.
 import { percentile } from '../../js/lib/trace-stats.js';
 
 const rate = (list, ok) => (list.length ? list.filter(ok).length / list.length : null);
@@ -19,6 +19,7 @@ export const metricsOf = (rows) => groups(rows).map(([suite, model]) => {
     rawPass: rate(rs, (r) => r.raw), finalPass: rate(rs, (r) => r.final), fallbackRate: rate(rs, (r) => r.fallback),
     infeasibleHonest: infeasible.length ? rate(infeasible, (r) => r.final) : null,
     jsonValid: rate(calls.filter((c) => c.status === 'ok' || c.status === 'json_invalid'), (c) => c.status === 'ok'),
+    callErrors: rate(calls, (c) => c.status !== 'ok' && c.status !== 'json_invalid'),
     p50Ms: percentile(rs.map((r) => r.ms), 50), p95Ms: percentile(rs.map((r) => r.ms), 95),
     tokensPerRun: Math.round(sum(rs, (r) => (r.tokens?.input ?? 0) + (r.tokens?.output ?? 0)) / Math.max(1, rs.length)),
     costPerRun: sum(rs, (r) => r.cost) / Math.max(1, rs.length), costSuite: sum(rs, (r) => r.cost), stable: stable(rs) };

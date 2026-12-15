@@ -35,3 +35,10 @@ test('top problems count failed runs only, most common first', () => {
   assert.deepEqual(top.find((t) => t.model === 'deepseek').top, [['cap', 1], ['overlap', 1]]);
   assert.deepEqual(top.find((t) => t.model === 'qwen').top, [['overlap', 1]]);
 });
+
+test('call errors: timeouts and HTTP errors as a share of all calls, so a model that never answers is visible', () => {
+  const rows = [row({ calls: [{ status: 'timeout' }, { status: 'timeout' }], final: false }), row({ calls: [{ status: 'ok' }, { status: 'json_invalid' }] })];
+  const [m] = metricsOf(rows);
+  assert.equal(m.callErrors, 0.5);
+  assert.equal(m.jsonValid, 0.5);
+});
