@@ -10,7 +10,8 @@ import { handleData } from './data-api.mjs';
 import { send, sendJson, requestAllowed } from './http.mjs';
 import { createTraceStore } from './traces.mjs';
 import { createGateway } from './llm.mjs';
-import { createRegistry } from './providers.mjs';
+import { createRegistry, replayEnv } from './providers.mjs';
+import { loadReplay, replayFetch } from './replay.mjs';
 import { handleLlm } from './llm-api.mjs';
 
 const ROOT = new URL('..', import.meta.url).pathname;
@@ -25,10 +26,14 @@ const serveStatic = async (req, res) => {
 const PRICES = () => JSON.parse(readFileSync(join(ROOT, 'config/prices.json'), 'utf8'));
 const appVersion = () => spawnSync('git', ['rev-parse', '--short', 'HEAD'], { cwd: ROOT, encoding: 'utf8' }).stdout.trim() || null;
 
+// DAYBOOK_LLM_REPLAY=<file> answers from a recording (journeys, demos); traces are still written.
 const llmContext = (dataDir, { registry, env = process.env, fetchFn } = {}) => {
   const traces = createTraceStore({ dir: dataDir });
   const reg = registry ?? createRegistry(env);
-  return { traces, env, registry: reg, gateway: createGateway({ registry: reg, env, fetchFn, traces, prices: PRICES(), appVersion: `git:${appVersion()}` }) };
+  const replay = env.DAYBOOK_LLM_REPLAY;
+  const live = { env, fetchFn, appVersion: `git:${appVersion()}` };
+  const mode = replay ? { env: replayEnv(reg, env), fetchFn: replayFetch(loadReplay(replay)), appVersion: `replay:${appVersion()}` } : live;
+  return { traces, env: mode.env, registry: reg, gateway: createGateway({ registry: reg, traces, prices: PRICES(), ...mode }) };
 };
 
 const router = (store, llm, port) => (req, res) => {

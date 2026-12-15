@@ -1,0 +1,68 @@
+// Plan actions with fake deps: state container, store, LLM client, clock.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { createPlanActions } from '../../js/app/plan-actions.js';
+import { TODAY, TEXT, GOOD } from '../lib/intake.fixtures.mjs';
+
+const harness = (reply = { ok: true, json: GOOD, id: 'tr_1', traceId: 'pl_1', ms: 1200 }) => {
+  const box = { state: { today: TODAY, pursuits: [], intake: null }, puts: [], removes: [], toasts: [], calls: [], outcomes: [], spans: [] };
+  const clock = { t: Date.parse('2026-12-16T02:00:00.000Z') };
+  const deps = {
+    getState: () => box.state,
+    setState: (p) => { box.state = { ...box.state, ...(typeof p === 'function' ? p(box.state) : p) }; },
+    put: async (name, doc) => box.puts.push([name, doc]), remove: async (name, id) => box.removes.push([name, id]),
+    toast: (m, undo) => box.toasts.push([m, Boolean(undo)]), makeId: (p) => `${p}-${box.puts.length}-${Math.round(clock.t % 1000)}`,
+    now: () => { clock.t += 1000; return new Date(clock.t).toISOString(); },
+    llm: { call: async (job, body) => { box.calls.push([job, body]); return reply; }, outcome: async (...a) => box.outcomes.push(a), span: async (s) => box.spans.push(s) },
+  };
+  return { box, plan: createPlanActions(deps) };
+};
+
+test('understand sends the intake job through the gateway client and shows drafts', async () => {
+  const { box, plan } = harness();
+  await plan.understand(TEXT, 'qwen3.8-flash');
+  const [job, body] = box.calls[0];
+  assert.deepEqual([job, body.model, body.json, body.promptVersion], ['intake.parse', 'qwen3.8-flash', true, 'intake@1']);
+  assert.equal(box.state.intake.status, 'ready');
+  assert.equal(box.state.intake.drafts.length, 3);
+  assert.equal(box.state.intakeModel, 'qwen3.8-flash');
+});
+
+test('a failed call shows the error and writes nothing', async () => {
+  const { box, plan } = harness({ ok: false, status: 'timeout', error: 'timed out', traceId: 'pl_2' });
+  await plan.understand(TEXT, 'deepseek-flash');
+  assert.deepEqual([box.state.intake.status, box.state.intake.error], ['error', 'timed out']);
+  assert.deepEqual(box.puts, []);
+});
+
+test('saving drafts writes pursuits with real ids, maps prerequisites, and reports the review on the trace', async () => {
+  const { box, plan } = harness();
+  await plan.understand(TEXT, 'deepseek-flash');
+  const rows = box.state.intake.drafts.map((d, i) => (i === 0 ? { ...d, effortHours: 8 } : d));
+  await plan.saveDrafts(rows);
+  assert.equal(box.puts.length, 3);
+  const [ddia, , bt] = box.puts.map(([, d]) => d);
+  assert.deepEqual(bt.prerequisites, [box.puts[1][1].id]);
+  assert.equal(ddia.effortHours, 8);
+  assert.deepEqual(box.outcomes[0], ['tr_1', { user: { action: 'saved', proposed: 3, saved: 3, dropped: 0, added: 0, edited: 1, fields: { effortHours: 1 } } }]);
+  assert.deepEqual([box.spans[0].traceId, box.spans[0].name, box.spans[0].kind], ['pl_1', 'intake.review', 'user']);
+  assert.equal(box.state.intake, null);
+});
+
+test('a row without a deadline blocks saving with a toast', async () => {
+  const { box, plan } = harness();
+  plan.addDraft();
+  await plan.saveDrafts(box.state.intake.drafts.map((d) => ({ ...d, title: 'Read' })));
+  assert.deepEqual(box.puts, []);
+  assert.match(box.toasts[0][0], /Row 1: deadline is missing/);
+});
+
+test('delete offers undo; edit refuses an empty title', async () => {
+  const { box, plan } = harness();
+  box.state = { ...box.state, pursuits: [{ id: 'p1', title: 'DDIA', kind: 'book', effortHours: 6, deadline: '2026-12-25', minSession: 1, maxSession: 2, resources: [], prerequisites: [] }] };
+  plan.savePursuit('p1', { title: ' ' });
+  assert.deepEqual(box.puts, []);
+  plan.deletePursuit('p1');
+  assert.deepEqual(box.removes, [['pursuits', 'p1']]);
+  assert.deepEqual(box.toasts.at(-1), ['Deleted “DDIA”.', true]);
+});

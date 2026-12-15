@@ -1,0 +1,20 @@
+/* Plan tab: intake, draft table, pursuits with progress. */
+.plan { display: grid; gap: 14px; align-content: start; }
+.plan .sec { margin: 0; font-size: 15px; }
+.plan textarea { width: 100%; font: inherit; padding: 10px; border: 1px solid var(--rule); border-radius: 8px; background: var(--panel); color: var(--ink); resize: vertical; }
+.plan select, .ptable input, .ptable select { min-height: 36px; font: inherit; border: 1px solid var(--rule); border-radius: 7px; background: var(--panel); color: var(--ink); padding: 0 8px; }
+.table-wrap { overflow-x: auto; }
+.ptable { width: 100%; border-collapse: collapse; font-size: 14px; }
+.ptable th { text-align: left; font-weight: 600; color: var(--muted, inherit); padding: 6px 6px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+.ptable td { padding: 6px; border-bottom: 1px solid var(--line); vertical-align: top; }
+.ptable td small { display: block; }
+.ptable input { width: 100%; min-width: 7em; }
+.ptable input.num { width: 4.5em; min-width: 0; }
+.ptable input[name$=".title"] { min-width: 16em; }
+.ptable .nowrap, .nowrap { white-space: nowrap; }
+.ptable .links a { word-break: break-all; }
+.ptable .tag { display: inline-block; font-size: 12px; padding: 1px 7px; border-radius: 10px; border: 1px solid var(--line); }
+.warnings { margin: 0; padding-left: 18px; font-size: 14px; color: var(--accent); }
+.prog { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+.prog .bar { width: 64px; height: 6px; border-radius: 3px; background: var(--line); overflow: hidden; display: inline-block; }
+.prog .bar span { display: block; height: 100%; background: var(--accent); }

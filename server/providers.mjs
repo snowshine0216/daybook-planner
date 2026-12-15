@@ -14,3 +14,6 @@ export const keyStatus = (registry, env) => Object.entries(registry)
   .map(([id, p]) => ({ id, provider: p.provider, model: p.model, keyEnv: p.keyEnv, keyPresent: Boolean(env[p.keyEnv]) }));
 
 export const authHeaders = (key) => ({ Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' });
+
+// Replay mode never sends a request anywhere, so every provider gets a placeholder key.
+export const replayEnv = (registry, env) => ({ ...env, ...Object.fromEntries(Object.values(registry).map((p) => [p.keyEnv, 'replay'])) });

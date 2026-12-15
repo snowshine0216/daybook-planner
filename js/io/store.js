@@ -1,5 +1,5 @@
 // Storage adapters (I/O boundary). Both expose subscribe / put / remove.
-export const COLLECTIONS = Object.freeze(['items', 'notes', 'goals', 'reviews']);
+export const COLLECTIONS = Object.freeze(['items', 'notes', 'goals', 'reviews', 'pursuits']);
 
 // One write at a time per document.
 const serialQueue = () => {

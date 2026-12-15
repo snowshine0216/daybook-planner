@@ -5,13 +5,15 @@ import { renderApp } from './app/render.js';
 import { createActions } from './app/actions.js';
 import { createDialogs } from './app/dialogs.js';
 import { createAi } from './app/ai.js';
+import { createLlmClient } from './app/llm.js';
+import { createPlanActions } from './app/plan-actions.js';
 import { bindEvents } from './app/events.js';
 import { enableDrag } from './io/drag.js';
 import { enableResize } from './io/resize.js';
 import { openStore, openSample, COLLECTIONS } from './io/store.js';
 import { captureDrafts, restoreDrafts } from './io/preserve.js';
 
-const VIEWS = ['day', 'week', 'month', 'journal', 'review'];
+const VIEWS = ['day', 'week', 'month', 'plan', 'journal', 'review'];
 const $ = (sel) => document.querySelector(sel);
 const makeId = (prefix) => `${prefix}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
 const now = () => new Date().toISOString();
@@ -22,7 +24,8 @@ const initialState = () => ({
   today: todayKey(),
   nowHour: new Date().getHours(),
   reviewKind: 'week',
-  items: [], notes: [], goals: [], reviews: [],
+  items: [], notes: [], goals: [], reviews: [], pursuits: [],
+  intake: null, intakeModel: 'deepseek-flash', editingPursuit: null,
   loaded: [],
   store: { kind: 'connecting', note: 'Opening your planner…' },
   journalQuery: '', journalTag: '', recallQuery: '',
@@ -60,7 +63,7 @@ const createToast = (el) => {
     const target = targetDate();
     $('#qa-day-opt').textContent = `To ${formatShort(target)}`;
     $('#cap-target').textContent = formatShort(target);
-    $('.nav-dates').hidden = state.view === 'journal';
+    $('.nav-dates').hidden = state.view === 'journal' || state.view === 'plan';
   };
   const setState = (patch) => {
     state = { ...state, ...(typeof patch === 'function' ? patch(state) : patch) };
@@ -72,10 +75,11 @@ const createToast = (el) => {
   const toast = createToast($('#toast'));
   const actions = createActions({ getState, setState, getStore: () => store, toast, makeId, now });
   const dialogs = createDialogs({ getState, actions });
+  const plan = createPlanActions({ getState, setState, put: actions.put, remove: actions.remove, toast, makeId, now, llm: createLlmClient() });
   const copyJson = async () => {
-    const { items, notes, goals, reviews } = state;
+    const { items, notes, goals, reviews, pursuits } = state;
     try {
-      await navigator.clipboard.writeText(JSON.stringify({ exportedAt: now(), items, notes, goals, reviews }, null, 2));
+      await navigator.clipboard.writeText(JSON.stringify({ exportedAt: now(), items, notes, goals, reviews, pursuits }, null, 2));
       toast('All data copied as JSON.');
     } catch { toast('Copy was blocked by the browser.'); }
   };
@@ -107,7 +111,7 @@ const createToast = (el) => {
     subscribe(opened.note);
   };
 
-  bindEvents({ getState, setState, actions, dialogs, ai: aiProxy, copyJson, targetDate });
+  bindEvents({ getState, setState, actions, dialogs, plan, ai: aiProxy, copyJson, targetDate });
   enableDrag(document.body, { onDrop: (id, zone) => actions.drop(id, zone) });
   enableResize(document.body, { onResize: (id, hours) => actions.resize(id, hours) });
   setInterval(() => {

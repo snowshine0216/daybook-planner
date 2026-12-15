@@ -9,6 +9,7 @@ import { weekView } from '../views/week.js';
 import { monthView } from '../views/month.js';
 import { journalView } from '../views/journal.js';
 import { reviewView } from '../views/review.js';
+import { planView } from '../views/plan.js';
 import { sideLists, footView, loadingView } from '../views/chrome.js';
 
 export const reviewRange = (s) => periodRange(s.reviewKind, s.cursor);
@@ -35,6 +36,7 @@ export const periodLabel = (s) => {
   if (s.view === 'week') return formatRange(periodRange('week', s.cursor));
   if (s.view === 'month') return formatRange(periodRange('month', s.cursor));
   if (s.view === 'journal') return 'All thoughts';
+  if (s.view === 'plan') return 'Goals and pursuits';
   if (s.view === 'review') return `Review of ${formatRange(reviewRange(s))}`;
   return formatLong(s.cursor);
 };
@@ -46,7 +48,8 @@ const mainView = (s) => {
   if (s.view === 'month') return monthView(common);
   if (s.view === 'journal') return journalView({ notes: s.notes, query: s.journalQuery, tag: s.journalTag, editingNote: s.editingNote });
   if (s.view === 'review') return reviewView(reviewModel(s));
-  const isEmpty = s.loaded.length === 4 && s.items.length === 0 && s.notes.length === 0;
+  if (s.view === 'plan') return planView({ pursuits: s.pursuits, items: s.items, intake: s.intake, intakeModel: s.intakeModel, editingPursuit: s.editingPursuit });
+  const isEmpty = ['items', 'notes'].every((n) => s.loaded.includes(n)) && s.items.length === 0 && s.notes.length === 0;
   return dayView({ ...common, notes: s.notes, nowHour: s.nowHour, isEmpty, editingNote: s.editingNote });
 };
 

@@ -61,6 +61,8 @@ export const createActions = ({ getState, setState, getStore, toast, makeId, now
   };
 
   return {
+    put,
+    remove,
     drop,
     resize,
     quickAdd,

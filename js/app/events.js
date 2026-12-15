@@ -1,6 +1,7 @@
 // Delegated DOM events -> actions / state changes.
 import { shiftPeriod, todayKey } from '../lib/dates.js';
 import { reviewRange } from './render.js';
+import { planHandlers, planForms } from './plan-events.js';
 
 const VIEW_UNIT = { day: 'day', week: 'week', month: 'month' };
 
@@ -13,7 +14,7 @@ const arm = (btn) => {
 
 const value = (form, name) => form.elements.namedItem(name)?.value ?? '';
 
-export const bindEvents = ({ getState, setState, actions, dialogs, ai, copyJson, targetDate }) => {
+export const bindEvents = ({ getState, setState, actions, dialogs, plan, ai, copyJson, targetDate }) => {
   const go = (view, patch = {}) => {
     setState({ view, editingNote: null, ...patch });
     if (location.hash.slice(1) !== view) history.replaceState(null, '', `#${view}`);
@@ -44,6 +45,7 @@ export const bindEvents = ({ getState, setState, actions, dialogs, ai, copyJson,
     'load-examples': () => actions.loadExamples(),
     'clear-examples': () => actions.clearExamples(),
     'copy-json': () => copyJson(),
+    ...planHandlers({ getState, setState, plan }),
   };
 
   document.addEventListener('click', (e) => {
@@ -79,6 +81,7 @@ export const bindEvents = ({ getState, setState, actions, dialogs, ai, copyJson,
       wins: value(f, 'wins'), blockers: value(f, 'blockers'), focus: value(f, 'focus'),
     }),
     'note-edit': (f) => { actions.saveNote(f.dataset.id, value(f, 'text')); setState({ editingNote: null }); },
+    ...planForms({ getState, plan }),
   };
 
   document.addEventListener('submit', (e) => {
@@ -96,6 +99,6 @@ export const bindEvents = ({ getState, setState, actions, dialogs, ai, copyJson,
 
   window.addEventListener('hashchange', () => {
     const v = location.hash.slice(1);
-    if (['day', 'week', 'month', 'journal', 'review'].includes(v) && v !== getState().view) go(v);
+    if (['day', 'week', 'month', 'plan', 'journal', 'review'].includes(v) && v !== getState().view) go(v);
   });
 };

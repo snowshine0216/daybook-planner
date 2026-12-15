@@ -1,4 +1,5 @@
 // E2E journeys (Rule 2: use it like a user). Real server, temp data dir, the installed Chrome.
+// LLM calls replay recorded answers (verification/journeys/replay) through the real gateway, so traces are real.
 import { defineConfig } from '@playwright/test';
 import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -15,5 +16,5 @@ export default defineConfig({
   timeout: 60_000,
   reporter: [['list'], ['json', { outputFile: `${process.env.RUN_DIR ?? 'test-results'}/playwright.json` }]],
   use: { baseURL: `http://127.0.0.1:${PORT}`, channel: 'chrome', headless: true, viewport: { width: 1440, height: 1000 }, timezoneId: 'Asia/Shanghai' },
-  webServer: { command: 'node server/main.mjs', url: `http://127.0.0.1:${PORT}/`, reuseExistingServer: false, env: { DAYBOOK_PORT: String(PORT), DAYBOOK_DATA_DIR: DATA_DIR } },
+  webServer: { command: 'node server/main.mjs', url: `http://127.0.0.1:${PORT}/`, reuseExistingServer: false, env: { DAYBOOK_PORT: String(PORT), DAYBOOK_DATA_DIR: DATA_DIR, DAYBOOK_LLM_REPLAY: join(import.meta.dirname, 'verification/journeys/replay') } },
 });

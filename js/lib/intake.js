@@ -86,3 +86,16 @@ export const parseIntake = (json, { text, today }) => {
   const attached = drafts.length ? attachLeftovers(drafts, text, urls) : { drafts, warnings: [] };
   return { drafts: attached.drafts, warnings: [...own, ...attached.warnings] };
 };
+
+const COMPARED = ['kind', 'title', 'effortHours', 'deadline', 'minSession', 'maxSession', 'resources'];
+const changed = (a, b) => COMPARED.filter((k) => JSON.stringify(a[k]) !== JSON.stringify(b[k]));
+
+// What the user did with the drafts: written to the trace outcome so error analysis can see which fields the model gets wrong.
+export const reviewOutcome = (proposed, saved) => {
+  const byId = Object.fromEntries(proposed.map((d) => [d.draftId, d]));
+  const kept = saved.filter((s) => byId[s.draftId]);
+  const diffs = kept.map((s) => changed(byId[s.draftId], s));
+  const fields = diffs.flat().reduce((acc, k) => ({ ...acc, [k]: (acc[k] ?? 0) + 1 }), {});
+  return { proposed: proposed.length, saved: saved.length, dropped: proposed.length - kept.length, added: saved.length - kept.length,
+    edited: diffs.filter((d) => d.length).length, fields };
+};

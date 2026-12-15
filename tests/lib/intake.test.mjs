@@ -61,3 +61,11 @@ test('unknown prerequisites are dropped with a warning; entries without a title 
 test('output that is not {pursuits: [...]} gives no drafts and one shape warning', () => {
   [null, 'x', {}, { pursuits: 'no' }].forEach((json) => assert.deepEqual(fields(parse(json).warnings), [[null, 'shape']]));
 });
+
+test('reviewOutcome records what the user changed, per field, for error analysis', async () => {
+  const { reviewOutcome } = await import('../../js/lib/intake.js');
+  const { drafts } = parse(GOOD);
+  const saved = [{ ...drafts[0], effortHours: 9 }, { ...drafts[2], deadline: '2026-12-30', title: 'backtrader quickstart' }, { ...drafts[0], draftId: 'd9', title: 'New' }];
+  assert.deepEqual(reviewOutcome(drafts, saved), { proposed: 3, saved: 3, dropped: 1, added: 1, edited: 2, fields: { effortHours: 1, title: 1, deadline: 1 } });
+  assert.deepEqual(reviewOutcome(drafts, drafts), { proposed: 3, saved: 3, dropped: 0, added: 0, edited: 0, fields: {} });
+});
