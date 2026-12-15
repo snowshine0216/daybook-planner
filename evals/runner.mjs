@@ -9,7 +9,7 @@ import { createTraceStore } from '../server/traces.mjs';
 import { createGateway } from '../server/llm.mjs';
 import { createRegistry, replayEnv } from '../server/providers.mjs';
 import { loadReplay, replayFetch } from '../server/replay.mjs';
-import { lockProblems } from './lib/lock.mjs';
+import { lockProblems, graderProblems } from './lib/lock.mjs';
 import { planOf, jobsOf } from './lib/plan.mjs';
 import { runPool } from './lib/pool.mjs';
 import { totalsOf, spentOf } from './lib/totals.mjs';
@@ -21,7 +21,7 @@ import { writeReport } from './write-report.mjs';
 const ROOT = new URL('..', import.meta.url).pathname;
 const git = (...a) => spawnSync('git', a, { cwd: ROOT, encoding: 'utf8' }).stdout.trim();
 const OPTIONS = { suite: { type: 'string' }, models: { type: 'string' }, repeats: { type: 'string' }, 'max-cny': { type: 'string' },
-  concurrency: { type: 'string' }, cases: { type: 'string' }, 'no-judge': { type: 'boolean' }, 'report-only': { type: 'string' }, out: { type: 'string' } };
+  concurrency: { type: 'string' }, cases: { type: 'string' }, 'no-judge': { type: 'boolean' }, 'report-only': { type: 'string' }, out: { type: 'string' }, 'allow-grader-change': { type: 'boolean' } };
 
 // The trace store, teed: the runner reads cost from the very records it wrote, without re-reading the day files.
 const teeTraces = (dir) => {
@@ -50,7 +50,7 @@ const runOne = (gateway, records) => async ({ c, model, repeat, traceId }) => {
 const meta = (plan, extra) => ({ date: new Date().toLocaleDateString('sv-SE'), commit: git('rev-parse', '--short', 'HEAD'), dirty: Boolean(git('status', '--porcelain', '--', 'js', 'server', 'config', 'evals/flows.mjs', 'evals/judge.mjs', 'evals/lib', 'evals/graders', 'evals/cases')),
   gold: 'ok', models: plan.models, suites: plan.suites, repeats: plan.repeats, maxCny: plan.maxCny, replay: Boolean(process.env.DAYBOOK_LLM_REPLAY), ...extra });
 
-const run = async (plan, out) => {
+const run = async (plan, out, graders) => {
   const t0 = Date.now();
   const tee = teeTraces(process.env.DAYBOOK_DATA_DIR ?? join(ROOT, 'data'));
   const gateway = gatewayFor(process.env, tee.store);
@@ -58,7 +58,7 @@ const run = async (plan, out) => {
   const spent = () => spentOf(tee.records().filter((r) => r.type === 'trace').map((t) => ({ cost: t.cost?.amount })));
   const rows = (await runPool(jobs, plan.concurrency, runOne(gateway, tee.records), () => spent() >= plan.maxCny)).filter(Boolean);
   const judged = plan.judge ? await judgeRuns({ rows, cases: jobs.map((j) => j.c), gateway, records: tee.records, stop: () => spent() >= plan.maxCny, concurrency: plan.concurrency }) : [];
-  const m = meta(plan, { planned: jobs.length, ran: rows.length, stopped: rows.length < jobs.length, spentCny: spent(), wallMs: Date.now() - t0 });
+  const m = meta(plan, { graders, planned: jobs.length, ran: rows.length, stopped: rows.length < jobs.length, spentCny: spent(), wallMs: Date.now() - t0 });
   writeJson(join(out, 'results.json'), { meta: m, rows, judged });
   return writeReport(ROOT, out, jobs.map((j) => j.c));
 };
@@ -70,7 +70,14 @@ const main = async () => {
   if (plan.error) { console.error(plan.error); process.exitCode = 1; return null; }
   const gold = lockProblems(ROOT, join(ROOT, 'evals/cases'), join(ROOT, 'evals/gold.lock'));
   if (gold.length) { console.error(`Gold lock: ${gold.join('; ')}. Changing gold is an ask-first step with its own commit.`); process.exitCode = 2; return null; }
-  return run(plan, values.out ?? resultsDir(join(ROOT, 'evals/results'), new Date().toLocaleDateString('sv-SE')));
+  const changed = graderProblems(ROOT, join(ROOT, 'evals/gold.lock'));
+  if (changed.length && !values['allow-grader-change']) {
+    console.error(`Grader lock: ${changed.join('; ')}. Review the change, re-lock with \`node evals/make-cases.mjs --lock-only\` in its own commit, or pass --allow-grader-change (stated in the report).`);
+    process.exitCode = 2;
+    return null;
+  }
+  const graders = changed.length ? `CHANGED since the lock (${changed.map((x) => x.split(' ')[0]).join(', ')})` : 'locked';
+  return run(plan, values.out ?? resultsDir(join(ROOT, 'evals/results'), new Date().toLocaleDateString('sv-SE')), graders);
 };
 
 main().then((dir) => dir && console.log(`Report: ${dir}/report.md`));

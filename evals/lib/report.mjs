@@ -9,7 +9,7 @@ const row = (cells) => `| ${cells.join(' | ')} |`;
 const spendNote = (judged, unknown) => `from traces${judged ? ', incl. judge' : ''}${unknown ? `; a lower bound: ${unknown} runs had a call that never answered` : ''}`;
 const header = (m, judged, unknown) => [
   `# Eval report ${m.date}`, '',
-  `Commit \`${m.commit}\`${m.dirty ? ' (uncommitted changes)' : ''} · gold lock: ${m.gold} · models: ${m.models.join(', ')} · repeats: ${m.repeats}`,
+  `Commit \`${m.commit}\`${m.dirty ? ' (uncommitted changes)' : ''} · gold lock: ${m.gold}${m.graders ? ` · grader code: ${m.graders}` : ''} · models: ${m.models.join(', ')} · repeats: ${m.repeats}`,
   `Runs: ${m.ran} of ${m.planned}${m.stopped ? ` (stopped at the ¥${m.maxCny} spend cap)` : ''} · spent ${yuan(m.spentCny, 2)} (${spendNote(judged, unknown)}) · wall time ${secs(m.wallMs)} s`,
   ...(m.renderedBy && m.renderedBy !== m.commit ? [`Rendered by \`${m.renderedBy}\` from that run's results (later report code, same rows).`] : []), ''];
 

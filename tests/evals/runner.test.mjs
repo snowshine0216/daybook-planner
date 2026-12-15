@@ -3,7 +3,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, writeFileSync, readFileSync, readdirSync, existsSync } from 'node:fs';
+import { mkdtempSync, writeFileSync, readFileSync, readdirSync, existsSync, cpSync, appendFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -20,7 +20,8 @@ const REPLAY = { entries: [
   { match: 'My goals:', body: reply({ pursuits: [{ kind: 'book', title: 'A book', effortHours: 9, deadline: null, minSession: 1, maxSession: 2, resources: [] }] }) },
 ] };
 
-const runEval = (args, dir) => spawnSync(process.execPath, ['evals/runner.mjs', ...args, '--out', join(dir, 'out')], { cwd: ROOT, encoding: 'utf8',
+// The plumbing tests allow grader-code changes (app work in progress must not break them); refusal is tested on a copy.
+const runEval = (args, dir, root = ROOT, extra = ['--allow-grader-change']) => spawnSync(process.execPath, ['evals/runner.mjs', ...args, ...extra, '--out', join(dir, 'out')], { cwd: root, encoding: 'utf8',
   env: { ...process.env, DAYBOOK_LLM_REPLAY: join(dir, 'replay.json'), DAYBOOK_DATA_DIR: join(dir, 'data') } });
 
 const setup = () => {
@@ -72,4 +73,20 @@ test('a passing breakdown run is judged by the other model (eval.judge, its own 
   const judgeTrace = traces(dir).find((t) => t.job === 'eval.judge');
   assert.equal(judgeTrace.model, 'deepseek-flash');
   assert.equal(existsSync(join(ROOT, 'evals/calibration')) ? readdirSync(join(ROOT, 'evals/calibration')).length : 0, before);
+});
+
+test('T10 grade S1: a run on grader code that changed since the lock is refused before any call, unless allowed and stated', () => {
+  const dir = setup();
+  const copy = join(dir, 'repo');
+  ['evals', 'js', 'server', 'config'].forEach((d) => cpSync(join(ROOT, d), join(copy, d), { recursive: true }));
+  writeFileSync(join(copy, 'package.json'), readFileSync(join(ROOT, 'package.json')));
+  appendFileSync(join(copy, 'js/lib/schedule.js'), '\n// changed\n');
+  const args = ['--suite', 'intake', '--cases', 'i01-one-book', '--models', 'qwen', '--repeats', '1'];
+  const refused = runEval(args, dir, copy, []);
+  assert.equal(refused.status, 2);
+  assert.match(refused.stderr, /js\/lib\/schedule\.js \(grader code\) changed since the lock/);
+  assert.equal(existsSync(join(dir, 'data')), false);
+  const allowed = runEval(args, dir, copy);
+  assert.equal(allowed.status, 0, allowed.stderr);
+  assert.match(readFileSync(join(dir, 'out/report.md'), 'utf8'), /grader code: CHANGED since the lock \(js\/lib\/schedule\.js\)/);
 });

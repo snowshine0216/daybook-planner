@@ -27,3 +27,18 @@ test('cases promoted from traces (gitignored, personal) are not gold and never b
   writeFileSync(join(dir, 'evals/cases/from-traces/x.json'), '{}');
   assert.deepEqual(lockProblems(dir, join(dir, 'evals/cases'), join(dir, 'evals/gold.lock')), []);
 });
+
+// T10 grade S1: the graders' code (with the app modules they import) is locked too, so a validator change shows.
+test('grader code: the import closure of evals/graders is listed, and a change to an imported app module is named', async () => {
+  const { graderFiles, graderLockOf, graderProblems } = await import('../../evals/lib/lock.mjs');
+  const files = graderFiles(ROOT).map((f) => f.replace(ROOT, ''));
+  assert.ok(['evals/graders/schedule.mjs', 'js/lib/schedule.js', 'js/lib/roadmap.js', 'js/lib/intake.js'].every((f) => files.includes(f)), files.join(' '));
+  const dir = mkdtempSync(join(tmpdir(), 'daybook-glock-'));
+  cpSync(join(ROOT, 'evals'), join(dir, 'evals'), { recursive: true });
+  cpSync(join(ROOT, 'js'), join(dir, 'js'), { recursive: true });
+  const lock = join(dir, 'lock.json');
+  writeFileSync(lock, JSON.stringify({ files: {}, graders: graderLockOf(dir) }));
+  assert.deepEqual(graderProblems(dir, lock), []);
+  writeFileSync(join(dir, 'js/lib/schedule.js'), `${readFileSync(join(dir, 'js/lib/schedule.js'), 'utf8')}\n// changed\n`);
+  assert.deepEqual(graderProblems(dir, lock), ['js/lib/schedule.js (grader code) changed since the lock']);
+});

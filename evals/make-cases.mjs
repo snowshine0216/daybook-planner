@@ -1,5 +1,6 @@
 // Writes the eval cases from evals/specs/*.mjs and the gold lock. Run once per gold change (ask Snow first: SPEC §11):
 //   node evals/make-cases.mjs [--suite intake[,breakdown]]   (default: all three)
+//   node evals/make-cases.mjs --lock-only   (re-lock after reviewing a grader-code change; cases untouched)
 // Only the named suites are rewritten: other suites keep their locked cases, and evals/cases/from-traces is never touched.
 // Schedule gold: the exact scheduler input the app would send, and whether the rule-based scheduler places every hour.
 import { mkdirSync, writeFileSync, rmSync } from 'node:fs';
@@ -34,7 +35,7 @@ const write = (suite, cases) => {
 
 const BUILD = { schedule: () => S.SPECS.map(schedule), intake: () => I.SPECS.map(intake), breakdown: () => B.SPECS.map(breakdown) };
 const arg = process.argv.indexOf('--suite');
-const suites = arg > 0 ? process.argv[arg + 1].split(',') : Object.keys(BUILD);
+const suites = process.argv.includes('--lock-only') ? [] : arg > 0 ? process.argv[arg + 1].split(',') : Object.keys(BUILD);
 const n = suites.map((s) => `${s} ${write(s, BUILD[s]())}`);
 writeFileSync(join(ROOT, 'evals/gold.lock'), `${JSON.stringify(lockOf(ROOT, CASES), null, 2)}\n`);
 console.log(`wrote ${n.join(', ')} cases and evals/gold.lock`);
