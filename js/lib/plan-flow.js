@@ -15,7 +15,8 @@ const clip = (windows, from) => windows.map(([a, b]) => [Math.max(a, from), b]).
 
 // Busy = every timed task in the horizon (linked blocks included); today starts after the current hour.
 export const buildScheduleInput = ({ today, nowHour = 0, pursuits, items, template = DEFAULT_TEMPLATE, overrides = {}, pins = [], days = HORIZON_DAYS }) => {
-  const base = { start: today, days, availability: { weekday: template.weekday, weekend: template.weekend }, dailyCapHours: template.dailyCapHours, overrides };
+  const availability = template.byDay ? { byDay: template.byDay } : { weekday: template.weekday, weekend: template.weekend };
+  const base = { start: today, days, availability, dailyCapHours: template.dailyCapHours, overrides };
   const end = lastDate(base);
   const busy = items.filter((i) => i.date && i.date >= today && i.date <= end && Number.isInteger(i.slot))
     .map((i) => ({ date: i.date, slot: i.slot, hours: itemHours(i), title: i.title }));
@@ -68,5 +69,5 @@ export const arrange = async ({ input, model, call, clock, traceId }) => {
 // Accepted blocks become ordinary task items linked to their pursuit (pursuitId) and to this plan (planId, for undo).
 export const proposalToItems = (proposal, pursuits, now, makeId, planId) => proposal.blocks.map((b) => ({
   ...newItem({ title: pursuits.find((p) => p.id === b.pursuitId)?.title ?? b.pursuitId, date: b.date, slot: b.slot, hours: b.hours, category: 'growth' }, now, makeId()),
-  pursuitId: b.pursuitId, planId, pinned: false,
+  pursuitId: b.pursuitId, planId, pinned: Boolean(b.pinned),
 }));

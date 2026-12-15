@@ -8,6 +8,7 @@ import { createAi } from './app/ai.js';
 import { createLlmClient } from './app/llm.js';
 import { createPlanActions } from './app/plan-actions.js';
 import { createArrangeActions } from './app/arrange-actions.js';
+import { createWeekEditActions } from './app/week-edit-actions.js';
 import { bindEvents } from './app/events.js';
 import { enableDrag } from './io/drag.js';
 import { enableResize } from './io/resize.js';
@@ -25,7 +26,7 @@ const initialState = () => ({
   today: todayKey(),
   nowHour: new Date().getHours(),
   reviewKind: 'week',
-  items: [], notes: [], goals: [], reviews: [], pursuits: [],
+  items: [], notes: [], goals: [], reviews: [], pursuits: [], availability: [],
   intake: null, intakeModel: 'deepseek-flash', editingPursuit: null,
   arrangement: null, planModel: 'deepseek-flash', planCap: 3, intakeRound: 0,
   loaded: [],
@@ -78,11 +79,11 @@ const createToast = (el) => {
   const actions = createActions({ getState, setState, getStore: () => store, toast, makeId, now });
   const dialogs = createDialogs({ getState, actions });
   const planDeps = { getState, setState, put: actions.put, remove: actions.remove, toast, makeId, now, llm: createLlmClient(), clock: () => performance.now() };
-  const plan = { ...createPlanActions(planDeps), ...createArrangeActions(planDeps) };
+  const plan = { ...createPlanActions(planDeps), ...createArrangeActions(planDeps), week: createWeekEditActions(planDeps) };
   const copyJson = async () => {
-    const { items, notes, goals, reviews, pursuits } = state;
+    const { items, notes, goals, reviews, pursuits, availability } = state;
     try {
-      await navigator.clipboard.writeText(JSON.stringify({ exportedAt: now(), items, notes, goals, reviews, pursuits }, null, 2));
+      await navigator.clipboard.writeText(JSON.stringify({ exportedAt: now(), items, notes, goals, reviews, pursuits, availability }, null, 2));
       toast('All data copied as JSON.');
     } catch { toast('Copy was blocked by the browser.'); }
   };
@@ -115,7 +116,8 @@ const createToast = (el) => {
   };
 
   bindEvents({ getState, setState, actions, dialogs, plan, ai: aiProxy, copyJson, targetDate });
-  enableDrag(document.body, { onDrop: (id, zone) => actions.drop(id, zone) });
+  // Proposal blocks (data-item="wp:<index>") are edits to the proposed week, not task items.
+  enableDrag(document.body, { onDrop: (id, zone) => (id.startsWith('wp:') ? plan.week.move(Number(id.slice(3)), zone) : actions.drop(id, zone)) });
   enableResize(document.body, { onResize: (id, hours) => actions.resize(id, hours) });
   setInterval(() => {
     const t = todayKey();

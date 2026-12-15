@@ -14,8 +14,8 @@ Each journey drives the real UI against the real server with a temp data dir and
 | J7 | Open after 06:00, reload | exactly one morning brief | T14 | planned |
 | J8 | Behind-pace fixture | "behind 2h" in Goals, Overview, brief | T14 | planned |
 | J9 | Opt-in off → coach call; typed-DELETE wipe | no note text in any trace; wipe needs DELETE; trash file | T16 | planned |
-| J10 | Drag a block onto busy → back | violation shown → green | T6 | planned |
-| J11 | Pin a block → regenerate | pinned block unchanged in proposal JSON | T6 | planned |
+| J10 | Drag a block onto busy → back; remove + undo; free time kept for the week; accept | violation shown (marked "from your edit") → green; override in `availability.json`; moved block stored pinned | T6 | built (`j10-edit-week.spec.mjs`) |
+| J11 | Pin a block → regenerate → accept → drag in Week | pinned block unchanged in the proposal and in the request sent; stored pinned; still drags in Week | T6 | built (`j11-regenerate-keeps-pin.spec.mjs`) |
 | J12 | Paste 2-goal roadmap → fix over-budget month → accept | flagged → green; goals/milestones/weekTargets on disk | T7 | planned |
 | J13 | Export → import into empty → export; merge preview; replace gate | files equal except `exportedAt`; counts match; replace needs REPLACE | T8 | planned |
 | J14 | Traces screen after a plan journey | count and total cost equal a script summing `data/traces/*.jsonl`; label on disk | T9 | planned |

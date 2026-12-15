@@ -1,7 +1,7 @@
 // T6 manual editing (pure): every hand edit pins the block; effort is re-accounted; free time edits per day or per date.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { moveBlock, resizeBlock, addBlock, removeBlock, pinsOf, toggleFreeHour, templateByDay, freeHoursOn } from '../../js/lib/plan-edit.js';
+import { moveBlock, resizeBlock, addBlock, removeBlock, pinsOf, markPins, applyEdit, undoEdit, revalidate } from '../../js/lib/plan-edit.js';
 import { validateSchedule, llmViolations } from '../../js/lib/schedule.js';
 import * as F from './schedule.fixtures.mjs';
 
@@ -43,18 +43,42 @@ test('removing a pinned block drops its pin', () => {
   assert.deepEqual(pinsOf(removeBlock(F.CASE_A, pinned, 1)), []);
 });
 
-test('free time: a weekday/weekend template becomes per-day; toggling an hour adds or removes it, merging windows', () => {
-  const byDay = templateByDay(F.EVENINGS);
-  assert.deepEqual(byDay[3], [[7, 8], [19, 22]]);
-  assert.deepEqual(byDay[0], [[9, 12], [14, 18]]);
-  const wedOn = toggleFreeHour(byDay[3], 8);
-  assert.deepEqual(wedOn, [[7, 9], [19, 22]]);
-  assert.deepEqual(toggleFreeHour(wedOn, 20), [[7, 9], [19, 20], [21, 22]]);
-  assert.deepEqual(toggleFreeHour([[7, 8]], 7), []);
+test('markPins flags proposal blocks that match the pins, one to one', () => {
+  const pins = [{ pursuitId: 'p1', date: '2026-12-16', slot: 19, hours: 2 }];
+  const m = markPins(P, pins);
+  assert.equal(m.blocks.filter((b) => b.pinned).length, 1);
+  assert.equal(m.blocks[1].pinned, true);
+  assert.equal(P.blocks[1].pinned, undefined);
+  assert.deepEqual(markPins(P, [...pins, ...pins]).blocks.filter((b) => b.pinned).length, 1);
 });
 
-test('freeHoursOn reads overrides first, then the per-day template', () => {
-  const input = { availability: { byDay: templateByDay(F.EVENINGS) }, overrides: { '2026-12-19': [[10, 12]] } };
-  assert.deepEqual(freeHoursOn(input, '2026-12-19'), [10, 11]);
-  assert.deepEqual(freeHoursOn(input, '2026-12-16'), [7, 19, 20, 21]);
+const ready = () => ({ status: 'ready', input: F.CASE_A, result: { source: 'llm', proposal: P, violations: [] } });
+
+test('applyEdit re-runs the checks with the current pins and keeps an undo stack', () => {
+  const a = applyEdit(ready(), moveBlock(F.CASE_A, P, 1, { date: '2026-12-17', slot: 19 }));
+  assert.ok(a.result.violations.some((x) => x.code === 'overlap' && x.pin));
+  assert.equal(a.edited, true);
+  assert.equal(a.history.length, 1);
+  const back = undoEdit(a);
+  assert.deepEqual(back.result.proposal, P);
+  assert.deepEqual(back.result.violations, validateSchedule(F.CASE_A, P, []));
+  assert.equal(back.history.length, 0);
+  assert.equal(undoEdit(back), back);
+});
+
+test('revalidate swaps the input (free time changed) and re-runs the checks', () => {
+  const input = { ...F.CASE_A, overrides: { '2026-12-16': [] } };
+  const a = revalidate(ready(), input);
+  assert.equal(a.input, input);
+  assert.ok(a.result.violations.some((x) => x.code === 'outside_availability'));
+});
+
+test('checkSummary marks a red check as yours when only your pinned blocks cause it', async () => {
+  const { checkSummary } = await import('../../js/lib/schedule.js');
+  const next = moveBlock(F.CASE_A, P, 1, { date: '2026-12-17', slot: 19 });
+  const rows = checkSummary(F.CASE_A, next, validateSchedule(F.CASE_A, next, pinsOf(next)));
+  assert.deepEqual(rows.find((r) => r.id === 'busy').yours, true);
+  const llm = checkSummary(F.CASE_A, next, validateSchedule(F.CASE_A, next, []));
+  assert.equal(llm.find((r) => r.id === 'busy').yours, false);
+  assert.equal(rows.find((r) => r.id === 'deadline').yours, false);
 });

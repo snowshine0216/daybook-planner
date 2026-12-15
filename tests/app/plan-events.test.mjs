@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 import { createPlanActions } from '../../js/app/plan-actions.js';
 import { createArrangeActions } from '../../js/app/arrange-actions.js';
 import { planHandlers } from '../../js/app/plan-events.js';
+import { createWeekEditActions } from '../../js/app/week-edit-actions.js';
 
 const harness = () => {
   const box = { state: {
@@ -17,7 +18,7 @@ const harness = () => {
     put: async () => true, remove: async () => true, toast: () => {}, makeId: (p) => p, now: () => '2026-12-16T02:01:00.000Z', clock: () => 0,
     llm: { call: async () => ({}), outcome: async (id, o) => box.outcomes.push([id, o.user?.action]), span: async () => true },
   };
-  const plan = { ...createPlanActions(deps), ...createArrangeActions(deps) };
+  const plan = { ...createPlanActions(deps), ...createArrangeActions(deps), week: createWeekEditActions(deps) };
   return { box, deps, h: planHandlers({ getState: deps.getState, setState: deps.setState, plan }) };
 };
 

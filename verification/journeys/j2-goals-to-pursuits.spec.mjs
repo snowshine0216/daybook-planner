@@ -8,9 +8,16 @@ const getJson = (page, url) => page.evaluate((u) => fetch(u).then((r) => r.json(
 const pursuits = (page) => getJson(page, '/api/data/pursuits');
 const intakeTrace = async (page) => (await getJson(page, '/api/traces')).find((t) => t.job === 'intake.parse');
 
+// Each journey owns its starting state (J3/J10/J11 leave pursuits and items behind).
+const clean = (page) => page.evaluate(() => Promise.all(['items', 'pursuits', 'availability']
+  .map((c) => fetch(`/api/data/${c}`, { method: 'DELETE', headers: { 'x-daybook-confirm': 'DELETE' } }))));
+
 const understand = async (page, { shot, check }) => {
   await page.clock.setFixedTime(new Date(`${TODAY}T10:00:00+08:00`));
+  await page.goto('/');
+  await clean(page);
   await page.goto('/#plan');
+  await page.reload();
   await page.locator('[data-intake-text]').waitFor();
   await shot('plan-empty');
   await page.locator('[data-intake-text]').fill(TEXT);

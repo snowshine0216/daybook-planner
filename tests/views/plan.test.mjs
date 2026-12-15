@@ -40,3 +40,14 @@ test('the regenerate confirm says what it replaces; links are a wrapping text ar
   assert.match(html, /data-confirm="Replace the rows below\?"/);
   assert.match(html, /<textarea id="dr-d1-resources"[^>]*>https:\/\/a\.com\/x\nb\.io<\/textarea>/);
 });
+
+test('a check that was green before my edits is marked "from your edit" when it turns red (T6)', async () => {
+  const { planWeekPanel } = await import('../../js/views/plan-week.js');
+  const F = await import('../lib/schedule.fixtures.mjs');
+  const { validateSchedule } = await import('../../js/lib/schedule.js');
+  const proposal = { blocks: [...F.GOOD_A.blocks, { pursuitId: 'p1', date: '2026-12-16', slot: 21, hours: 1 }], unscheduled: [] };
+  const a = (extra) => ({ status: 'ready', mode: 'move', model: 'm', input: F.CASE_A, baseline: [], free: { byDay: {}, overrides: {}, edits: {} },
+    result: { source: 'llm', calls: [], proposal, violations: validateSchedule(F.CASE_A, proposal, []) }, ...extra });
+  assert.match(planWeekPanel({ arrangement: a({ edited: true }), planModel: 'm', planCap: 3, today: '2026-12-16', nowHour: 6 }), /class="bad yours" data-check="cap"/);
+  assert.match(planWeekPanel({ arrangement: a({ edited: true, baseline: ['cap'] }), planModel: 'm', planCap: 3, today: '2026-12-16', nowHour: 6 }), /class="bad" data-check="cap"/);
+});

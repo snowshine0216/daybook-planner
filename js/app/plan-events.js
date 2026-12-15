@@ -26,6 +26,19 @@ export const planHandlers = ({ getState, setState, plan }) => ({
   'arrange-run': () => plan.arrange(document.getElementById('plan-model')?.value ?? getState().planModel, Number(document.getElementById('plan-cap')?.value) || getState().planCap),
   'arrange-accept': () => plan.acceptArrangement(),
   'arrange-discard': () => plan.discardArrangement(),
+  ...weekHandlers(plan.week),
+});
+
+// Proposed-week grid (T6). Cells carry date/slot (or hour), blocks carry their index.
+const weekHandlers = (week) => ({
+  'wp-mode': (d) => week.setMode(d.mode),
+  'wp-shorter': (d) => week.nudge(Number(d.i), -1),
+  'wp-longer': (d) => week.nudge(Number(d.i), 1),
+  'wp-remove': (d) => week.remove(Number(d.i)),
+  'wp-add': (d) => week.add(document.getElementById('wp-pursuit')?.value ?? '', d.date, Number(d.slot)),
+  'wp-free': (d) => week.toggleFree(d.date, Number(d.slot)),
+  'wp-undo': () => week.undo(),
+  'wp-free-save': (d) => week.saveFree(d.kind),
 });
 
 export const planForms = ({ getState, plan }) => ({

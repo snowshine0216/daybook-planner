@@ -1,7 +1,7 @@
 // Manual editing of a proposed week (pure, D10). Every block the user moves, resizes or adds is pinned:
 // regenerate keeps it, and violations it causes are the user's ("Add anyway"), never the model's.
 import { clampHours } from './model.js';
-import { windowsFor } from './availability.js';
+import { validateSchedule } from './schedule.js';
 
 const strip = ({ pursuitId, date, slot, hours }) => ({ pursuitId, date, slot, hours });
 export const pinsOf = (proposal) => proposal.blocks.filter((b) => b.pinned).map(strip);
@@ -32,19 +32,22 @@ export const addBlock = (input, proposal, b) => edit(input, proposal, [...propos
 
 export const removeBlock = (input, proposal, i) => edit(input, proposal, proposal.blocks.filter((_, j) => j !== i));
 
-// Free time. Templates become per-day (0 = Sunday) so editing a Wednesday changes Wednesdays only.
-export const templateByDay = (t) => (t.byDay ? { ...t.byDay }
-  : Object.fromEntries([0, 1, 2, 3, 4, 5, 6].map((d) => [d, [0, 6].includes(d) ? t.weekend ?? [] : t.weekday ?? []])));
+// One-to-one: a pin marks at most one identical block (regenerate returns blocks without the flag).
+const same = (a, b) => a.pursuitId === b.pursuitId && a.date === b.date && a.slot === b.slot && a.hours === b.hours;
+export const markPins = (proposal, pins) => ({ ...proposal, blocks: proposal.blocks.reduce((acc, b) => {
+  const k = acc.left.findIndex((p) => same(p, b));
+  return k < 0 ? { ...acc, out: [...acc.out, b] } : { left: acc.left.filter((_, j) => j !== k), out: [...acc.out, { ...b, pinned: true }] };
+}, { left: pins, out: [] }).out });
 
-const hoursIn = (windows) => windows.flatMap(([a, b]) => Array.from({ length: b - a }, (_, i) => a + i));
-const toWindows = (hours) => [...hours].sort((a, b) => a - b).reduce((acc, h) => {
-  const last = acc.at(-1);
-  return last && last[1] === h ? [...acc.slice(0, -1), [last[0], h + 1]] : [...acc, [h, h + 1]];
-}, []);
+// Arrangement state after a hand edit: checks re-run with the current pins (pure, instant, no LLM).
+const checked = (input, proposal) => validateSchedule(input, proposal, pinsOf(proposal));
+export const revalidate = (a, input) => ({ ...a, input, result: { ...a.result, violations: checked(input, a.result.proposal) } });
 
-export const toggleFreeHour = (windows, hour) => {
-  const hours = new Set(hoursIn(windows));
-  return toWindows(hours.has(hour) ? [...hours].filter((h) => h !== hour) : [...hours, hour]);
+export const applyEdit = (a, proposal) => ({ ...a, edited: true, history: [...(a.history ?? []), a.result.proposal],
+  result: { ...a.result, proposal, violations: checked(a.input, proposal) } });
+
+export const undoEdit = (a) => {
+  if (!a.history?.length) return a;
+  const proposal = a.history.at(-1);
+  return { ...a, history: a.history.slice(0, -1), result: { ...a.result, proposal, violations: checked(a.input, proposal) } };
 };
-
-export const freeHoursOn = (input, date) => hoursIn(windowsFor(input, date));

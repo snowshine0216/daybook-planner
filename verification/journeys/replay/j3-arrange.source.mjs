@@ -1,6 +1,7 @@
 // J3 recording source: the planner state the journey seeds, and the exact request "Arrange my week" sends for it.
 // Re-record (live, needs keys): node scripts/record-replay.mjs j3-arrange
 import { buildScheduleInput, DEFAULT_TEMPLATE } from '../../../js/lib/plan-flow.js';
+import { templateByDay } from '../../../js/lib/free-time.js';
 import { buildScheduleMessages, SCHEDULE_VERSION } from '../../../js/lib/schedule-prompt.js';
 import { newPursuit } from '../../../js/lib/pursuits.js';
 import { newItem } from '../../../js/lib/model.js';
@@ -14,7 +15,7 @@ export const PURSUITS = [
   newPursuit({ kind: 'video', title: 'Watch makemore 1-2 (J3)', effortHours: 4, deadline: '2026-12-21', minSession: 1, maxSession: 2 }, AT, 'j3-makemore'),
 ];
 export const ITEMS = [newItem({ title: 'Team dinner', date: '2026-12-17', slot: 19, hours: 2, category: 'life' }, AT, 'j3-dinner')];
-export const input = buildScheduleInput({ today: TODAY, nowHour: NOW_HOUR, pursuits: PURSUITS, items: ITEMS, template: { ...DEFAULT_TEMPLATE, dailyCapHours: CAP } });
+export const input = buildScheduleInput({ today: TODAY, nowHour: NOW_HOUR, pursuits: PURSUITS, items: ITEMS, template: { byDay: templateByDay(DEFAULT_TEMPLATE), dailyCapHours: CAP }, pins: [] }); // as the app sends it since T6 (per-day free time)
 
 export const job = 'schedule.propose';
 export const model = 'deepseek-flash';

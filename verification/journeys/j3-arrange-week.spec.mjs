@@ -13,6 +13,7 @@ const seed = async (page) => {
   await page.goto('/');
   await api(page, 'DELETE', '/api/data/items', null, { 'x-daybook-confirm': 'DELETE' });
   await api(page, 'DELETE', '/api/data/pursuits', null, { 'x-daybook-confirm': 'DELETE' });
+  await api(page, 'DELETE', '/api/data/availability', null, { 'x-daybook-confirm': 'DELETE' }); // J10 saves free time
   await Promise.all([...PURSUITS.map((p) => api(page, 'PUT', `/api/data/pursuits/${p.id}`, p)), ...ITEMS.map((i) => api(page, 'PUT', `/api/data/items/${i.id}`, i))]);
   await page.goto('/#plan');
   await page.reload(); // the app loads data at start; a hash change alone would not show the seeded pursuits

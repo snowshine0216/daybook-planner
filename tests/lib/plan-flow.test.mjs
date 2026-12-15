@@ -68,6 +68,19 @@ test('buildScheduleInput: 7 days from today, busy = dated items, today clipped t
   assert.deepEqual(buildScheduleInput({ today: '2026-12-16', nowHour: 21, pursuits, items }).overrides['2026-12-16'], []);
 });
 
+test('buildScheduleInput takes a per-day template (byDay) and user overrides; today is still clipped', () => {
+  const byDay = { 0: [], 1: [], 2: [], 3: [[6, 9], [20, 22]], 4: [[7, 8]], 5: [], 6: [] };
+  const input = buildScheduleInput({ today: '2026-12-16', nowHour: 6, pursuits: [], items: [], template: { byDay, dailyCapHours: 2 }, overrides: { '2026-12-18': [[9, 10]] }, pins: [] });
+  assert.deepEqual(input.availability, { byDay });
+  assert.deepEqual(input.overrides, { '2026-12-18': [[9, 10]], '2026-12-16': [[7, 9], [20, 22]] });
+  assert.equal(input.dailyCapHours, 2);
+});
+
+test('proposalToItems keeps a hand-pinned block pinned on the task item', () => {
+  const items = proposalToItems({ blocks: [{ pursuitId: 'p1', date: '2026-12-16', slot: 19, hours: 2, pinned: true }] }, [], 'now', () => 'i', 'plan');
+  assert.equal(items[0].pinned, true);
+});
+
 test('proposalToItems makes linked task items (pursuitId, planId) titled after the pursuit', () => {
   const pursuits = [{ id: 'p1', title: 'DDIA ch.1-3' }];
   const ids = { n: 0 };

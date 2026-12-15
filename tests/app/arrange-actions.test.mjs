@@ -39,7 +39,7 @@ test('accept writes linked items, reports the outcome and an apply span; the toa
   const [, item] = box.puts[0];
   assert.deepEqual([item.pursuitId, item.date, item.slot, item.hours, item.title], ['p1', '2026-12-16', 19, 2, 'DDIA']);
   assert.match(item.planId, /^plan-/);
-  assert.deepEqual(box.outcomes.at(-1), ['tr_1', { user: { action: 'accepted', source: 'llm', blocks: 1, planId: item.planId } }]);
+  assert.deepEqual(box.outcomes.at(-1), ['tr_1', { user: { action: 'accepted', source: 'llm', blocks: 1, planId: item.planId, edited: false, warnings: 0 } }]);
   assert.equal(box.spans.at(-1).name, 'schedule.apply');
   assert.equal(box.state.arrangement, null);
   box.toasts.at(-1).undo();
@@ -70,4 +70,27 @@ test('a failed write keeps the proposal and does not claim success (T4 grade S7,
   await a.acceptArrangement();
   assert.equal(box.state.arrangement.status, 'ready');
   assert.ok(!box.toasts.some((t) => /Added/.test(t.m)));
+});
+
+test('regenerate sends the hand-pinned blocks, keeps them pinned, and reports "regenerated" on the old call', async () => {
+  const { box, a } = harness();
+  await a.arrange('deepseek-flash', 3);
+  const pinned = { pursuitId: 'p1', date: '2026-12-17', slot: 7, hours: 1, pinned: true };
+  box.state = { ...box.state, arrangement: { ...box.state.arrangement, result: { ...box.state.arrangement.result, proposal: { blocks: [pinned], unscheduled: [] } } } };
+  await a.arrange('deepseek-flash', 3);
+  const sent = JSON.parse(box.calls.at(-1)[1].messages[1].content);
+  assert.deepEqual(sent.pins, [{ pursuitId: 'p1', date: '2026-12-17', slot: 7, hours: 1 }]);
+  assert.ok(box.outcomes.some(([id, o]) => id === 'tr_1' && o.user?.action === 'regenerated'));
+  assert.ok(box.spans.some((s) => s.name === 'schedule.regenerate'));
+});
+
+test('arrange reads the saved free time (per-day template + overrides)', async () => {
+  const { box, a } = harness();
+  const byDay = { 0: [], 1: [], 2: [], 3: [[19, 22]], 4: [[6, 7]], 5: [], 6: [] };
+  box.state = { ...box.state, availability: [{ id: 'availability', byDay, overrides: { '2026-12-18': [[8, 9]] } }] };
+  await a.arrange('deepseek-flash', 3);
+  const sent = JSON.parse(box.calls[0][1].messages[1].content);
+  assert.deepEqual(sent.availability, { byDay });
+  assert.deepEqual(sent.overrides['2026-12-18'], [[8, 9]]);
+  assert.equal(box.state.arrangement.mode, 'move');
 });

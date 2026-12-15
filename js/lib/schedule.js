@@ -127,5 +127,6 @@ const effortText = (input, proposal) => {
 
 export const checkSummary = (input, proposal, violations) => GROUPS.map(([id, codes, okText]) => {
   const hits = violations.filter((x) => codes.includes(x.code));
-  return { id, ok: hits.length === 0, text: hits.length ? hits.map((x) => x.message).join('; ') : okText(input, proposal) };
+  // yours: every hit comes from the user's own pinned blocks (shown as "from your edit", allowed via "Add anyway").
+  return { id, ok: hits.length === 0, yours: hits.length > 0 && hits.every((x) => x.pin), text: hits.length ? hits.map((x) => x.message).join('; ') : okText(input, proposal) };
 });

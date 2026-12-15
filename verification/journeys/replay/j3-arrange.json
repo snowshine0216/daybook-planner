@@ -5,31 +5,31 @@
       "job": "schedule.propose",
       "model": "deepseek-flash",
       "promptVersion": "schedule@1",
-      "recordedAt": "2026-12-15T10:09:54.478Z",
-      "traceId": "pl_2199161c-299d-4c7f-ad36-efc2af18c977",
-      "callId": "tr_1bd7996b-281d-4d2f-9ac9-d6594cfbd378",
-      "ms": 6986,
+      "recordedAt": "2026-12-15T13:52:24.510Z",
+      "traceId": "pl_8ea12ecb-c3c3-40d8-b7dc-c35ad95e9a22",
+      "callId": "tr_414a9054-cf0d-4ead-85ae-f66ed680f26c",
+      "ms": 6178,
       "body": {
         "choices": [
           {
             "message": {
-              "content": "{\"blocks\":[{\"pursuitId\":\"j3-ddia\",\"date\":\"2026-12-16\",\"slot\":19,\"hours\":2},{\"pursuitId\":\"j3-makemore\",\"date\":\"2026-12-17\",\"slot\":7,\"hours\":1},{\"pursuitId\":\"j3-ddia\",\"date\":\"2026-12-17\",\"slot\":21,\"hours\":1},{\"pursuitId\":\"j3-makemore\",\"date\":\"2026-12-18\",\"slot\":19,\"hours\":2},{\"pursuitId\":\"j3-ddia\",\"date\":\"2026-12-19\",\"slot\":9,\"hours\":2},{\"pursuitId\":\"j3-makemore\",\"date\":\"2026-12-20\",\"slot\":9,\"hours\":1},{\"pursuitId\":\"j3-ddia\",\"date\":\"2026-12-21\",\"slot\":19,\"hours\":1}],\"unscheduled\":[],\"notes\":\"Scheduled all 10 effort hours across Dec 16-21 within availability and daily caps.\"}"
+              "content": "{\"blocks\":[{\"pursuitId\":\"j3-ddia\",\"date\":\"2026-12-16\",\"slot\":19,\"hours\":2},{\"pursuitId\":\"j3-makemore\",\"date\":\"2026-12-17\",\"slot\":7,\"hours\":1},{\"pursuitId\":\"j3-ddia\",\"date\":\"2026-12-18\",\"slot\":7,\"hours\":1},{\"pursuitId\":\"j3-makemore\",\"date\":\"2026-12-19\",\"slot\":9,\"hours\":2},{\"pursuitId\":\"j3-ddia\",\"date\":\"2026-12-20\",\"slot\":9,\"hours\":2},{\"pursuitId\":\"j3-makemore\",\"date\":\"2026-12-21\",\"slot\":7,\"hours\":1},{\"pursuitId\":\"j3-ddia\",\"date\":\"2026-12-22\",\"slot\":7,\"hours\":1}],\"unscheduled\":[],\"notes\":\"Scheduled all required hours across multiple days while respecting availability, deadlines, busy events, and daily caps.\"}"
             },
             "finish_reason": "stop"
           }
         ],
         "usage": {
-          "prompt_tokens": 594,
-          "completion_tokens": 1667,
-          "total_tokens": 2261,
+          "prompt_tokens": 655,
+          "completion_tokens": 1592,
+          "total_tokens": 2247,
           "prompt_tokens_details": {
-            "cached_tokens": 0
+            "cached_tokens": 256
           },
           "completion_tokens_details": {
-            "reasoning_tokens": 1439
+            "reasoning_tokens": 1362
           },
-          "prompt_cache_hit_tokens": 0,
-          "prompt_cache_miss_tokens": 594
+          "prompt_cache_hit_tokens": 256,
+          "prompt_cache_miss_tokens": 399
         }
       }
     }
