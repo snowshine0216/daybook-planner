@@ -1,0 +1,169 @@
+[
+  {
+    "model": "deepseek-flash",
+    "status": "ok",
+    "json": {
+      "ok": true,
+      "sum": 5
+    },
+    "ms": 464,
+    "traceId": "tr_cf287c7a-980c-408f-889b-19a3e5d7eae3",
+    "usage": {
+      "input": 73,
+      "inputCached": 0,
+      "output": 39,
+      "reasoning": 29
+    },
+    "usageRaw": {
+      "prompt_tokens": 73,
+      "completion_tokens": 39,
+      "total_tokens": 112,
+      "prompt_tokens_details": {
+        "cached_tokens": 0
+      },
+      "completion_tokens_details": {
+        "reasoning_tokens": 29
+      },
+      "prompt_cache_hit_tokens": 0,
+      "prompt_cache_miss_tokens": 73
+    },
+    "cost": {
+      "currency": "CNY",
+      "amount": 0.00045799999999999997,
+      "band": "peak",
+      "priceVersion": "2026-12-15",
+      "lines": [
+        {
+          "kind": "input",
+          "tokens": 73,
+          "rate": 2,
+          "amount": 0.000146
+        },
+        {
+          "kind": "inputCached",
+          "tokens": 0,
+          "rate": 0.04,
+          "amount": 0
+        },
+        {
+          "kind": "output",
+          "tokens": 39,
+          "rate": 8,
+          "amount": 0.000312
+        }
+      ]
+    },
+    "error": null
+  },
+  {
+    "model": "qwen3.8-flash",
+    "status": "ok",
+    "json": {
+      "ok": true,
+      "sum": 5
+    },
+    "ms": 1637,
+    "traceId": "tr_4b34a96e-47a6-43c2-8f4d-7f937b591c61",
+    "usage": {
+      "input": 74,
+      "inputCached": 0,
+      "output": 57,
+      "reasoning": 45
+    },
+    "usageRaw": {
+      "prompt_tokens": 74,
+      "completion_tokens": 57,
+      "total_tokens": 131,
+      "prompt_tokens_details": {
+        "cached_tokens": 0,
+        "text_tokens": 74
+      },
+      "completion_tokens_details": {
+        "text_tokens": 11,
+        "reasoning_tokens": 45
+      }
+    },
+    "cost": {
+      "currency": "CNY",
+      "amount": 0.0002131,
+      "band": "standard",
+      "priceVersion": "2026-12-15",
+      "lines": [
+        {
+          "kind": "input",
+          "tokens": 74,
+          "rate": 0.8,
+          "amount": 0.0000592
+        },
+        {
+          "kind": "inputCached",
+          "tokens": 0,
+          "rate": 0.8,
+          "amount": 0
+        },
+        {
+          "kind": "output",
+          "tokens": 57,
+          "rate": 2.7,
+          "amount": 0.0001539
+        }
+      ]
+    },
+    "error": null
+  },
+  {
+    "model": "qwen-nothink",
+    "status": "ok",
+    "json": {
+      "ok": true,
+      "sum": 5
+    },
+    "ms": 519,
+    "traceId": "tr_550869b2-fbbd-41c8-a9c5-773ce12b5aaf",
+    "usage": {
+      "input": 38,
+      "inputCached": 0,
+      "output": 11,
+      "reasoning": 0
+    },
+    "usageRaw": {
+      "prompt_tokens": 38,
+      "completion_tokens": 11,
+      "total_tokens": 49,
+      "prompt_tokens_details": {
+        "cached_tokens": 0,
+        "text_tokens": 38
+      },
+      "completion_tokens_details": {
+        "text_tokens": 11
+      }
+    },
+    "cost": {
+      "currency": "CNY",
+      "amount": 0.00006010000000000001,
+      "band": "standard",
+      "priceVersion": "2026-12-15",
+      "lines": [
+        {
+          "kind": "input",
+          "tokens": 38,
+          "rate": 0.8,
+          "amount": 0.000030400000000000004
+        },
+        {
+          "kind": "inputCached",
+          "tokens": 0,
+          "rate": 0.8,
+          "amount": 0
+        },
+        {
+          "kind": "output",
+          "tokens": 11,
+          "rate": 2.7,
+          "amount": 0.000029700000000000004
+        }
+      ]
+    },
+    "error": null
+  }
+]

@@ -9,8 +9,9 @@
 | Playwright | not installed yet (T0) |
 | Qwen model | `qwen3.8-flash` on DashScope, OpenAI-compatible, base `DASHSCOPE_BASE_URL` (= `https://dashscope.aliyuncs.com/compatible-mode/v1`), key `DASHSCOPE_API_KEY`. Thinking on by default; `enable_thinking:false` turns it off |
 | DeepSeek model | `deepseek-flash` (DeepSeek-V4.1-Flash, 1M ctx, effort low/high/max), base `https://api.deepseek.com`, key `DEEPSEEK_API_KEY` |
-| Where keys live | `DASHSCOPE_API_KEY`, `DEEPSEEK_API_KEY` in `~/.zshrc`; `DASHSCOPE_BASE_URL` in sibling `.env` files, e.g. `../agent-eval-lab/.env` |
+| Where keys live | `DEEPSEEK_API_KEY` in `~/.zshrc`; `DASHSCOPE_API_KEY` and `DASHSCOPE_BASE_URL` in `../agent-eval-lab/.env` (checked 2026-12-15) |
 | Load env | `source ~/.zshrc; set -a; source ../agent-eval-lab/.env; set +a` |
 | Model ids verified | 2026-12-15 via `GET /models` + JSON-mode call on both |
-| Prices | NOT yet verified. Fill `config/prices.json` from the provider pricing pages in T2 (source URL + date per row) |
+| Prices | `config/prices.json`, checked 2026-12-15 from the official pages (URLs inside). deepseek-flash has peak/off-peak (Beijing Mon-Fri 09-12, 14-18 = 2×). qwen3.8-flash cached-input price unpublished → billed at input price (upper bound). Both providers count reasoning tokens inside `completion_tokens` (verified on live usage) |
+| Live smoke | `node scripts/smoke-llm.mjs` (env loaded) → one trace per model in `data/traces/`, summary in `verification/smoke/` |
 | Headless screenshot | `"/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" --headless=new --window-size=1440,1250 --virtual-time-budget=4000 --screenshot=out.png file://…` |

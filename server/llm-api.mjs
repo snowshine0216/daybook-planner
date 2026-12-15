@@ -1,0 +1,43 @@
+// /api/llm and /api/traces routes (I/O). Prompts are built by pure code in js/lib; the server forwards and traces.
+import { readBody, parseJson, sendJson } from './http.mjs';
+import { keyStatus } from './providers.mjs';
+
+const JOB_RE = /^[\w.-]{1,60}$/;
+
+export const llmRequestError = (job, body, registry) => {
+  if (!JOB_RE.test(job)) return 'job must be 1-60 chars of letters, digits, _ . -';
+  if (!body || !registry[body.model]) return `unknown model ${body?.model}`;
+  const ok = Array.isArray(body.messages) && body.messages.length > 0
+    && body.messages.every((m) => typeof m?.role === 'string' && typeof m?.content === 'string');
+  return ok ? null : 'messages must be a non-empty list of {role, content:string}';
+};
+
+const callLlm = async (req, res, ctx, job) => {
+  const { value, error } = parseJson(await readBody(req));
+  const problem = error ?? llmRequestError(job, value, ctx.registry);
+  if (problem) return sendJson(res, 400, { error: problem });
+  const { model, messages, params, json, traceId, parentId, promptVersion } = value;
+  return sendJson(res, 200, await ctx.gateway.call({ job, model, messages, params, json, traceId, parentId, promptVersion }));
+};
+
+const updateTrace = async (req, res, ctx, id, kind) => {
+  const { value, error } = parseJson(await readBody(req));
+  const bad = error ?? (kind === 'labels' && !(Array.isArray(value?.labels) && value.labels.every((l) => typeof l === 'string')) ? 'labels must be a list of strings' : null)
+    ?? (kind === 'outcome' && (!value || typeof value !== 'object' || Array.isArray(value)) ? 'outcome must be an object' : null);
+  if (bad) return sendJson(res, 400, { error: bad });
+  await ctx.traces.update(id, kind, kind === 'labels' ? value.labels : value);
+  return sendJson(res, 200, { ok: true });
+};
+
+const query = (url) => Object.fromEntries(new URL(url, 'http://x').searchParams);
+
+export const handleLlm = (req, res, ctx) => {
+  const [path] = req.url.split('?');
+  const parts = path.split('/').slice(2).map(decodeURIComponent);
+  if (path === '/api/llm/status' && req.method === 'GET') return sendJson(res, 200, { models: keyStatus(ctx.registry, ctx.env) });
+  if (parts[0] === 'llm' && parts.length === 2 && req.method === 'POST') return callLlm(req, res, ctx, parts[1]);
+  if (path === '/api/traces' && req.method === 'GET') return ctx.traces.list(query(req.url)).then((l) => sendJson(res, 200, l));
+  if (parts[0] === 'traces' && parts[2] === 'outcome' && req.method === 'PATCH') return updateTrace(req, res, ctx, parts[1], 'outcome');
+  if (parts[0] === 'traces' && parts[2] === 'labels' && req.method === 'PUT') return updateTrace(req, res, ctx, parts[1], 'labels');
+  return sendJson(res, 404, { error: 'unknown llm route' });
+};

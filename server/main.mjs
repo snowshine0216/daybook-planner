@@ -1,11 +1,17 @@
-// Daybook local server (I/O shell). Binds to 127.0.0.1 only. Data API (T1); the LLM gateway arrives in T2.
+// Daybook local server (I/O shell). Binds to 127.0.0.1 only. Data API (T1), LLM gateway + traces (T2).
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
+import { readFileSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
 import { join } from 'node:path';
 import { resolveStatic, contentType } from './static.mjs';
 import { createFsStore } from './store-fs.mjs';
 import { handleData } from './data-api.mjs';
 import { send, sendJson, requestAllowed } from './http.mjs';
+import { createTraceStore } from './traces.mjs';
+import { createGateway } from './llm.mjs';
+import { createRegistry } from './providers.mjs';
+import { handleLlm } from './llm-api.mjs';
 
 const ROOT = new URL('..', import.meta.url).pathname;
 const localDay = () => new Date().toLocaleDateString('sv-SE');
@@ -16,18 +22,28 @@ const serveStatic = async (req, res) => {
   return body ? send(res, 200, body, contentType(file)) : send(res, 404, 'not found');
 };
 
-const router = (store, port) => (req, res) => {
+const PRICES = () => JSON.parse(readFileSync(join(ROOT, 'config/prices.json'), 'utf8'));
+const appVersion = () => spawnSync('git', ['rev-parse', '--short', 'HEAD'], { cwd: ROOT, encoding: 'utf8' }).stdout.trim() || null;
+
+const llmContext = (dataDir, { registry, env = process.env, fetchFn } = {}) => {
+  const traces = createTraceStore({ dir: dataDir });
+  const reg = registry ?? createRegistry(env);
+  return { traces, env, registry: reg, gateway: createGateway({ registry: reg, env, fetchFn, traces, prices: PRICES(), appVersion: `git:${appVersion()}` }) };
+};
+
+const router = (store, llm, port) => (req, res) => {
   if (!requestAllowed(req.headers, port())) return sendJson(res, 403, { error: 'host not allowed' });
   const path = req.url.split('?')[0];
   if (path === '/api/health') return sendJson(res, 200, { ok: true, store: 'server' });
   if (path.startsWith('/api/data/')) return handleData(req, res, store);
+  if (path.startsWith('/api/llm/') || path.startsWith('/api/traces')) return handleLlm(req, res, llm);
   if (path.startsWith('/api/')) return sendJson(res, 404, { error: 'unknown api route' });
   return serveStatic(req, res);
 };
 
-export const startServer = ({ port = 4317, dataDir = join(ROOT, 'data'), today = localDay } = {}) => new Promise((resolve) => {
+export const startServer = ({ port = 4317, dataDir = join(ROOT, 'data'), today = localDay, llm } = {}) => new Promise((resolve) => {
   const box = {};
-  const route = router(createFsStore({ dir: dataDir, today }), () => box.server.address().port);
+  const route = router(createFsStore({ dir: dataDir, today }), llmContext(dataDir, llm), () => box.server.address().port);
   const server = createServer((req, res) => Promise.resolve(route(req, res)).catch((e) => sendJson(res, 500, { error: e.message })));
   box.server = server;
   server.listen(port, '127.0.0.1', () => resolve(server));

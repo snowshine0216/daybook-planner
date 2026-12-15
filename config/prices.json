@@ -1,0 +1,32 @@
+{
+  "version": "2026-12-15",
+  "currency": "CNY",
+  "unit": "per 1M tokens",
+  "models": {
+    "deepseek-flash": {
+      "checked": "2026-12-15",
+      "sources": ["https://api-docs.deepseek.com/zh-cn/quick_start/pricing", "https://api-docs.deepseek.com/quick_start/pricing"],
+      "bands": {
+        "peak": { "input": 2, "inputCached": 0.04, "output": 8 },
+        "offpeak": { "input": 1, "inputCached": 0.02, "output": 4 }
+      },
+      "peak": { "utcOffsetHours": 8, "weekdays": [1, 2, 3, 4, 5], "hours": [[9, 12], [14, 18]], "holidays": [] },
+      "notes": [
+        "Peak = Beijing Mon-Fri excluding Chinese public holidays, 09-12 and 14-18. Holidays are not listed here yet, so calls on a holiday are over-estimated (billed as peak).",
+        "Reasoning tokens are assumed to be billed as output (completion_tokens); the pricing page does not say. Each trace keeps the raw usage so this can be checked."
+      ]
+    },
+    "qwen3.8-flash": {
+      "checked": "2026-12-15",
+      "sources": ["https://help.aliyun.com/zh/model-studio/model-pricing", "https://help.aliyun.com/zh/model-studio/context-cache"],
+      "region": "cn-beijing",
+      "bands": { "standard": { "input": 0.8, "inputCached": 0.8, "output": 2.7 } },
+      "notes": [
+        "Same price for thinking and non-thinking mode; single tier up to 1M input tokens.",
+        "Cached-input price is not published (console only): cached tokens are billed at the full input price, an upper bound. cachedPriceVerified=false.",
+        "List price; account discounts and the free quota are not applied."
+      ],
+      "cachedPriceVerified": false
+    }
+  }
+}

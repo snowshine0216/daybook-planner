@@ -1,0 +1,28 @@
+// Trace store (I/O): append-only JSONL, one file per local day in data/traces/. Updates are appended, then folded on read.
+import { appendFile, mkdir, readdir, readFile } from 'node:fs/promises';
+import { join } from 'node:path';
+import { foldTraces, traceDay } from '../js/lib/traces.js';
+
+const parseLines = (text) => text.split('\n').filter(Boolean).flatMap((l) => { try { return [JSON.parse(l)]; } catch { return []; } });
+
+export const createTraceStore = ({ dir, offsetHours = 8, now = () => new Date().toISOString() }) => {
+  const root = join(dir, 'traces');
+  const tail = { p: Promise.resolve() };
+  const append = (record, at = record.ts ?? now()) => {
+    const run = tail.p.catch(() => {}).then(async () => {
+      await mkdir(root, { recursive: true });
+      await appendFile(join(root, `${traceDay(at, offsetHours)}.jsonl`), `${JSON.stringify(record)}\n`);
+    });
+    tail.p = run;
+    return run;
+  };
+  const files = async ({ from = '0000-00-00', to = '9999-99-99' } = {}) => (await readdir(root).catch(() => []))
+    .filter((f) => f.endsWith('.jsonl') && f.slice(0, 10) >= from && f.slice(0, 10) <= to).sort();
+  const list = async (range) => {
+    await tail.p.catch(() => {});
+    const texts = await Promise.all((await files(range)).map((f) => readFile(join(root, f), 'utf8')));
+    return foldTraces(texts.flatMap(parseLines));
+  };
+  const update = (id, type, payload) => append(type === 'labels' ? { type, id, labels: payload } : { type: 'outcome', id, outcome: payload }, now());
+  return { append, list, update, files };
+};
