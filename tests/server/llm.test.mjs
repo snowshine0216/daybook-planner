@@ -191,12 +191,9 @@ test('a failed trace write does not lose the answer; it is reported as traceErro
   assert.deepEqual(r.json, { a: 1 });
   assert.equal(r.traceError, 'disk full');
 });
-
-// T10 checkpoint (Snow, 2026-12-16): qwen's breakdown took longer than 60 s on 30 of 56 eval calls, so roadmap jobs
-// (app and eval.*) get the long timeout; other jobs keep the short one.
+// T10 checkpoint (Snow): qwen's breakdown passed 60 s on 30 of 56 eval calls, so roadmap jobs (app and eval.*) wait longer.
 test('roadmap breakdown and repair jobs get the long timeout; other jobs time out as before', async () => {
-  const long = createGateway({ registry: registry(`http://127.0.0.1:${stub.address().port}`), env: { STUB_KEY: KEY }, traces: createTraceStore({ dir }), prices: PRICES,
-    timeoutMs: 150, longTimeoutMs: 1000, retryDelayMs: 0 });
+  const long = createGateway({ registry: registry(`http://127.0.0.1:${stub.address().port}`), env: { STUB_KEY: KEY }, traces: createTraceStore({ dir }), prices: PRICES, timeoutMs: 150, longTimeoutMs: 1000, retryDelayMs: 0 });
   const go = (job) => long.call({ job, model: 'slow', messages: [{ role: 'user', content: 'hi' }], json: true });
   assert.deepEqual([(await go('roadmap.breakdown')).status, (await go('eval.roadmap.repair')).status, (await go('schedule.propose')).status], ['ok', 'ok', 'timeout']);
 });
