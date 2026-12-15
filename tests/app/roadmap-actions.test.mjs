@@ -35,6 +35,7 @@ test('a breakdown that breaks a check gets one repair round; still broken → sh
   await rm.breakdown('my roadmap', 'deepseek-flash');
   assert.deepEqual(box.calls.map(([job, body]) => [job, body.parentId ?? null]), [['roadmap.breakdown', null], ['roadmap.repair', 'tr_1']]);
   assert.ok(box.state.roadmap.violations.some((v) => v.code === 'month_over_budget'));
+  assert.equal(box.state.roadmap.source, 'repair_failed', 'not "fixed in 1 repair round" when it was not fixed');
   rm.edit('pursuits', 'p4', 'effortHours', '36');
   assert.deepEqual(box.state.roadmap.violations, []);
   assert.equal(box.state.roadmap.edited, true);
@@ -70,4 +71,10 @@ test('no text → a toast and no call; a failed call shows the error', async () 
   assert.equal(box.calls.length, 0);
   await rm.breakdown('road', 'm');
   assert.deepEqual([box.state.roadmap.status, box.state.roadmap.error], ['error', 'timeout']);
+});
+
+test('a repair that fixes every check is labelled repaired', async () => {
+  const { box, rm } = harness([answer(OVER_BUDGET_JAN_MS, 'tr_1'), answer(GOOD, 'tr_2')]);
+  await rm.breakdown('my roadmap', 'deepseek-flash');
+  assert.deepEqual([box.state.roadmap.source, box.state.roadmap.violations.length], ['repaired', 0]);
 });

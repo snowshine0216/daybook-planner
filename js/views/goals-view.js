@@ -42,7 +42,7 @@ export const goalsView = ({ goals, milestones, pursuits, items, weekTargets, roa
   const outcome = goals.filter((g) => g.kind === 'outcome');
   const data = { milestones, pursuits, items, weekTargets };
   const open = roadmap?.status === 'ready' || roadmap?.status === 'accepting';
-  return `<div class="goals-page"><div class="gp-left">${roadmapPanel(roadmap, roadmapModel, round)}</div>
+  return `<div class="plan goals-page"><div class="gp-left">${roadmapPanel(roadmap, roadmapModel, round)}</div>
   <div class="gp-right">${outcome.length ? `<div class="goal-cards">${outcome.map((g) => goalCard(g, data, ctx)).join('')}</div>` : ''}
   ${open ? treePanel(roadmap, rmZoom) : outcome.length ? '' : '<p class="empty">No goals yet. Paste a roadmap and break it down.</p>'}</div></div>`;
 };

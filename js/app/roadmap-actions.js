@@ -30,6 +30,9 @@ const judge = (deps, r, text, ctx, prev, t0) => {
 const ask = (deps, job, model, messages, traceId, parentId = null) =>
   deps.llm.call(job, { model, messages, json: true, traceId, parentId, promptVersion: BREAKDOWN_VERSION });
 
+// As proposed; fixed by the repair round; or repaired but problems left (shown to the user, never called "fixed").
+const sourceOf = (j1, r2, j2) => (j1.ok ? 'llm' : j2?.ok ? 'repaired' : r2 ? 'repair_failed' : 'llm');
+
 const breakdown = (deps) => async (text, model) => {
   if (!text.trim()) { deps.toast('Paste a roadmap first.'); return; }
   const s = deps.getState();
@@ -45,7 +48,7 @@ const breakdown = (deps) => async (text, model) => {
   const j2 = r2 && answered(r2) ? judge(deps, r2, text, ctx, prev?.tree, deps.clock()) : null;
   const best = j2 && !j2.empty && (j1.empty || j2.violations.length <= j1.violations.length) ? j2 : j1;
   const calls = [r1, r2].filter(Boolean).map((r) => ({ id: r.id ?? null, ok: Boolean(r.ok), status: r.status, ms: r.ms ?? null }));
-  deps.setState({ roadmap: { status: 'ready', text, model, ctx, traceId, calls, source: best === j2 ? 'repaired' : 'llm', tree: best.tree, warnings: best.warnings,
+  deps.setState({ roadmap: { status: 'ready', text, model, ctx, traceId, calls, source: sourceOf(j1, r2, best === j2 ? j2 : null), tree: best.tree, warnings: best.warnings,
     violations: best.violations, history: [], edited: false, readyAt: deps.now() } });
 };
 

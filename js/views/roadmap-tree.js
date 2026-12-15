@@ -63,10 +63,11 @@ const checks = (r) => `<ul class="checks" id="roadmap-checks">${roadmapChecks(r.
   .map((c) => `<li class="${c.ok ? 'ok' : 'bad'}" data-check="${c.id}">${c.ok ? '✓' : '✗'} ${esc(c.text)}</li>`).join('')}</ul>`;
 
 const acceptLabel = (r) => (r.violations.length ? `Accept anyway (${r.violations.length} problem${r.violations.length === 1 ? '' : 's'})` : 'Accept plan');
+const SOURCE = { llm: 'as proposed', repaired: 'fixed in 1 repair round', repair_failed: '1 repair round did not fix every check: fix the red rows' };
 const ZOOMS = [['month', 'Month'], ['week', 'Week']];
 
 export const treePanel = (r, zoom) => `<section class="panel" id="breakdown">
-  <div class="row"><h2 class="sec">Breakdown</h2><span class="tag ai" id="rm-source">${esc(r.model)} · ${esc(r.source === 'repaired' ? 'fixed in 1 repair round' : 'as proposed')}${r.edited ? ' · edited by you' : ''}</span>
+  <div class="row"><h2 class="sec">Breakdown</h2><span class="tag ai" id="rm-source">${esc(r.model)} · ${esc(SOURCE[r.source] ?? SOURCE.llm)}${r.edited ? ' · edited by you' : ''}</span>
   <span class="spacer"></span><span class="seg" role="group" aria-label="Zoom">${ZOOMS.map(([z, l]) => `<button type="button" data-action="rm-zoom" data-zoom="${z}" aria-pressed="${zoom === z}">${l}</button>`).join('')}</span></div>
   <div class="table-wrap">${zoom === 'week' ? weekTable(r.tree, r.ctx) : monthTable(r.tree, r.ctx, r.violations)}</div>
   ${checks(r)}

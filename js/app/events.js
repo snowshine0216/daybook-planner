@@ -2,6 +2,7 @@
 import { shiftPeriod, todayKey } from '../lib/dates.js';
 import { reviewRange } from './render.js';
 import { planHandlers, planForms } from './plan-events.js';
+import { goalsHandlers, goalsChange } from './goals-events.js';
 
 const VIEW_UNIT = { day: 'day', week: 'week', month: 'month' };
 
@@ -46,6 +47,7 @@ export const bindEvents = ({ getState, setState, actions, dialogs, plan, ai, cop
     'clear-examples': () => actions.clearExamples(),
     'copy-json': () => copyJson(),
     ...planHandlers({ getState, setState, plan }),
+    ...goalsHandlers({ getState, setState, roadmap: plan.roadmap }),
   };
 
   document.addEventListener('click', (e) => {
@@ -92,6 +94,9 @@ export const bindEvents = ({ getState, setState, actions, dialogs, plan, ai, cop
     handler(f);
   });
 
+  const onTreeChange = goalsChange(plan.roadmap);
+  document.addEventListener('change', (e) => { if (e.target instanceof HTMLElement) onTreeChange(e.target); });
+
   document.addEventListener('input', (e) => {
     const key = e.target.dataset?.bind;
     if (key) setState({ [key]: e.target.value });
@@ -99,6 +104,6 @@ export const bindEvents = ({ getState, setState, actions, dialogs, plan, ai, cop
 
   window.addEventListener('hashchange', () => {
     const v = location.hash.slice(1);
-    if (['day', 'week', 'month', 'plan', 'journal', 'review'].includes(v) && v !== getState().view) go(v);
+    if (['day', 'week', 'month', 'plan', 'goals', 'journal', 'review'].includes(v) && v !== getState().view) go(v);
   });
 };

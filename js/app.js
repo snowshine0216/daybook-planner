@@ -9,6 +9,7 @@ import { createLlmClient } from './app/llm.js';
 import { createPlanActions } from './app/plan-actions.js';
 import { createArrangeActions } from './app/arrange-actions.js';
 import { createWeekEditActions } from './app/week-edit-actions.js';
+import { createRoadmapActions } from './app/roadmap-actions.js';
 import { enableGridKeys } from './io/grid-keys.js';
 import { bindEvents } from './app/events.js';
 import { enableDrag } from './io/drag.js';
@@ -16,7 +17,7 @@ import { enableResize } from './io/resize.js';
 import { openStore, openSample, COLLECTIONS } from './io/store.js';
 import { captureDrafts, restoreDrafts } from './io/preserve.js';
 
-const VIEWS = ['day', 'week', 'month', 'plan', 'journal', 'review'];
+const VIEWS = ['day', 'week', 'month', 'plan', 'goals', 'journal', 'review'];
 const $ = (sel) => document.querySelector(sel);
 const makeId = (prefix) => `${prefix}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
 const now = () => new Date().toISOString();
@@ -27,7 +28,8 @@ const initialState = () => ({
   today: todayKey(),
   nowHour: new Date().getHours(),
   reviewKind: 'week',
-  items: [], notes: [], goals: [], reviews: [], pursuits: [], availability: [],
+  items: [], notes: [], goals: [], reviews: [], pursuits: [], availability: [], milestones: [], weekTargets: [], roadmaps: [],
+  roadmap: null, roadmapModel: 'deepseek-flash', rmZoom: 'month', roadmapRound: 0,
   intake: null, intakeModel: 'deepseek-flash', editingPursuit: null,
   arrangement: null, planModel: 'deepseek-flash', planCap: 3, intakeRound: 0,
   loaded: [],
@@ -67,7 +69,7 @@ const createToast = (el) => {
     const target = targetDate();
     $('#qa-day-opt').textContent = `To ${formatShort(target)}`;
     $('#cap-target').textContent = formatShort(target);
-    $('.nav-dates').hidden = state.view === 'journal' || state.view === 'plan';
+    $('.nav-dates').hidden = ['journal', 'plan', 'goals'].includes(state.view);
   };
   const setState = (patch) => {
     state = { ...state, ...(typeof patch === 'function' ? patch(state) : patch) };
@@ -81,11 +83,18 @@ const createToast = (el) => {
   const dialogs = createDialogs({ getState, actions });
   const planDeps = { getState, setState, put: actions.put, remove: actions.remove, toast, makeId, now, llm: createLlmClient(), clock: () => performance.now() };
   const week = createWeekEditActions(planDeps);
-  const plan = { ...createPlanActions({ ...planDeps, forgetPursuit: week.forgetPursuit }), ...createArrangeActions(planDeps), week };
+  // Accepting a roadmap hands over to Plan: the next 7 days are arranged from the new week targets (T7).
+  const afterRoadmap = () => {
+    setState((s) => ({ view: 'plan', roadmapRound: s.roadmapRound + 1 }));
+    history.replaceState(null, '', '#plan');
+    plan.arrange(state.planModel, state.planCap);
+  };
+  const plan = { ...createPlanActions({ ...planDeps, forgetPursuit: week.forgetPursuit }), ...createArrangeActions(planDeps), week,
+    roadmap: createRoadmapActions({ ...planDeps, afterAccept: afterRoadmap }) };
   const copyJson = async () => {
-    const { items, notes, goals, reviews, pursuits, availability } = state;
+    const data = Object.fromEntries(COLLECTIONS.map((c) => [c, state[c]]));
     try {
-      await navigator.clipboard.writeText(JSON.stringify({ exportedAt: now(), items, notes, goals, reviews, pursuits, availability }, null, 2));
+      await navigator.clipboard.writeText(JSON.stringify({ exportedAt: now(), ...data }, null, 2));
       toast('All data copied as JSON.');
     } catch { toast('Copy was blocked by the browser.'); }
   };

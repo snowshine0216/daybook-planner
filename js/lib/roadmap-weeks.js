@@ -1,5 +1,5 @@
 // Week level of the roadmap (pure, T7): ISO week keys, weekly free capacity, and week targets per pursuit.
-// Targets cover the current and next month (rolling horizon, D8); code spreads each pursuit's effort evenly, the user may pin.
+// Targets cover the current and next month (rolling horizon, D8); code spreads each pursuit's effort by days, the user may pin.
 import { addDays, startOfWeek, isoWeek, pad, daysBetween, addMonths, firstOfMonth, daysInMonth } from './dates.js';
 import { windowsFor } from './availability.js';
 
@@ -20,8 +20,17 @@ export const weekCapacity = (ctx, weekKey) => Array.from({ length: 7 }, (_, i) =
 const weeksFrom = (from, to) => (from > to ? [] : Array.from({ length: Math.floor(daysBetween(startOfWeek(from), startOfWeek(to)) / 7) + 1 },
   (_, i) => weekKeyOf(addDays(startOfWeek(from), i * 7))));
 
-// n weeks share `hours`: whole hours, earlier weeks take the remainder first.
-const spread = (hours, n) => Array.from({ length: n }, (_, i) => Math.floor(hours / n) + (i < hours % n ? 1 : 0));
+// Weeks share `hours` in proportion to their days inside the pursuit's window (a week split across months, or the rest of
+// this week, gets its part only). Whole hours: floors first, then the largest remainders, earlier weeks on ties.
+const daysIn = (w, from, to) => Array.from({ length: 7 }, (_, i) => addDays(mondayOf(w), i)).filter((d) => d >= from && d <= to).length;
+const spread = (hours, weights) => {
+  const total = weights.reduce((a, w) => a + w, 0) || 1;
+  const exact = weights.map((w) => (hours * w) / total);
+  const base = exact.map(Math.floor);
+  const order = exact.map((x, i) => [x - base[i], i]).sort((a, b) => b[0] - a[0] || a[1] - b[1]).map(([, i]) => i);
+  const extra = new Set(order.slice(0, hours - base.reduce((a, b) => a + b, 0)));
+  return base.map((b, i) => b + (extra.has(i) ? 1 : 0));
+};
 
 const startOf = (tree, p, today) => {
   const month = tree.milestones.find((m) => m.key === p.milestoneKey)?.month;
@@ -30,11 +39,13 @@ const startOf = (tree, p, today) => {
 };
 
 const targetsFor = (tree, p, today, end) => {
-  const weeks = weeksFrom(startOf(tree, p, today), p.deadline);
+  const from = startOf(tree, p, today);
+  const weeks = weeksFrom(from, p.deadline);
   const pinned = (tree.weekTargets ?? []).filter((t) => t.pinned && t.pursuitKey === p.key && weeks.includes(t.weekKey));
   const open = weeks.filter((w) => !pinned.some((t) => t.weekKey === w));
   const rest = Math.max(0, p.effortHours - pinned.reduce((a, t) => a + t.hours, 0));
-  const auto = open.map((w, i) => ({ weekKey: w, pursuitKey: p.key, hours: spread(rest, open.length)[i] }));
+  const share = spread(rest, open.map((w) => daysIn(w, from, p.deadline)));
+  const auto = open.map((w, i) => ({ weekKey: w, pursuitKey: p.key, hours: share[i] }));
   const last = weekKeyOf(end);
   return [...pinned, ...auto].filter((t) => t.weekKey <= last && (t.hours > 0 || t.pinned)).sort((a, b) => a.weekKey.localeCompare(b.weekKey));
 };

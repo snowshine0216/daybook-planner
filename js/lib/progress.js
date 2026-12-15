@@ -1,5 +1,5 @@
 // Goal progress and pace (pure, T7, SPEC §6 Tracking). done = done hours of linked blocks; expected = week targets of past
-// weeks + this week pro rata; on track (done ≥ 90% of expected), behind N h, or at risk (effort left > time left before target).
+// weeks + this week pro rata (days passed); on track (done ≥ 90% of expected), behind N h, or at risk (effort left > time left before target).
 import { weekday, daysBetween, addDays } from './dates.js';
 import { weekKeyOf, weekCapacity } from './roadmap-weeks.js';
 
@@ -11,10 +11,16 @@ const plannedEffort = (goal, data) => data.milestones.filter((m) => m.goalId ===
   return a + (own.length ? own.reduce((s, p) => s + p.effortHours, 0) : m.effortHours);
 }, 0);
 
-const expectedBy = (ids, targets, today) => {
+// This week counts pro rata by the days already passed, from Monday or the goal's start (a goal accepted today expects 0).
+const passedShare = (today, start) => {
+  const monday = addDays(today, -weekday(today));
+  const from = start > monday ? start : monday;
+  return from > today ? 0 : daysBetween(from, today) / (daysBetween(from, addDays(monday, 6)) + 1);
+};
+const expectedBy = (ids, targets, today, start) => {
   const week = weekKeyOf(today);
   const mine = targets.filter((t) => ids.has(t.pursuitId));
-  return one(sumHours(mine.filter((t) => t.weekKey < week)) + (sumHours(mine.filter((t) => t.weekKey === week)) * (weekday(today) + 1)) / 7);
+  return one(sumHours(mine.filter((t) => t.weekKey < week)) + sumHours(mine.filter((t) => t.weekKey === week)) * passedShare(today, start));
 };
 
 // Time left = the smaller of the weekly budget and a full week's free time, times the weeks to the target.
@@ -32,7 +38,7 @@ export const goalProgress = (goal, data, ctx) => {
   const ids = new Set(data.pursuits.filter((p) => p.goalId === goal.id).map((p) => p.id));
   const done = one(sumHours(data.items.filter((i) => ids.has(i.pursuitId) && i.status === 'done')));
   const planned = plannedEffort(goal, data);
-  const base = { done, planned, expected: expectedBy(ids, data.weekTargets, ctx.today), remaining: Math.max(0, one(planned - done)), timeLeft: timeLeft(goal, ctx) };
+  const base = { done, planned, expected: expectedBy(ids, data.weekTargets, ctx.today, goal.startDate), remaining: Math.max(0, one(planned - done)), timeLeft: timeLeft(goal, ctx) };
   return { ...base, ...statusOf(base) };
 };
 
