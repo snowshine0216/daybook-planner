@@ -1,0 +1,85 @@
+{
+  "id": "schedule-s03-simple-sessions-qwen3.8-flash",
+  "suite": "schedule",
+  "caseId": "s03-simple-sessions",
+  "model": "qwen3.8-flash",
+  "howTo": "Score each criterion 1-5 (5 excellent, 3 acceptable, 1 poor) into human.scores, without looking at judge.scores first.",
+  "rubric": {
+    "spacing": "work is spread over the days, not crammed into one day or into back-to-back long sessions",
+    "urgency": "pursuits with earlier deadlines get their time earlier",
+    "fit": "session lengths are sensible for each pursuit and suit the free windows"
+  },
+  "task": {
+    "start": "2026-12-16",
+    "days": 7,
+    "dailyCapHours": 3,
+    "availability": {
+      "weekday": [
+        [
+          7,
+          8
+        ],
+        [
+          19,
+          22
+        ]
+      ],
+      "weekend": [
+        [
+          9,
+          12
+        ],
+        [
+          14,
+          18
+        ]
+      ]
+    },
+    "busy": [],
+    "pursuits": [
+      {
+        "id": "p1",
+        "title": "Course module 3",
+        "effortHours": 6,
+        "deadline": "2026-12-22",
+        "minSession": 2,
+        "maxSession": 2
+      }
+    ]
+  },
+  "answer": {
+    "blocks": [
+      {
+        "pursuitId": "p1",
+        "date": "2026-12-16",
+        "slot": 19,
+        "hours": 2
+      },
+      {
+        "pursuitId": "p1",
+        "date": "2026-12-17",
+        "slot": 19,
+        "hours": 2
+      },
+      {
+        "pursuitId": "p1",
+        "date": "2026-12-18",
+        "slot": 19,
+        "hours": 2
+      }
+    ],
+    "unscheduled": [],
+    "notes": "Scheduled Course module 3 as three two-hour weekday evening blocks before the deadline."
+  },
+  "judge": {
+    "model": "deepseek-flash",
+    "promptVersion": "judge@1",
+    "scores": {
+      "spacing": 4,
+      "urgency": 5,
+      "fit": 5
+    },
+    "reason": "Three 2-hour sessions are spread across consecutive evenings starting on day one, well before the Dec 22 deadline, and each fits comfortably in the 19-22 weekday window and matches the required session length."
+  },
+  "human": null
+}

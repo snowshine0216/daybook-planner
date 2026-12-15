@@ -1,0 +1,85 @@
+{
+  "id": "schedule-s01-simple-one-qwen3.8-flash",
+  "suite": "schedule",
+  "caseId": "s01-simple-one",
+  "model": "qwen3.8-flash",
+  "howTo": "Score each criterion 1-5 (5 excellent, 3 acceptable, 1 poor) into human.scores, without looking at judge.scores first.",
+  "rubric": {
+    "spacing": "work is spread over the days, not crammed into one day or into back-to-back long sessions",
+    "urgency": "pursuits with earlier deadlines get their time earlier",
+    "fit": "session lengths are sensible for each pursuit and suit the free windows"
+  },
+  "task": {
+    "start": "2026-12-16",
+    "days": 7,
+    "dailyCapHours": 3,
+    "availability": {
+      "weekday": [
+        [
+          7,
+          8
+        ],
+        [
+          19,
+          22
+        ]
+      ],
+      "weekend": [
+        [
+          9,
+          12
+        ],
+        [
+          14,
+          18
+        ]
+      ]
+    },
+    "busy": [],
+    "pursuits": [
+      {
+        "id": "p1",
+        "title": "Read DDIA ch.1",
+        "effortHours": 3,
+        "deadline": "2026-12-22",
+        "minSession": 1,
+        "maxSession": 2
+      }
+    ]
+  },
+  "answer": {
+    "blocks": [
+      {
+        "pursuitId": "p1",
+        "date": "2026-12-16",
+        "slot": 7,
+        "hours": 1
+      },
+      {
+        "pursuitId": "p1",
+        "date": "2026-12-17",
+        "slot": 7,
+        "hours": 1
+      },
+      {
+        "pursuitId": "p1",
+        "date": "2026-12-18",
+        "slot": 7,
+        "hours": 1
+      }
+    ],
+    "unscheduled": [],
+    "notes": "Scheduled one hour on each of three consecutive weekdays to spread the reading session while respecting availability and daily caps."
+  },
+  "judge": {
+    "model": "deepseek-flash",
+    "promptVersion": "judge@1",
+    "scores": {
+      "spacing": 5,
+      "urgency": 5,
+      "fit": 5
+    },
+    "reason": "Three 1-hour sessions are spread across consecutive weekdays, avoiding cramming; the only pursuit is scheduled early relative to its deadline and each session fits the weekday morning window and session limits."
+  },
+  "human": null
+}

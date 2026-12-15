@@ -1,0 +1,65 @@
+{
+  "id": "breakdown-b04-overloaded-qwen3.8-flash",
+  "suite": "breakdown",
+  "caseId": "b04-overloaded",
+  "model": "qwen3.8-flash",
+  "howTo": "Score each criterion 1-5 (5 excellent, 3 acceptable, 1 poor) into human.scores, without looking at judge.scores first.",
+  "rubric": {
+    "ordering": "foundations come before what builds on them, and prerequisites make sense",
+    "milestones": "each month has a concrete milestone you could check as done",
+    "coverage": "every item of the roadmap text shows up somewhere in the plan"
+  },
+  "task": {
+    "today": "2026-12-16",
+    "roadmap": "## Thesis by 2026-12-31 (~4h/week)\n- Dec: write all 5 chapters (60h)"
+  },
+  "answer": {
+    "goals": [
+      {
+        "key": "thesis",
+        "title": "Thesis",
+        "why": "Complete the thesis by 2026-12-31.",
+        "metric": "All 5 thesis chapters are written.",
+        "startDate": "2026-12-01",
+        "targetDate": "2026-12-31",
+        "weeklyBudgetHours": 4
+      }
+    ],
+    "milestones": [
+      {
+        "key": "thesis-2026-12",
+        "goalKey": "thesis",
+        "month": "2026-12",
+        "title": "Write all 5 chapters",
+        "doneWhen": "All 5 chapters are written.",
+        "effortHours": 60
+      }
+    ],
+    "pursuits": [
+      {
+        "key": "thesis-write-all-5-chapters",
+        "milestoneKey": "thesis-2026-12",
+        "kind": "project",
+        "title": "Write all 5 thesis chapters",
+        "effortHours": 60,
+        "deadline": "2026-12-31",
+        "minSession": 1,
+        "maxSession": 4,
+        "resources": [],
+        "after": null
+      }
+    ],
+    "notes": "The December milestone of 60h exceeds the stated weekly budget before 2026-12-31."
+  },
+  "judge": {
+    "model": "deepseek-flash",
+    "promptVersion": "judge@1",
+    "scores": {
+      "ordering": 4,
+      "milestones": 4,
+      "coverage": 5
+    },
+    "reason": "Single project with no prerequisites, so ordering is coherent though trivial; the December milestone ('All 5 chapters are written') is concrete and checkable, and all roadmap elements (thesis by 2026-12-31, 5 chapters, 60h, 4h/week) appear in the plan."
+  },
+  "human": null
+}
