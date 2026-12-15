@@ -29,3 +29,9 @@ test('more effort left than budget × weeks before the target is at risk, whatev
   assert.equal(p.status, 'at_risk');
   assert.match(paceLabel(p), /^at risk: 43h left, about 15h of time/);
 });
+
+test('burn-up: cumulative planned effort by month end, and cumulative done hours up to this month', async () => {
+  const { burnup } = await import('../../js/lib/progress.js');
+  const series = burnup(GOAL, data([done(3), done(2, '2026-12-15')]), CTX);
+  assert.deepEqual(series, [{ month: '2026-12', planned: 20, done: 5 }, { month: '2027-01', planned: 50, done: null }, { month: '2027-02', planned: 50, done: null }]);
+});

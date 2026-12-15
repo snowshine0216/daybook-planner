@@ -15,7 +15,7 @@ const span = (from, to) => (from > to ? 0 : daysBetween(from, to) + 1);
 const goalOf = (tree, m) => tree.goals.find((g) => g.key === m.goalKey);
 const from = (g, ctx) => later(g.startDate, ctx.today);
 // Weeks the goal can still work in a month: days of that month inside [max(start, today), target] / 7.
-const weeksIn = (g, ctx, month) => span(later(from(g, ctx), `${month}-01`), earlier(g.targetDate, monthEnd(month))) / 7;
+export const weeksIn = (g, ctx, month) => span(later(from(g, ctx), `${month}-01`), earlier(g.targetDate, monthEnd(month))) / 7;
 
 const goalDates = (tree) => tree.goals.filter((g) => g.targetDate < g.startDate)
   .map((g) => v('goal_dates', `${g.title}: target ${g.targetDate} is before start ${g.startDate}`, { goal: g.key }));

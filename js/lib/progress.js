@@ -38,3 +38,21 @@ export const goalProgress = (goal, data, ctx) => {
 
 export const paceLabel = (p) => (p.status === 'at_risk' ? `at risk: ${p.remaining}h left, about ${p.timeLeft}h of time before the target`
   : p.status === 'behind' ? `behind ${p.behind}h` : 'on track');
+
+// Burn-up per month from the goal's start to its target: planned = Σ milestone effort so far, done = Σ done hours so far.
+const months = (from, to) => {
+  const [y, m] = from.split('-').map(Number);
+  const n = (Number(to.slice(0, 4)) - y) * 12 + Number(to.slice(5, 7)) - m + 1;
+  return Array.from({ length: Math.max(0, n) }, (_, i) => { const k = m - 1 + i; return `${y + Math.floor(k / 12)}-${String((k % 12) + 1).padStart(2, '0')}`; });
+};
+
+export const burnup = (goal, data, ctx) => {
+  const ids = new Set(data.pursuits.filter((p) => p.goalId === goal.id).map((p) => p.id));
+  const doneItems = data.items.filter((i) => ids.has(i.pursuitId) && i.status === 'done' && i.date);
+  const ms = data.milestones.filter((m) => m.goalId === goal.id);
+  return months(goal.startDate.slice(0, 7), goal.targetDate.slice(0, 7)).map((month) => ({
+    month,
+    planned: ms.filter((m) => m.month <= month).reduce((a, m) => a + plannedEffort(goal, { ...data, milestones: [m] }), 0),
+    done: month > ctx.today.slice(0, 7) ? null : one(sumHours(doneItems.filter((i) => i.date.slice(0, 7) <= month))),
+  }));
+};
