@@ -1,0 +1,21 @@
+# Feature map and journeys (Rule 2)
+
+Each journey drives the real UI against the real server with a temp data dir and then checks the data **on disk** (localStorage before T1). Evidence goes to `verification/runs/<runId>/<J>/` (step screenshots + `checks.json`).
+
+| Id | Journey | Observable outcome (asserted) | Task | Status |
+|---|---|---|---|---|
+| J0 | Add a task @14 → drag to 16:00 → defer "Low energy" | stored slot 14 → 16; date = next day, `defers[0].reason`; card leaves today | T0 | built |
+| J1 | Add task → restart server → reload | task still listed; `data/items.json` has it; daily snapshot exists | T1 | planned |
+| J2 | Type 3 goals → Understand | 3 pursuits with kind/effort/deadline, URL verbatim | T4 | planned |
+| J3 | Plan: arrange → checks green → accept | linked blocks on Week view and in `items.json`; trace `outcome.user` set | T5 | planned |
+| J4 | Save a learning linked to a goal | visible in Notebook, Goals and Overview | T11 | planned |
+| J5 | Coach: "how am I doing on X" → apply proposal → undo | cites real hours; disk diff applied then reverted | T12 | planned |
+| J6 | Overview filters + search | counts equal counts from data files | T13 | planned |
+| J7 | Open after 06:00, reload | exactly one morning brief | T14 | planned |
+| J8 | Behind-pace fixture | "behind 2h" in Goals, Overview, brief | T14 | planned |
+| J9 | Opt-in off → coach call; typed-DELETE wipe | no note text in any trace; wipe needs DELETE; trash file | T16 | planned |
+| J10 | Drag a block onto busy → back | violation shown → green | T6 | planned |
+| J11 | Pin a block → regenerate | pinned block unchanged in proposal JSON | T6 | planned |
+| J12 | Paste 2-goal roadmap → fix over-budget month → accept | flagged → green; goals/milestones/weekTargets on disk | T7 | planned |
+| J13 | Export → import into empty → export; merge preview; replace gate | files equal except `exportedAt`; counts match; replace needs REPLACE | T8 | planned |
+| J14 | Traces screen after a plan journey | count and total cost equal a script summing `data/traces/*.jsonl`; label on disk | T9 | planned |

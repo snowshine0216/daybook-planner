@@ -1,6 +1,6 @@
 # Spec: Daybook — local LLM coach, goals, scheduler, notebook, traces
 
-Status: **DRAFT v2, awaiting approval** · Date: 2026-12-15 · Prototype: `prototype/ui/index.html` (screenshots in `prototype/ui/shots/`) · Spike: `prototype/spike/` · Tasks: `tasks/plan.md`
+Status: **APPROVED v2** (Snow: "agree", 2026-12-15) · Date: 2026-12-15 · Prototype: `prototype/ui/index.html` (screenshots in `prototype/ui/shots/`) · Spike: `prototype/spike/` · Tasks: `tasks/plan.md`
 
 v2 changes, at Snow's request (2026-12-15): (a) every LLM call is traced with timing and actual cost, for error analysis; (b) goals/roadmaps are broken down monthly → weekly → daily and tracked; (c) plans and progress can be exported and imported; (d) the user can edit the plan and the time slots by hand. These add modules `traces`, `roadmap`, `plan-io`, plus decisions D6–D10.
 
@@ -179,10 +179,10 @@ Existing style holds (see `CLAUDE.md`). Unit (`node:test`) for every pure functi
 9. Notebook, overview, proactive as before (learning linked to a goal shows in both places; filters match the data file; one morning brief per day; weekly check-in arrives as a proposal).
 10. `evals/results/<date>/report.md` for all 5 suites × both models × 3 repeats, with cost per suite; skills exist and were used; `npm run check` green; corrections ledger ≥ 1 entry → check.
 
-## 14. Open questions (recommendation first)
+## 14. Decisions on open questions (approved 2026-12-15, all as recommended)
 
-1. **Traces retention:** keep everything forever (recommended; ~10 KB per call, size shown in Settings) or auto-prune after N days?
-2. **Currency:** CNY (recommended; both providers price in CNY on their China endpoints) or USD?
-3. **Notes-to-LLM default OFF?** (recommended)
-4. **Rolling horizon = 7 days of daily blocks** (recommended), or schedule the whole current month day by day?
-5. **User may accept a plan with rule warnings ("Add anyway")?** (recommended yes. Only LLM output is held to the hard rules)
+1. **Traces retention:** keep forever. Size is shown in Settings; pruning is a later opt-in.
+2. **Currency:** CNY.
+3. **Notes-to-LLM:** default OFF.
+4. **Rolling horizon:** 7 days of daily blocks; the Sunday check-in plans the next week.
+5. **"Add anyway":** allowed for the user's own edits. LLM output is always held to the hard rules.

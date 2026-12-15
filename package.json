@@ -1,0 +1,20 @@
+{
+  "name": "daybook-planner",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Local-first day/week/month planner and LLM planning coach",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "start": "node server/main.mjs",
+    "test": "node --test \"tests/**/*.test.mjs\"",
+    "check": "node scripts/check-rules.mjs && npm test",
+    "e2e": "playwright test",
+    "verify": "node scripts/verify.mjs"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.66.0"
+  }
+}

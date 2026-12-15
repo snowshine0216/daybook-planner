@@ -1,0 +1,81 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { functionSpans, checkFile, checkRoot, compareBaseline } from '../../scripts/rules.mjs';
+
+const lines = (n, body = '  x();') => Array.from({ length: n }, () => body).join('\n');
+
+test('functionSpans finds arrow and declared functions with their length', () => {
+  const src = `const a = () => {\n${lines(3)}\n};\nfunction b(x) {\n  return x;\n}\n`;
+  const spans = functionSpans(src);
+  assert.deepEqual(spans.map((s) => [s.name, s.start, s.lines]), [['a', 1, 5], ['b', 6, 3]]);
+});
+
+test('functionSpans ignores braces inside strings and handles nesting', () => {
+  const src = `export const outer = (y) => {\n  const s = '}{';\n  const inner = () => {\n    return \`\${y}\`;\n  };\n  return inner;\n};`;
+  const spans = functionSpans(src);
+  assert.deepEqual(spans.map((s) => [s.name, s.lines]), [['outer', 7], ['inner', 3]]);
+});
+
+test('max-function-lines flags functions over 20 lines', () => {
+  const src = `const big = () => {\n${lines(20)}\n};`;
+  const v = checkFile({ path: 'js/app/x.js', text: src });
+  assert.deepEqual(v.map((x) => [x.rule, x.name]), [['max-function-lines', 'big']]);
+});
+
+test('max-module-lines flags modules over 200 lines', () => {
+  const v = checkFile({ path: 'server/x.mjs', text: lines(201, '// c') });
+  assert.deepEqual(v.map((x) => x.rule), ['max-module-lines']);
+});
+
+test('excuse comments are flagged', () => {
+  const v = checkFile({ path: 'js/app/x.js', text: '// just in case\nconst a = 1;' });
+  assert.deepEqual(v.map((x) => x.rule), ['excuse-comment']);
+});
+
+test('js/lib must stay pure: console, clock, random, DOM, network', () => {
+  const src = 'console.log(1);\nconst t = Date.now();\nconst d = new Date();\nMath.random();\nfetch(u);\ndocument.body;';
+  const rules = checkFile({ path: 'js/lib/x.js', text: src }).map((x) => x.rule);
+  assert.deepEqual(rules, ['impure-lib', 'impure-lib', 'impure-lib', 'impure-lib', 'impure-lib', 'impure-lib']);
+  assert.deepEqual(checkFile({ path: 'js/lib/y.js', text: 'const d = new Date(key);' }), []);
+});
+
+test('provider calls are only allowed inside the gateway', () => {
+  const src = "await fetch('https://api.deepseek.com/chat/completions', { headers: { Authorization: k } });";
+  assert.deepEqual(checkFile({ path: 'js/app/x.js', text: src }).map((x) => x.rule), ['provider-outside-gateway']);
+  assert.deepEqual(checkFile({ path: 'server/providers.mjs', text: src }), []);
+  assert.deepEqual(checkFile({ path: 'server/llm.mjs', text: src }), []);
+});
+
+test('prototype/ is throwaway and never checked', () => {
+  assert.deepEqual(checkFile({ path: 'prototype/spike/run.mjs', text: `fetch('https://api.deepseek.com')\n${lines(300)}` }), []);
+});
+
+test('docs-placement: no specs or task lists at the repo root (correction C1)', () => {
+  const v = checkRoot({ rootFiles: ['README.md', 'CLAUDE.md', 'SPEC.md', 'plan.md', 'package.json'], agents: '[CLAUDE.md](CLAUDE.md)' });
+  assert.deepEqual(v.map((x) => [x.rule, x.file]), [['docs-placement', 'SPEC.md'], ['docs-placement', 'plan.md']]);
+});
+
+test('agents-pointer: AGENTS.md must point to CLAUDE.md and stay short (correction C2)', () => {
+  assert.deepEqual(checkRoot({ rootFiles: [], agents: 'Use CLAUDE.md' }), []);
+  assert.deepEqual(checkRoot({ rootFiles: [], agents: 'my own rules' }).map((x) => x.rule), ['agents-pointer']);
+  assert.deepEqual(checkRoot({ rootFiles: [], agents: `CLAUDE.md\n${lines(20, 'rule')}` }).map((x) => x.rule), ['agents-pointer']);
+});
+
+test('compareBaseline: only new violations fail; fixed ones are reported as stale', () => {
+  const v = [{ rule: 'max-function-lines', file: 'a.js', name: 'f' }, { rule: 'max-function-lines', file: 'a.js', name: 'g' }];
+  const { fresh, stale } = compareBaseline(v, ['max-function-lines|a.js|f', 'max-module-lines|b.js|']);
+  assert.deepEqual(fresh.map((x) => x.name), ['g']);
+  assert.deepEqual(stale, ['max-module-lines|b.js|']);
+});
+
+test('tests/ may hold rule fixtures: line rules skip it, size rules still apply', () => {
+  const src = "// just in case\nfetch('https://api.deepseek.com');";
+  assert.deepEqual(checkFile({ path: 'tests/x.test.mjs', text: src }), []);
+  assert.deepEqual(checkFile({ path: 'tests/x.test.mjs', text: lines(201, '// c') }).map((x) => x.rule), ['max-module-lines']);
+});
+
+test('line-rule names are the line text, so baseline keys survive line shifts', () => {
+  const [a] = checkFile({ path: 'js/lib/x.js', text: 'const d = new Date();' });
+  const [b] = checkFile({ path: 'js/lib/x.js', text: '\n\nconst d = new Date();' });
+  assert.equal(a.name, b.name);
+});

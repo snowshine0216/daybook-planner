@@ -1,4 +1,4 @@
-# Plan: Daybook LLM coach — task breakdown (DRAFT v2)
+# Plan: Daybook LLM coach — task breakdown (APPROVED v2, 2026-12-15)
 
 Spec: `../docs/SPEC.md` (approved together with this list, once). Every task uses TDD where there is logic. **Done = the evidence listed below exists and the `grade-daybook` verdict is PASS** (Rules 1 + 3). v2 adds T2 traces, T6 manual editing, T7 roadmap, T8 plan I/O and T9 traces screen.
 

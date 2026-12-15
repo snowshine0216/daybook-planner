@@ -1,0 +1,25 @@
+// Evidence for journeys (Rule 1): step screenshots + named checks under $RUN_DIR/<journey>/, and a console-error guard.
+import { test as base, expect } from '@playwright/test';
+import { mkdirSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+
+const runDir = process.env.RUN_DIR ?? 'test-results/evidence';
+
+export const test = base.extend({
+  evidence: async ({ page }, use, info) => {
+    const dir = join(runDir, info.title.split(' ')[0]);
+    mkdirSync(dir, { recursive: true });
+    const checks = [];
+    const errors = [];
+    page.on('pageerror', (e) => errors.push(String(e)));
+    page.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource/.test(m.text())) errors.push(m.text()); });
+    page.on('response', (r) => { if (r.status() >= 400 && !/fonts\.(googleapis|gstatic)/.test(r.url())) errors.push(`${r.status()} ${r.url()}`); });
+    const shot = (name) => page.screenshot({ path: join(dir, `${String(checks.length).padStart(2, '0')}-${name}.png`) });
+    const check = (name, ok, detail = null) => { checks.push({ name, ok: Boolean(ok), detail }); expect(ok, `${name}: ${JSON.stringify(detail)}`).toBeTruthy(); };
+    await use({ shot, check, dir });
+    checks.push({ name: 'no console or page errors', ok: errors.length === 0, detail: errors });
+    writeFileSync(join(dir, 'checks.json'), `${JSON.stringify(checks, null, 2)}\n`);
+    expect(errors, 'console/page errors').toEqual([]);
+  },
+});
+export { expect };

@@ -1,0 +1,11 @@
+[
+  "impure-lib|js/lib/dates.js|export const todayKey = (now = new Date()) => toKey(now);",
+  "max-function-lines|js/app/actions.js|createActions",
+  "max-function-lines|js/app/ai.js|createAi",
+  "max-function-lines|js/app/ai.js|run",
+  "max-function-lines|js/app/dialogs.js|createDialogs",
+  "max-function-lines|js/app/events.js|bindEvents",
+  "max-function-lines|js/io/drag.js|enableDrag",
+  "max-function-lines|js/io/resize.js|enableResize",
+  "max-function-lines|js/lib/stats.js|periodStats"
+]
