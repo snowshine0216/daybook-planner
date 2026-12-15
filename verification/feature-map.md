@@ -4,8 +4,8 @@ Each journey drives the real UI against the real server with a temp data dir and
 
 | Id | Journey | Observable outcome (asserted) | Task | Status |
 |---|---|---|---|---|
-| J0 | Add a task @14 → drag to 16:00 → defer "Low energy" | stored slot 14 → 16; date = next day, `defers[0].reason`; card leaves today | T0 | built |
-| J1 | Add task → restart server → reload | task still listed; `data/items.json` has it; daily snapshot exists | T1 | planned |
+| J0 | Add a task @14 → drag to 16:00 → defer "Low energy" | stored (server API) slot 14 → 16; date = next day, `defers[0].reason`; card leaves today | T0 | built |
+| J1 | Add task → restart server → reload | footer "Saved on this Mac"; task still listed; `items.json` on disk has it; daily snapshot exists | T1 | built |
 | J2 | Type 3 goals → Understand | 3 pursuits with kind/effort/deadline, URL verbatim | T4 | planned |
 | J3 | Plan: arrange → checks green → accept | linked blocks on Week view and in `items.json`; trace `outcome.user` set | T5 | planned |
 | J4 | Save a learning linked to a goal | visible in Notebook, Goals and Overview | T11 | planned |

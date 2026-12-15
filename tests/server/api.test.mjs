@@ -1,0 +1,77 @@
+// Integration: real HTTP server on a temp data dir.
+import { test, before, after } from 'node:test';
+import assert from 'node:assert/strict';
+import { mkdtempSync, readFileSync, readdirSync, existsSync, mkdirSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { startServer } from '../../server/main.mjs';
+
+const dir = mkdtempSync(join(tmpdir(), 'daybook-api-'));
+const clock = { day: '2026-12-15' };
+let server;
+let base;
+const boot = async () => { server = await startServer({ port: 0, dataDir: dir, today: () => clock.day }); base = `http://127.0.0.1:${server.address().port}`; };
+const stop = () => new Promise((r) => server.close(r));
+const api = (path, init = {}) => fetch(`${base}${path}`, { ...init, headers: { 'content-type': 'application/json', ...init.headers } });
+const put = (c, doc) => api(`/api/data/${c}/${encodeURIComponent(doc.id)}`, { method: 'PUT', body: JSON.stringify(doc) });
+const onDisk = (c) => JSON.parse(readFileSync(join(dir, `${c}.json`), 'utf8'));
+
+before(boot);
+after(stop);
+
+test('health + static still served', async () => {
+  assert.deepEqual(await (await api('/api/health')).json(), { ok: true, store: 'server' });
+  assert.equal((await api('/')).status, 200);
+});
+
+test('PUT then GET round-trips and lands on disk', async () => {
+  assert.deepEqual(await (await api('/api/data/items')).json(), []);
+  assert.equal((await put('items', { id: 'item-1', title: 'A' })).status, 200);
+  assert.deepEqual(await (await api('/api/data/items')).json(), [{ id: 'item-1', title: 'A' }]);
+  assert.deepEqual(onDisk('items'), [{ id: 'item-1', title: 'A' }]);
+  assert.deepEqual(readdirSync(dir).filter((f) => f.endsWith('.tmp')), [], 'no temp files left behind');
+});
+
+test('rejects bad requests', async () => {
+  assert.equal((await api('/api/data/items/item-2', { method: 'PUT', body: '{"id":"other"}' })).status, 400);
+  assert.equal((await api('/api/data/items/item-2', { method: 'PUT', body: '{nope' })).status, 400);
+  assert.equal((await api('/api/data/secrets')).status, 404);
+  assert.equal((await api('/api/data/items/..%2F..%2Fx', { method: 'PUT', body: '{"id":"../../x"}' })).status, 400);
+});
+
+test('20 concurrent writes all survive', async () => {
+  await Promise.all(Array.from({ length: 20 }, (_, i) => put('notes', { id: `n-${i}`, text: String(i) })));
+  assert.equal(onDisk('notes').length, 20);
+});
+
+test('DELETE one document', async () => {
+  await put('goals', { id: 'g-1' });
+  assert.equal((await api('/api/data/goals/g-1', { method: 'DELETE' })).status, 200);
+  assert.deepEqual(onDisk('goals'), []);
+});
+
+test('bulk delete needs the confirm token and leaves a trash copy (one-way door)', async () => {
+  assert.equal((await api('/api/data/items', { method: 'DELETE' })).status, 403);
+  assert.equal(onDisk('items').length, 1, 'refused delete changed nothing');
+  assert.equal((await api('/api/data/items', { method: 'DELETE', headers: { 'x-daybook-confirm': 'DELETE' } })).status, 200);
+  assert.deepEqual(onDisk('items'), []);
+  const trash = readdirSync(join(dir, 'trash'));
+  assert.equal(trash.length, 1);
+  assert.deepEqual(JSON.parse(readFileSync(join(dir, 'trash', trash[0], 'items.json'), 'utf8')), [{ id: 'item-1', title: 'A' }]);
+});
+
+test('first write of a day snapshots the previous state; keeps 30 days', async () => {
+  assert.ok(existsSync(join(dir, 'snapshots', '2026-12-15')));
+  Array.from({ length: 31 }, (_, i) => mkdirSync(join(dir, 'snapshots', `2026-10-${String(i + 1).padStart(2, '0')}`), { recursive: true }));
+  clock.day = '2026-12-16';
+  await put('items', { id: 'item-9', title: 'next day' });
+  assert.deepEqual(JSON.parse(readFileSync(join(dir, 'snapshots', '2026-12-16', 'notes.json'), 'utf8')).length, 20);
+  assert.equal(existsSync(join(dir, 'snapshots', '2026-12-16', 'items.json')), true);
+  assert.equal(readdirSync(join(dir, 'snapshots')).length, 30);
+});
+
+test('data survives a server restart', async () => {
+  await stop();
+  await boot();
+  assert.deepEqual((await (await api('/api/data/items')).json()).map((d) => d.id), ['item-9']);
+});

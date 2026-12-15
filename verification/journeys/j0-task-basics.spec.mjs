@@ -1,9 +1,8 @@
-// J0: add a task → drag it to another hour → defer it with a reason. Checks the stored data, not just the DOM.
-import { test } from './evidence.mjs';
+// J0: add a task → drag it to another hour → defer it with a reason. Checks the stored data (server API), not just the DOM.
+import { test, expect } from './evidence.mjs';
 
 const TITLE = 'Write the T0 journey';
-const stored = (page) => page.evaluate(() => JSON.parse(localStorage.getItem('daybook.v1') ?? '{}'));
-const itemNamed = async (page) => (await stored(page)).items?.find((i) => i.title === TITLE);
+const itemNamed = (page) => page.evaluate((t) => fetch('/api/data/items').then((r) => r.json()).then((l) => l.find((i) => i.title === t)), TITLE);
 const center = async (loc) => { const b = await loc.boundingBox(); return [b.x + b.width / 2, b.y + b.height / 2]; };
 
 const addTask = async (page, { shot, check }) => {
@@ -11,6 +10,7 @@ const addTask = async (page, { shot, check }) => {
   await page.locator('#qa-title').fill(`${TITLE} @14 #work`);
   await page.locator('#quick-add button[type=submit]').click();
   await page.locator('[data-item]', { hasText: TITLE }).waitFor();
+  await expect.poll(async () => (await itemNamed(page))?.slot).toBe(14);
   await shot('added');
   const added = await itemNamed(page);
   check('task stored at 14:00 in work', added?.slot === 14 && added?.category === 'work' && added?.status === 'open', added);
@@ -23,7 +23,7 @@ const dragTo16 = async (page, { shot, check }) => {
   await page.mouse.down();
   await page.mouse.move(tx, ty, { steps: 12 });
   await page.mouse.up();
-  await page.waitForFunction(() => JSON.parse(localStorage.getItem('daybook.v1')).items[0].slot === 16);
+  await expect.poll(async () => (await itemNamed(page))?.slot).toBe(16);
   await shot('dragged');
   check('drag moved the task to 16:00', (await itemNamed(page))?.slot === 16);
 };
@@ -35,7 +35,7 @@ const deferIt = async (page, { shot, check }) => {
   const nextDay = await page.locator('#df-next-day').inputValue();
   await shot('defer-dialog');
   await page.locator('#defer-form button[type=submit]').click();
-  await page.waitForFunction(() => JSON.parse(localStorage.getItem('daybook.v1')).items[0].defers?.length === 1);
+  await expect.poll(async () => (await itemNamed(page))?.defers?.length).toBe(1);
   await shot('deferred');
   const d = await itemNamed(page);
   check('defer moved it to the next day, kept the hour, recorded the reason', d.date === nextDay && d.slot === 16 && d.defers[0].reason === 'Low energy', d);

@@ -46,15 +46,74 @@ export const createLocalStore = (storage, key = 'daybook.v1') => {
   };
 };
 
-const safeLocalStorage = () => { try { return window.localStorage; } catch { return null; } };
+const enc = encodeURIComponent;
 
-// Prefer the artifact db; fall back to this browser's storage.
-export const openStore = async () => {
-  const use = window.claude?.use;
-  const db = use ? await window.claude.use('db').catch(() => null) : null;
+// Named listener sets: add returns an unsubscribe; each calls every listener of a name.
+const channel = () => {
+  const fns = new Map();
+  return {
+    add: (name, fn) => { fns.set(name, [...(fns.get(name) ?? []), fn]); return () => fns.set(name, fns.get(name).filter((f) => f !== fn)); },
+    each: (name, ...args) => (fns.get(name) ?? []).forEach((fn) => fn(...args)),
+  };
+};
+
+const loader = (fetchFn, cache, emit) => async (name) => {
+  const res = await fetchFn(`/api/data/${enc(name)}`);
+  if (!res.ok) throw new Error(`load ${name} failed (${res.status})`);
+  cache.set(name, await res.json());
+  emit(name);
+};
+
+// Optimistic write: update listeners first; on failure report the error and reload the truth.
+const writer = ({ fetchFn, cache, emit, errors, reload }) => async (name, next, url, init) => {
+  cache.set(name, next);
+  emit(name);
+  const res = await fetchFn(url, { ...init, headers: { 'content-type': 'application/json' } }).catch((e) => ({ ok: false, error: e }));
+  if (res.ok) return;
+  const err = res.error ?? new Error(`save to ${name} failed (${res.status})`);
+  errors.each(name, err);
+  await reload(name).catch(() => {});
+  throw err;
+};
+
+// Local server store: same subscribe / put / remove interface, data lives in daybook-planner/data via /api/data.
+export const createServerStore = (fetchFn) => {
+  const cache = new Map();
+  const data = channel();
+  const errors = channel();
+  const emit = (name) => data.each(name, cache.get(name) ?? [], false);
+  const reload = loader(fetchFn, cache, emit);
+  const write = writer({ fetchFn, cache, emit, errors, reload });
+  const url = (name, id) => `/api/data/${enc(name)}/${enc(id)}`;
+  return {
+    kind: 'server',
+    subscribe: (name, onData, onError) => {
+      if (onError) errors.add(name, onError);
+      reload(name).catch((e) => onError?.(e));
+      return data.add(name, onData);
+    },
+    put: (name, doc) => write(name, [...(cache.get(name) ?? []).filter((d) => d.id !== doc.id), doc], url(name, doc.id), { method: 'PUT', body: JSON.stringify(doc) }),
+    remove: (name, id) => write(name, (cache.get(name) ?? []).filter((d) => d.id !== id), url(name, id), { method: 'DELETE' }),
+  };
+};
+
+const hasServer = async (fetchFn) => {
+  try {
+    const res = await fetchFn('/api/health', { signal: AbortSignal.timeout(1500) });
+    return res.ok && (await res.json()).store === 'server';
+  } catch { return false; }
+};
+
+const safeLocalStorage = (win) => { try { return win?.localStorage ?? null; } catch { return null; } };
+
+// Prefer the local server (data on this Mac); then the artifact db; then this browser's storage.
+export const openStore = async ({ fetchFn = globalThis.fetch, win = globalThis.window } = {}) => {
+  if (fetchFn && await hasServer(fetchFn)) return { store: createServerStore(fetchFn), note: 'Saved on this Mac (daybook-planner/data)' };
+  const use = win?.claude?.use;
+  const db = use ? await win.claude.use('db').catch(() => null) : null;
   return db
     ? { store: createCloudStore(db), note: 'Saved to your Claude account' }
-    : { store: createLocalStore(safeLocalStorage()), note: 'Saved in this browser only' };
+    : { store: createLocalStore(safeLocalStorage(win)), note: 'Saved in this browser only' };
 };
 
 export const openSample = async () => (window.claude?.use ? window.claude.use('sample').catch(() => null) : null);

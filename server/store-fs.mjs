@@ -1,0 +1,64 @@
+// File store (I/O): one JSON file per collection, atomic tmp+rename writes, one write queue per collection,
+// a snapshot of all files before the first write of each day (30 kept), and a trash copy before any clear.
+import { readFile, writeFile, rename, mkdir, cp, readdir, rm } from 'node:fs/promises';
+import { existsSync } from 'node:fs';
+import { join } from 'node:path';
+import { randomUUID } from 'node:crypto';
+import { COLLECTIONS, upsert, removeById, snapshotsToPrune } from './collections.mjs';
+
+const SNAPSHOT_DAYS = 30;
+
+const readJson = async (file) => JSON.parse(await readFile(file, 'utf8').catch(() => '[]'));
+
+const writeAtomic = async (file, value) => {
+  const tmp = `${file}.${randomUUID()}.tmp`;
+  await writeFile(tmp, `${JSON.stringify(value, null, 2)}\n`);
+  await rename(tmp, file);
+};
+
+const copyCollections = async (dir, dest) => {
+  await mkdir(dest, { recursive: true });
+  await Promise.all(COLLECTIONS.filter((c) => existsSync(join(dir, `${c}.json`)))
+    .map((c) => cp(join(dir, `${c}.json`), join(dest, `${c}.json`))));
+};
+
+const snapshotOnce = async (dir, day) => {
+  const root = join(dir, 'snapshots');
+  if (existsSync(join(root, day))) return;
+  await copyCollections(dir, join(root, day));
+  const old = snapshotsToPrune(await readdir(root), SNAPSHOT_DAYS);
+  await Promise.all(old.map((d) => rm(join(root, d), { recursive: true, force: true })));
+};
+
+const serialQueue = () => {
+  const tails = new Map();
+  return (key, task) => {
+    const run = (tails.get(key) ?? Promise.resolve()).catch(() => {}).then(task);
+    tails.set(key, run);
+    return run;
+  };
+};
+
+export const createFsStore = ({ dir, today, stamp = () => new Date().toISOString().replace(/[:.]/g, '-') }) => {
+  const enqueue = serialQueue();
+  const file = (name) => join(dir, `${name}.json`);
+  const prepare = async () => { await mkdir(dir, { recursive: true }); await snapshotOnce(dir, today()); };
+  const mutate = (name, change) => enqueue(name, async () => {
+    await prepare();
+    const next = change(await readJson(file(name)));
+    await writeAtomic(file(name), next);
+    return next;
+  });
+  const clear = (name) => enqueue(name, async () => {
+    await prepare();
+    await copyCollections(dir, join(dir, 'trash', stamp()));
+    await writeAtomic(file(name), []);
+    return [];
+  });
+  return {
+    list: (name) => enqueue(name, () => readJson(file(name))),
+    put: (name, doc) => mutate(name, (list) => upsert(list, doc)),
+    remove: (name, id) => mutate(name, (list) => removeById(list, id)),
+    clear,
+  };
+};
