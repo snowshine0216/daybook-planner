@@ -80,7 +80,7 @@ const acceptIt = async (page, { check }) => {
   const traces = await api(page, 'GET', '/api/traces');
   const first = traces.find((t) => t.job === 'roadmap.breakdown');
   const repair = traces.find((t) => t.job === 'roadmap.repair');
-  check('the breakdown trace points at its repair; the repair has its own prompt version', first?.outcome?.repairedBy === repair?.id && repair?.promptVersion === 'breakdown-repair@1',
+  check('the breakdown trace points at its repair; the repair has its own prompt version', first?.outcome?.repairedBy === repair?.id && repair?.promptVersion === 'breakdown-repair@2',
     { first: first?.outcome, repair: repair?.promptVersion });
 };
 
