@@ -50,3 +50,11 @@ test('the pool keeps job order, runs at most n at a time, and stops taking jobs 
   assert.ok(live.done <= 3, 'at most n-1 jobs start after the stop line (they were already taken)');
   assert.equal(out.filter((x) => x === null).length, 6 - live.done);
 });
+
+test('the pool is a shared queue: a slow job does not hold back jobs that another worker can take', async () => {
+  const order = [];
+  const worker = async (j) => { await new Promise((r) => setTimeout(r, j.ms)); order.push(j.id); return j.id; };
+  const jobs = [{ id: 'slowA', ms: 60 }, { id: 'fast1', ms: 5 }, { id: 'fast2', ms: 5 }, { id: 'fast3', ms: 5 }];
+  assert.deepEqual(await runPool(jobs, 2, worker), ['slowA', 'fast1', 'fast2', 'fast3']);
+  assert.deepEqual(order, ['fast1', 'fast2', 'fast3', 'slowA'], 'round-robin lanes would put fast2 behind slowA');
+});

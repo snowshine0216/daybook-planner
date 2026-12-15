@@ -2,11 +2,14 @@
 // different cases, so the labels cover both judges. A file Snow already has is never replaced.
 import { RUBRIC } from '../judge.mjs';
 
-const interleave = (lists) => Array.from({ length: Math.max(0, ...lists.map((l) => l.length)) }, (_, i) => lists.map((l) => l[i])).flat().filter(Boolean);
+// Greedy: each pick is a case not picked yet, from the other model than the last pick when there is one.
 const pickSuite = (judged, suite, n) => {
   const ok = judged.filter((j) => j.suite === suite && j.ok);
-  const byModel = [...new Set(ok.map((j) => j.model))].map((m) => ok.filter((j) => j.model === m));
-  return interleave(byModel).reduce((acc, j) => (acc.length >= n || acc.some((a) => a.caseId === j.caseId) ? acc : [...acc, j]), []);
+  return Array.from({ length: n }).reduce((acc) => {
+    const free = ok.filter((j) => !acc.some((a) => a.caseId === j.caseId));
+    const next = free.find((j) => j.model !== acc.at(-1)?.model) ?? free[0];
+    return next ? [...acc, next] : acc;
+  }, []);
 };
 
 export const calibrationPicks = (judged, have = []) => (have.length >= 6 ? []
