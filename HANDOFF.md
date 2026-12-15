@@ -4,17 +4,18 @@
 
 - Goal and accepted scope: turn Daybook into a local-first LLM planning coach. Spec `docs/SPEC.md` (APPROVED v2) and tasks `tasks/plan.md` T0–T17 (APPROVED v2). The whole backlog and local scoped commits are authorized. Checkpoints with Snow come after T3 (done: nothing to decide), T10 and T17.
 - Spec and ticket links: `docs/SPEC.md` (§15 lists post-approval clarifications, including the T7 re-grade rows dated 2026-12-16 and the T9 cases dir), `tasks/plan.md`, `verification/feature-map.md`.
-- Integration branch and current commit: `feat/llm-coach` @ `dbb24cc` (plus this handoff). `origin` exists. No push, PR or merge without Snow's go-ahead.
+- Integration branch and current commit: `feat/llm-coach` @ `e85257c` (plus this handoff). `origin` exists. No push, PR or merge without Snow's go-ahead.
 - Ready, active and blocked tickets:
   - T4–T9: **PASS**. T7 re-grade PASS (`f239dd9`); its 4 should-fix items (pinned week targets, kept prerequisites, cap box race, "+ Pursuit" scope cut) and nit N-b are fixed in `25c21bb` + `b362d84`.
-  - T10: harness, gold, graders, runner, judge and the first live run are committed (`4b4f917` gold, `9b0e014` graders, `a9b3739`…`dbb24cc`). Verify `20261215T201455Z` PASS on `dbb24cc`. **Grade running** (opus, export `/tmp/t10grade`, ports 4340–4349, ≤ ¥0.20 live) → `verification/verdicts/T10.md`.
-  - Next: commit the T10 verdict alone → **checkpoint with Snow** → T11–T17.
-  - **For Snow at the T10 checkpoint** (numbers: `evals/results/2026-12-16/report.md`, reading: `analysis.md` in the same folder):
-    1. Intake gold (ask-first): accept 12-24 for "before Christmas", and treat `skill`/`practice` as one family for practice-like goals? With both, intake = 35/36 per model.
-    2. Breakdown monthly-budget near misses ("over by 0.2h"): (A, recommended) give the model each month's whole-hour budget in the prompt, or (B) a tolerance on the check (behaviour change).
-    3. qwen breakdown timed out on 30/56 calls (60 s gateway limit): (A, recommended) deepseek stays the default and breakdown gets a 180 s timeout, or (B) qwen-nothink for breakdown.
-    4. Label the 6 files in `evals/calibration/` (`human.scores`, 1–5), then `npm run eval -- --report-only evals/results/2026-12-16`.
-    5. Carried: NS2 daily-cap meaning; the T7 B1 rule (repair never changes the user's asks; shortfall options instead).
+  - T10: **PASS** (`916dc67`, verify `20261215T201455Z`). Grade follow-ups S2–S4, N1, N2, N5 fixed in `be76c1f`; report re-rendered and calibration re-picked in `e85257c`. S1 (grader independence) and N3/N4 (gold) wait for Snow.
+  - **Now: checkpoint with Snow.** Agenda = `evals/results/2026-12-16/analysis.md` "Decisions for Snow":
+    1. Intake gold: accept 12-24 for "before Christmas" and `skill`/`practice` as one family (→ 35/36 per model).
+    2. Breakdown monthly-budget near misses: (A) month budgets in the prompt, or (B) a tolerance on the check.
+    3. qwen breakdown timeouts (30/56 calls at 60 s): (A) deepseek default + 180 s breakdown timeout, or (B) qwen-nothink.
+    4. Grader independence (S1): (A) schedule grader also checks the locked gold + lock the grader's app imports, or (B) an independent checker.
+    5. Daily cap meaning (SPEC §15); the T7 B1 rule.
+    6. Label the 6 calibration files (judge scores are in `evals/calibration/judge/`, read after labelling), then `npm run eval -- --report-only evals/results/2026-12-16`.
+  - After the checkpoint: the chosen fixes (gold/grader in their own commits), then T11–T17.
 - Active owned worktrees: none.
 
 ## Evidence and decisions
@@ -31,9 +32,9 @@
 | T7 | `20261215T184154Z` | PASS on re-grade (`f239dd9`); follow-ups fixed in `25c21bb` |
 | T8 | `20261215T143242Z` | PASS (`0636abf`): 4 should-fix + nits fixed in `227c178` |
 | T9 | `20261215T143943Z` | PASS (`ecc6b7f`): 3 should-fix + nits fixed in `73f9dd0` |
-| T10 | `20261215T201455Z` | grade pending |
+| T10 | `20261215T201455Z` | PASS (`916dc67`): S2–S4 + nits fixed in `be76c1f`; S1 for Snow |
 
-Unit totals and journeys: 430 unit tests (incl. 34 eval tests). Journeys (11):
+Unit totals and journeys: 435 unit tests (incl. 39 eval tests). Journeys (11):
 
 | Journey | Checks |
 |---|---|
@@ -83,9 +84,8 @@ Known gaps and nits, carried forward:
 ## Resume
 
 Remaining work, in dependency order:
-1. When the T10 grade arrives, commit `verification/verdicts/T10.md` alone. On FAIL: fix with TDD, verify on a clean tree, re-grade.
-2. Checkpoint with Snow (agenda above). Gold/grader changes go in their own commit, never with app code.
-3. T11–T17.
+1. T10 checkpoint with Snow (agenda above); apply the choices (gold and graders in their own commits, never with app code), re-run the affected suites.
+2. T11–T17.
 
 Gotchas:
 - A journey that seeds data through the API must reload the page; a hash change alone keeps the old state.
@@ -101,4 +101,4 @@ Environment: see `FACTS.md`. Load the keys before any live call (key names only:
 source ~/.zshrc; set -a; source ../agent-eval-lab/.env; set +a
 ```
 
-Exact next action: commit `verification/verdicts/T10.md` when the grader finishes, then hold the T10 checkpoint with Snow.
+Exact next action: Snow answers the T10 checkpoint agenda in `evals/results/2026-12-16/analysis.md`.
