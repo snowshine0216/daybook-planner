@@ -1,0 +1,120 @@
+{
+  "id": "b08-markdown-dates",
+  "suite": "breakdown",
+  "tags": [],
+  "input": {
+    "text": "# Q1 plan\n\n## Kubernetes CKA — target 2027-03-15 — 5h/week\n\n| Month | Topic |\n|---|---|\n| 2027-01 | core concepts, pods |\n| 2027-02 | networking, storage |\n| 2027-03 | mock exams |",
+    "ctx": {
+      "today": "2026-12-16",
+      "availability": {
+        "byDay": {
+          "0": [
+            [
+              9,
+              12
+            ],
+            [
+              14,
+              18
+            ]
+          ],
+          "1": [
+            [
+              7,
+              8
+            ],
+            [
+              19,
+              22
+            ]
+          ],
+          "2": [
+            [
+              7,
+              8
+            ],
+            [
+              19,
+              22
+            ]
+          ],
+          "3": [
+            [
+              7,
+              8
+            ],
+            [
+              19,
+              22
+            ]
+          ],
+          "4": [
+            [
+              7,
+              8
+            ],
+            [
+              19,
+              22
+            ]
+          ],
+          "5": [
+            [
+              7,
+              8
+            ],
+            [
+              19,
+              22
+            ]
+          ],
+          "6": [
+            [
+              9,
+              12
+            ],
+            [
+              14,
+              18
+            ]
+          ]
+        }
+      },
+      "overrides": {},
+      "dailyCapHours": 3,
+      "committed": {
+        "months": {},
+        "weeks": {}
+      }
+    }
+  },
+  "expect": {
+    "goals": [
+      {
+        "match": [
+          "cka",
+          "kubernetes"
+        ],
+        "targetDate": "2027-03-15",
+        "weeklyBudgetHours": 5,
+        "from": "2027-01",
+        "to": "2027-03"
+      }
+    ],
+    "lines": [
+      [
+        "pod",
+        "core"
+      ],
+      [
+        "network",
+        "storage"
+      ],
+      [
+        "mock",
+        "exam"
+      ]
+    ],
+    "infeasible": false
+  }
+}

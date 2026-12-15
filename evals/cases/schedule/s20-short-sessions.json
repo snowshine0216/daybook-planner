@@ -1,0 +1,71 @@
+{
+  "id": "s20-short-sessions",
+  "suite": "schedule",
+  "tags": [
+    "preferences"
+  ],
+  "input": {
+    "start": "2026-12-16",
+    "days": 7,
+    "availability": {
+      "weekday": [
+        [
+          7,
+          8
+        ],
+        [
+          19,
+          22
+        ]
+      ],
+      "weekend": [
+        [
+          9,
+          12
+        ],
+        [
+          14,
+          18
+        ]
+      ]
+    },
+    "dailyCapHours": 3,
+    "overrides": {
+      "2026-12-16": [
+        [
+          7,
+          8
+        ],
+        [
+          19,
+          22
+        ]
+      ]
+    },
+    "busy": [],
+    "planned": {},
+    "pursuits": [
+      {
+        "id": "p1",
+        "title": "Flashcards",
+        "effortHours": 5,
+        "deadline": "2026-12-22",
+        "minSession": 1,
+        "maxSession": 1
+      },
+      {
+        "id": "p2",
+        "title": "Essay",
+        "effortHours": 4,
+        "deadline": "2026-12-22",
+        "minSession": 2,
+        "maxSession": 2
+      }
+    ],
+    "pins": []
+  },
+  "expect": {
+    "feasible": true,
+    "greedyShortHours": 0
+  }
+}

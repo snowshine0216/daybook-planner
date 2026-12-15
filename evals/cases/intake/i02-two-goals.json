@@ -1,0 +1,28 @@
+{
+  "id": "i02-two-goals",
+  "suite": "intake",
+  "tags": [],
+  "input": {
+    "text": "1. Finish the fast.ai course lesson 1-2 (6h) by 2027-01-10\n2. Run three times a week, 30 minutes each, no deadline",
+    "today": "2026-12-16"
+  },
+  "expect": [
+    {
+      "match": [
+        "fast.ai",
+        "fastai",
+        "lesson"
+      ],
+      "kind": "course",
+      "effortHours": 6,
+      "deadline": "2027-01-10"
+    },
+    {
+      "match": [
+        "run"
+      ],
+      "kind": "practice",
+      "deadline": null
+    }
+  ]
+}

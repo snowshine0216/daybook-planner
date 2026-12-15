@@ -1,0 +1,24 @@
+{
+  "id": "i12-chinese-links",
+  "suite": "intake",
+  "tags": [],
+  "input": {
+    "text": "看完李沐的《动手学深度学习》第2章 https://zh.d2l.ai/chapter_preliminaries/index.html ，大约5小时，1月10日前",
+    "today": "2026-12-16"
+  },
+  "expect": [
+    {
+      "match": [
+        "动手学深度学习",
+        "d2l",
+        "第2章"
+      ],
+      "kind": "book",
+      "effortHours": 5,
+      "deadline": "2027-01-10",
+      "links": [
+        "https://zh.d2l.ai/chapter_preliminaries/index.html"
+      ]
+    }
+  ]
+}

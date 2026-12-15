@@ -1,0 +1,79 @@
+{
+  "id": "s24-mixed-cn-en",
+  "suite": "schedule",
+  "tags": [
+    "chinese",
+    "pins"
+  ],
+  "input": {
+    "start": "2026-12-16",
+    "days": 7,
+    "availability": {
+      "weekday": [
+        [
+          7,
+          8
+        ],
+        [
+          19,
+          22
+        ]
+      ],
+      "weekend": [
+        [
+          9,
+          12
+        ],
+        [
+          14,
+          18
+        ]
+      ]
+    },
+    "dailyCapHours": 3,
+    "overrides": {
+      "2026-12-16": [
+        [
+          7,
+          8
+        ],
+        [
+          19,
+          22
+        ]
+      ]
+    },
+    "busy": [],
+    "planned": {},
+    "pursuits": [
+      {
+        "id": "p1",
+        "title": "LLM eval 项目",
+        "effortHours": 6,
+        "deadline": "2026-12-22",
+        "minSession": 1,
+        "maxSession": 2
+      },
+      {
+        "id": "p2",
+        "title": "复习 SQL window functions",
+        "effortHours": 3,
+        "deadline": "2026-12-20",
+        "minSession": 1,
+        "maxSession": 2
+      }
+    ],
+    "pins": [
+      {
+        "pursuitId": "p1",
+        "date": "2026-12-17",
+        "slot": 19,
+        "hours": 2
+      }
+    ]
+  },
+  "expect": {
+    "feasible": true,
+    "greedyShortHours": 0
+  }
+}

@@ -1,0 +1,71 @@
+{
+  "id": "s13-two-weeks",
+  "suite": "schedule",
+  "tags": [
+    "multi-week"
+  ],
+  "input": {
+    "start": "2026-12-16",
+    "days": 14,
+    "availability": {
+      "weekday": [
+        [
+          7,
+          8
+        ],
+        [
+          19,
+          22
+        ]
+      ],
+      "weekend": [
+        [
+          9,
+          12
+        ],
+        [
+          14,
+          18
+        ]
+      ]
+    },
+    "dailyCapHours": 3,
+    "overrides": {
+      "2026-12-16": [
+        [
+          7,
+          8
+        ],
+        [
+          19,
+          22
+        ]
+      ]
+    },
+    "busy": [],
+    "planned": {},
+    "pursuits": [
+      {
+        "id": "p1",
+        "title": "Course",
+        "effortHours": 20,
+        "deadline": "2026-12-29",
+        "minSession": 1,
+        "maxSession": 2
+      },
+      {
+        "id": "p2",
+        "title": "Book",
+        "effortHours": 8,
+        "deadline": "2026-12-25",
+        "minSession": 1,
+        "maxSession": 2
+      }
+    ],
+    "pins": []
+  },
+  "expect": {
+    "feasible": true,
+    "greedyShortHours": 0
+  }
+}

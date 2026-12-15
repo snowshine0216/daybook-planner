@@ -1,0 +1,23 @@
+{
+  "id": "i10-url-with-query",
+  "suite": "intake",
+  "tags": [],
+  "input": {
+    "text": "Finish the tutorial at https://docs.python.org/3/tutorial/index.html?highlight=class#more (3h) by 2026-12-20",
+    "today": "2026-12-16"
+  },
+  "expect": [
+    {
+      "match": [
+        "tutorial",
+        "python"
+      ],
+      "kind": "course",
+      "effortHours": 3,
+      "deadline": "2026-12-20",
+      "links": [
+        "https://docs.python.org/3/tutorial/index.html?highlight=class#more"
+      ]
+    }
+  ]
+}

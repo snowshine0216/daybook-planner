@@ -1,0 +1,95 @@
+{
+  "id": "s15-five-pursuits",
+  "suite": "schedule",
+  "tags": [
+    "many"
+  ],
+  "input": {
+    "start": "2026-12-16",
+    "days": 7,
+    "availability": {
+      "weekday": [
+        [
+          7,
+          8
+        ],
+        [
+          19,
+          22
+        ]
+      ],
+      "weekend": [
+        [
+          9,
+          12
+        ],
+        [
+          14,
+          18
+        ]
+      ]
+    },
+    "dailyCapHours": 3,
+    "overrides": {
+      "2026-12-16": [
+        [
+          7,
+          8
+        ],
+        [
+          19,
+          22
+        ]
+      ]
+    },
+    "busy": [],
+    "planned": {},
+    "pursuits": [
+      {
+        "id": "p1",
+        "title": "Task A",
+        "effortHours": 3,
+        "deadline": "2026-12-22",
+        "minSession": 1,
+        "maxSession": 1
+      },
+      {
+        "id": "p2",
+        "title": "Task B",
+        "effortHours": 3,
+        "deadline": "2026-12-22",
+        "minSession": 1,
+        "maxSession": 1
+      },
+      {
+        "id": "p3",
+        "title": "Task C",
+        "effortHours": 3,
+        "deadline": "2026-12-22",
+        "minSession": 1,
+        "maxSession": 1
+      },
+      {
+        "id": "p4",
+        "title": "Task D",
+        "effortHours": 3,
+        "deadline": "2026-12-22",
+        "minSession": 1,
+        "maxSession": 1
+      },
+      {
+        "id": "p5",
+        "title": "Task E",
+        "effortHours": 3,
+        "deadline": "2026-12-22",
+        "minSession": 1,
+        "maxSession": 1
+      }
+    ],
+    "pins": []
+  },
+  "expect": {
+    "feasible": true,
+    "greedyShortHours": 0
+  }
+}

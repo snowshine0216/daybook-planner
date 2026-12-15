@@ -1,0 +1,82 @@
+{
+  "id": "s10-busy-evenings",
+  "suite": "schedule",
+  "tags": [
+    "busy"
+  ],
+  "input": {
+    "start": "2026-12-16",
+    "days": 7,
+    "availability": {
+      "weekday": [
+        [
+          7,
+          8
+        ],
+        [
+          19,
+          22
+        ]
+      ],
+      "weekend": [
+        [
+          9,
+          12
+        ],
+        [
+          14,
+          18
+        ]
+      ]
+    },
+    "dailyCapHours": 3,
+    "overrides": {
+      "2026-12-16": [
+        [
+          7,
+          8
+        ],
+        [
+          19,
+          22
+        ]
+      ]
+    },
+    "busy": [
+      {
+        "date": "2026-12-16",
+        "slot": 19,
+        "hours": 2,
+        "title": "Dinner"
+      },
+      {
+        "date": "2026-12-17",
+        "slot": 19,
+        "hours": 2,
+        "title": "Gym"
+      },
+      {
+        "date": "2026-12-18",
+        "slot": 20,
+        "hours": 1,
+        "title": "Call"
+      }
+    ],
+    "planned": {},
+    "pursuits": [
+      {
+        "id": "p1",
+        "title": "Read",
+        "effortHours": 5,
+        "deadline": "2026-12-22",
+        "minSession": 1,
+        "maxSession": 2
+      }
+    ],
+    "pins": []
+  },
+  "expect": {
+    "feasible": true,
+    "greedyShortHours": 0
+  }
+}

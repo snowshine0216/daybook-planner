@@ -1,0 +1,20 @@
+{
+  "id": "i11-no-links-to-invent",
+  "suite": "intake",
+  "tags": [],
+  "input": {
+    "text": "Learn Rust ownership basics, about 8 hours, by January 15 2027.",
+    "today": "2026-12-16"
+  },
+  "expect": [
+    {
+      "match": [
+        "rust"
+      ],
+      "kind": "skill",
+      "effortHours": 8,
+      "deadline": "2027-01-15",
+      "links": []
+    }
+  ]
+}

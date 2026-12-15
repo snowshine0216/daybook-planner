@@ -1,0 +1,103 @@
+{
+  "id": "s16-six-mixed",
+  "suite": "schedule",
+  "tags": [
+    "many"
+  ],
+  "input": {
+    "start": "2026-12-16",
+    "days": 7,
+    "availability": {
+      "weekday": [
+        [
+          7,
+          8
+        ],
+        [
+          19,
+          22
+        ]
+      ],
+      "weekend": [
+        [
+          9,
+          12
+        ],
+        [
+          14,
+          18
+        ]
+      ]
+    },
+    "dailyCapHours": 3,
+    "overrides": {
+      "2026-12-16": [
+        [
+          7,
+          8
+        ],
+        [
+          19,
+          22
+        ]
+      ]
+    },
+    "busy": [],
+    "planned": {},
+    "pursuits": [
+      {
+        "id": "p1",
+        "title": "Read",
+        "effortHours": 4,
+        "deadline": "2026-12-22",
+        "minSession": 1,
+        "maxSession": 2
+      },
+      {
+        "id": "p2",
+        "title": "Run",
+        "effortHours": 3,
+        "deadline": "2026-12-21",
+        "minSession": 1,
+        "maxSession": 1
+      },
+      {
+        "id": "p3",
+        "title": "Code",
+        "effortHours": 4,
+        "deadline": "2026-12-20",
+        "minSession": 1,
+        "maxSession": 2
+      },
+      {
+        "id": "p4",
+        "title": "Write",
+        "effortHours": 2,
+        "deadline": "2026-12-19",
+        "minSession": 1,
+        "maxSession": 2
+      },
+      {
+        "id": "p5",
+        "title": "Call mentor",
+        "effortHours": 1,
+        "deadline": "2026-12-18",
+        "minSession": 1,
+        "maxSession": 2
+      },
+      {
+        "id": "p6",
+        "title": "Plan Q1",
+        "effortHours": 2,
+        "deadline": "2026-12-22",
+        "minSession": 1,
+        "maxSession": 2
+      }
+    ],
+    "pins": []
+  },
+  "expect": {
+    "feasible": true,
+    "greedyShortHours": 0
+  }
+}

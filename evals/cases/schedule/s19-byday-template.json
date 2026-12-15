@@ -1,0 +1,78 @@
+{
+  "id": "s19-byday-template",
+  "suite": "schedule",
+  "tags": [
+    "preferences"
+  ],
+  "input": {
+    "start": "2026-12-16",
+    "days": 7,
+    "availability": {
+      "byDay": {
+        "0": [],
+        "1": [
+          [
+            6,
+            8
+          ]
+        ],
+        "2": [
+          [
+            6,
+            8
+          ]
+        ],
+        "3": [
+          [
+            6,
+            8
+          ]
+        ],
+        "4": [
+          [
+            6,
+            8
+          ]
+        ],
+        "5": [
+          [
+            6,
+            8
+          ]
+        ],
+        "6": [
+          [
+            8,
+            12
+          ]
+        ]
+      }
+    },
+    "dailyCapHours": 2,
+    "overrides": {
+      "2026-12-16": [
+        [
+          6,
+          8
+        ]
+      ]
+    },
+    "busy": [],
+    "planned": {},
+    "pursuits": [
+      {
+        "id": "p1",
+        "title": "Morning study",
+        "effortHours": 8,
+        "deadline": "2026-12-22",
+        "minSession": 1,
+        "maxSession": 2
+      }
+    ],
+    "pins": []
+  },
+  "expect": {
+    "feasible": true,
+    "greedyShortHours": 0
+  }
+}

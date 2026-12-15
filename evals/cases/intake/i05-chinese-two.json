@@ -1,0 +1,27 @@
+{
+  "id": "i05-chinese-two",
+  "suite": "intake",
+  "tags": [],
+  "input": {
+    "text": "1. 下周五前做完 SQL 窗口函数练习（4小时）\n2. 每天练字 20 分钟，没有截止日期",
+    "today": "2026-12-16"
+  },
+  "expect": [
+    {
+      "match": [
+        "sql",
+        "窗口函数"
+      ],
+      "kind": "skill",
+      "effortHours": 4,
+      "deadline": "2026-12-25"
+    },
+    {
+      "match": [
+        "练字"
+      ],
+      "kind": "practice",
+      "deadline": null
+    }
+  ]
+}

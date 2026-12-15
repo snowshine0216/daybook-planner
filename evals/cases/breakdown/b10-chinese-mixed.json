@@ -1,0 +1,120 @@
+{
+  "id": "b10-chinese-mixed",
+  "suite": "breakdown",
+  "tags": [],
+  "input": {
+    "text": "目标：2027-02-28 前完成 LLM evaluation 小项目，每周 5 小时\n- 12月：读 3 篇 eval 论文\n- 1月：搭 eval harness\n- 2月：写报告 + 开源",
+    "ctx": {
+      "today": "2026-12-16",
+      "availability": {
+        "byDay": {
+          "0": [
+            [
+              9,
+              12
+            ],
+            [
+              14,
+              18
+            ]
+          ],
+          "1": [
+            [
+              7,
+              8
+            ],
+            [
+              19,
+              22
+            ]
+          ],
+          "2": [
+            [
+              7,
+              8
+            ],
+            [
+              19,
+              22
+            ]
+          ],
+          "3": [
+            [
+              7,
+              8
+            ],
+            [
+              19,
+              22
+            ]
+          ],
+          "4": [
+            [
+              7,
+              8
+            ],
+            [
+              19,
+              22
+            ]
+          ],
+          "5": [
+            [
+              7,
+              8
+            ],
+            [
+              19,
+              22
+            ]
+          ],
+          "6": [
+            [
+              9,
+              12
+            ],
+            [
+              14,
+              18
+            ]
+          ]
+        }
+      },
+      "overrides": {},
+      "dailyCapHours": 3,
+      "committed": {
+        "months": {},
+        "weeks": {}
+      }
+    }
+  },
+  "expect": {
+    "goals": [
+      {
+        "match": [
+          "llm",
+          "eval"
+        ],
+        "targetDate": "2027-02-28",
+        "weeklyBudgetHours": 5,
+        "from": "2026-12",
+        "to": "2027-02"
+      }
+    ],
+    "lines": [
+      [
+        "论文",
+        "paper"
+      ],
+      [
+        "harness"
+      ],
+      [
+        "报告",
+        "开源",
+        "report"
+      ]
+    ],
+    "infeasible": false
+  }
+}

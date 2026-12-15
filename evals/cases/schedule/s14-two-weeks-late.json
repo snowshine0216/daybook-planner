@@ -1,0 +1,63 @@
+{
+  "id": "s14-two-weeks-late",
+  "suite": "schedule",
+  "tags": [
+    "multi-week"
+  ],
+  "input": {
+    "start": "2026-12-16",
+    "days": 14,
+    "availability": {
+      "weekday": [
+        [
+          7,
+          8
+        ],
+        [
+          19,
+          22
+        ]
+      ],
+      "weekend": [
+        [
+          9,
+          12
+        ],
+        [
+          14,
+          18
+        ]
+      ]
+    },
+    "dailyCapHours": 3,
+    "overrides": {
+      "2026-12-16": [
+        [
+          7,
+          8
+        ],
+        [
+          19,
+          22
+        ]
+      ]
+    },
+    "busy": [],
+    "planned": {},
+    "pursuits": [
+      {
+        "id": "p1",
+        "title": "Capstone",
+        "effortHours": 12,
+        "deadline": "2026-12-28",
+        "minSession": 2,
+        "maxSession": 3
+      }
+    ],
+    "pins": []
+  },
+  "expect": {
+    "feasible": true,
+    "greedyShortHours": 0
+  }
+}
