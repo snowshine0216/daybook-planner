@@ -66,3 +66,12 @@ test('breakdown: an overloaded roadmap passes only when it is kept as written, s
   assert.equal(hidden.pass, false);
   assert.ok(hidden.checks.some(([name, ok]) => /shortfall reported/.test(name) && !ok));
 });
+
+test('intake gold may list several accepted readings (kind family, deadline), and the check names them', () => {
+  const c = { ...load('intake', 'i03-links'), expect: load('intake', 'i03-links').expect.map((e) => ({ ...e, deadline: ['2026-12-24', '2026-12-25'], kind: [e.kind, 'other'] })) };
+  assert.equal(gradeIntake(c, INTAKE_GOOD).pass, true);
+  const on24 = { pursuits: INTAKE_GOOD.pursuits.map((p) => ({ ...p, deadline: '2026-12-24', kind: 'other' })) };
+  assert.equal(gradeIntake(c, on24).pass, true);
+  const g = gradeIntake(c, withFirst({ deadline: '2026-12-23' }));
+  assert.ok(g.checks.some(([name, ok]) => name === 'watch: deadline 2026-12-24 or 2026-12-25' && !ok));
+});

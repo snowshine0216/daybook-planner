@@ -4,15 +4,18 @@ import { parseIntake } from '../../js/lib/intake.js';
 
 const lower = (s) => String(s ?? '').toLowerCase();
 const matchOf = (drafts, e) => drafts.find((d) => e.match.some((k) => lower(d.title).includes(lower(k))));
+// Gold may list several accepted readings (Snow, T10 checkpoint): "before Christmas" = 12-24 or 12-25; skill or practice.
+const anyOf = (want) => (Array.isArray(want) ? want : [want]);
+const named = (want) => anyOf(want).map((w) => w ?? 'none').join(' or ');
 const near = (got, want) => Number.isFinite(got) && Math.abs(got - want) <= 0.25 * want;
 
 const goalChecks = (drafts, e) => {
   const d = matchOf(drafts, e);
   if (!d) return [[`${e.match[0]}: found`, false]];
   return [
-    [`${e.match[0]}: kind ${e.kind}`, d.kind === e.kind],
+    [`${e.match[0]}: kind ${named(e.kind)}`, anyOf(e.kind).includes(d.kind)],
     ...('effortHours' in e ? [[`${e.match[0]}: effort ≈ ${e.effortHours}h`, near(d.effortHours, e.effortHours)]] : []),
-    ...('deadline' in e ? [[`${e.match[0]}: deadline ${e.deadline ?? 'none'}`, (d.deadline || null) === e.deadline]] : []),
+    ...('deadline' in e ? [[`${e.match[0]}: deadline ${named(e.deadline)}`, anyOf(e.deadline).includes(d.deadline || null)]] : []),
     ...(e.links ?? []).map((l) => [`${e.match[0]}: link ${l}`, (d.resources ?? []).includes(l)]),
   ];
 };
