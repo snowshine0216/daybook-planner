@@ -27,7 +27,7 @@ const initialState = () => ({
   reviewKind: 'week',
   items: [], notes: [], goals: [], reviews: [], pursuits: [],
   intake: null, intakeModel: 'deepseek-flash', editingPursuit: null,
-  arrangement: null, planModel: 'deepseek-flash', planCap: 3,
+  arrangement: null, planModel: 'deepseek-flash', planCap: 3, intakeRound: 0,
   loaded: [],
   store: { kind: 'connecting', note: 'Opening your planner…' },
   journalQuery: '', journalTag: '', recallQuery: '',

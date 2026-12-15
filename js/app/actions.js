@@ -19,8 +19,10 @@ export const createActions = ({ getState, setState, getStore, toast, makeId, now
     if (getState().readOnly) { toast('This planner is read-only for you.'); return false; }
     return true;
   };
-  const put = (name, doc) => (guard() ? getStore().put(name, doc).catch(onWriteError) : Promise.resolve());
-  const remove = (name, id) => (guard() ? getStore().remove(name, id).catch(onWriteError) : Promise.resolve());
+  // Resolve to true when written, false when not (the reason is already shown), so callers never claim success.
+  const settle = (p) => p.then(() => true, (e) => { onWriteError(e); return false; });
+  const put = (name, doc) => (guard() ? settle(getStore().put(name, doc)) : Promise.resolve(false));
+  const remove = (name, id) => (guard() ? settle(getStore().remove(name, id)) : Promise.resolve(false));
   const putItem = (next, message) => {
     const prev = find('items', next.id);
     put('items', next);

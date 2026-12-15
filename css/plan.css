@@ -11,6 +11,8 @@
 .ptable input { width: 100%; min-width: 7em; }
 .ptable input.num { width: 4.5em; min-width: 0; }
 .ptable input[name$=".title"] { min-width: 16em; }
+.ptable input[name$=".resources"] { min-width: 18em; }
+.ptable small.warn { color: var(--accent); font-weight: 600; }
 .ptable .nowrap, .nowrap { white-space: nowrap; }
 .ptable .links a { word-break: break-all; }
 .ptable .tag { display: inline-block; font-size: 12px; padding: 1px 7px; border-radius: 10px; border: 1px solid var(--line); }

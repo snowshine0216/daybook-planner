@@ -54,3 +54,9 @@ test('toScheduleInput maps active pursuits with a deadline to scheduler pursuits
     { id: 'b', title: 'B', effortHours: 6, deadline: '2026-12-22', minSession: 1, maxSession: 2, after: 'a' },
   ]);
 });
+
+test('a deadline before today is a problem when today is given (T4 grade S3)', () => {
+  const p = newPursuit({ ...base, deadline: '2026-12-01' }, NOW, 'old');
+  assert.deepEqual(pursuitProblems(p), []);
+  assert.deepEqual(pursuitProblems(p, '2026-12-16'), ['deadline is in the past']);
+});

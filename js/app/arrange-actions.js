@@ -29,7 +29,8 @@ const accept = (deps) => async () => {
   if (a?.status !== 'ready' || a.result.source === 'input') return;
   const planId = deps.makeId('plan');
   const items = proposalToItems(a.result.proposal, deps.getState().pursuits, deps.now(), () => deps.makeId('item'), planId);
-  await Promise.all(items.map((i) => deps.put('items', i)));
+  const written = await Promise.all(items.map((i) => deps.put('items', i)));
+  if (!written.every(Boolean)) { items.forEach((i) => deps.remove('items', i.id)); return; } // all or nothing; the proposal stays
   report(deps, a, 'accepted', { blocks: items.length, planId });
   deps.setState({ arrangement: null });
   deps.toast(`Added ${items.length} block${items.length === 1 ? '' : 's'} to your week.`, () => items.forEach((i) => deps.remove('items', i.id)));

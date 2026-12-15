@@ -9,7 +9,7 @@ const readRow = (form, prefix, base) => {
 };
 
 export const planHandlers = ({ getState, setState, plan }) => ({
-  'intake-run': () => plan.understand(document.getElementById('intake-text')?.value ?? '', document.getElementById('intake-model')?.value ?? getState().intakeModel),
+  'intake-run': () => plan.understand(document.querySelector('[data-intake-text]')?.value ?? '', document.getElementById('intake-model')?.value ?? getState().intakeModel),
   'intake-discard': () => plan.discard(),
   'draft-add': () => plan.addDraft(),
   'draft-drop': (d) => plan.dropDraft(d.id),

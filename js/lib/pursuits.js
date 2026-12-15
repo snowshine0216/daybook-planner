@@ -34,9 +34,11 @@ export const newPursuit = (fields, now, id) => ({
 
 export const editPursuit = (p, patch, now) => ({ ...p, ...normalizePursuit({ ...p, ...patch }), updatedAt: now });
 
-export const pursuitProblems = (p) => [
+// With `today`, a deadline before today is a problem too (drafts and changed deadlines; old pursuits may be overdue).
+export const pursuitProblems = (p, today = null) => [
   ...(p.title ? [] : ['title is empty']),
   ...(p.deadline ? [] : ['deadline is missing']),
+  ...(today && p.deadline && p.deadline < today ? ['deadline is in the past'] : []),
 ];
 
 const hoursOf = (list) => list.reduce((a, i) => a + (Number(i.hours) || 1), 0);

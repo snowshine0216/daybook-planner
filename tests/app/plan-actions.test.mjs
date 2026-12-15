@@ -15,8 +15,11 @@ const harness = (reply = { ok: true, json: GOOD, id: 'tr_1', traceId: 'pl_1', ms
     now: () => { clock.t += 1000; return new Date(clock.t).toISOString(); },
     llm: { call: async (job, body) => { box.calls.push([job, body]); return reply; }, outcome: async (...a) => box.outcomes.push(a), span: async (s) => box.spans.push(s) },
   };
+  DEPS.set(box, deps);
   return { box, plan: createPlanActions(deps) };
 };
+const DEPS = new WeakMap();
+const depsOf = (box) => DEPS.get(box);
 
 test('understand sends the intake job through the gateway client and shows drafts', async () => {
   const { box, plan } = harness();
@@ -65,4 +68,34 @@ test('delete offers undo; edit refuses an empty title', async () => {
   plan.deletePursuit('p1');
   assert.deepEqual(box.removes, [['pursuits', 'p1']]);
   assert.deepEqual(box.toasts.at(-1), ['Deleted “DDIA”.', true]);
+});
+
+test('Understand again with drafts open records "regenerated" on the first call (T4 grade S1)', async () => {
+  const { box, plan } = harness();
+  await plan.understand(TEXT, 'deepseek-flash');
+  await plan.understand(TEXT, 'qwen3.8-flash');
+  assert.deepEqual(box.outcomes[0], ['tr_1', { user: { action: 'regenerated', proposed: 3 } }]);
+  assert.equal(box.state.intake.status, 'ready');
+});
+
+test('past deadlines are refused for drafts, and for an edit that changes the deadline (T4 grade S3)', async () => {
+  const { box, plan } = harness();
+  await plan.understand(TEXT, 'deepseek-flash');
+  await plan.saveDrafts(box.state.intake.drafts.map((d, i) => (i === 0 ? { ...d, deadline: '2020-01-01' } : d)));
+  assert.deepEqual(box.puts, []);
+  assert.match(box.toasts.at(-1)[0], /Row 1: deadline is in the past/);
+  box.state = { ...box.state, pursuits: [{ id: 'old', title: 'Overdue', kind: 'book', effortHours: 6, deadline: '2026-12-01', minSession: 1, maxSession: 2, resources: [], prerequisites: [] }] };
+  plan.savePursuit('old', { deadline: '2026-12-02' });
+  assert.deepEqual(box.puts, []);
+  plan.savePursuit('old', { title: 'Overdue, renamed', deadline: '2026-12-01' });
+  assert.equal(box.puts.at(-1)[1].title, 'Overdue, renamed');
+});
+
+test('a failed write keeps the drafts and does not claim success (T4 grade S7)', async () => {
+  const { box, plan } = harness();
+  await plan.understand(TEXT, 'deepseek-flash');
+  const failing = createPlanActions({ ...depsOf(box), put: async () => false });
+  await failing.saveDrafts(box.state.intake.drafts);
+  assert.equal(box.state.intake.status, 'ready');
+  assert.ok(!box.toasts.some(([m]) => /Saved/.test(m)));
 });

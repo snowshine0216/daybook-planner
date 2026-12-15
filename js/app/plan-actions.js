@@ -5,7 +5,7 @@ import { newPursuit, editPursuit, normalizePursuit, pursuitProblems } from '../l
 
 const BLANK = { kind: 'other', title: '', effortHours: 1, deadline: null, minSession: 1, maxSession: 2, resources: [], prerequisites: [] };
 const nextDraftId = (drafts) => `d${drafts.reduce((m, d) => Math.max(m, Number(d.draftId.slice(1)) || 0), 0) + 1}`;
-const firstProblem = (rows) => rows.flatMap((r, i) => pursuitProblems(normalizePursuit(r)).map((p) => `Row ${i + 1}: ${p}.`))[0];
+const firstProblem = (rows, today) => rows.flatMap((r, i) => pursuitProblems(normalizePursuit(r), today).map((p) => `Row ${i + 1}: ${p}.`))[0];
 const setIntake = ({ setState }, patch) => setState((s) => ({ intake: { ...(s.intake ?? {}), ...patch } }));
 
 // Outcome on the LLM call + a user span (time spent reviewing), both best effort.
@@ -19,7 +19,8 @@ const report = ({ getState, llm, now }, outcome, result) => {
 
 const understand = (deps) => async (text, model) => {
   if (!text.trim()) { deps.toast('Type a few goals first.'); return; }
-  const today = deps.getState().today;
+  const { today, intake: old } = deps.getState();
+  if (old?.status === 'ready' && old.callId) report(deps, { action: 'regenerated', proposed: old.proposed?.length ?? 0 }, { saved: 0 });
   deps.setState({ intake: { status: 'running', text, model }, intakeModel: model });
   const r = await deps.llm.call('intake.parse', { model, messages: buildIntakeMessages(text, today), json: true, promptVersion: INTAKE_VERSION });
   if (!r.ok) { setIntake(deps, { status: 'error', error: r.error ?? r.status, traceId: r.traceId ?? null }); return; }
@@ -28,13 +29,14 @@ const understand = (deps) => async (text, model) => {
 };
 
 const saveDrafts = (deps) => async (rows) => {
-  const problem = firstProblem(rows);
+  const problem = firstProblem(rows, deps.getState().today);
   if (problem) { deps.toast(problem); return; }
   const ids = Object.fromEntries(rows.map((r) => [r.draftId, deps.makeId('pur')]));
   const docs = rows.map((r) => newPursuit({ ...r, prerequisites: (r.prerequisites ?? []).map((d) => ids[d]).filter(Boolean) }, deps.now(), ids[r.draftId]));
-  await Promise.all(docs.map((d) => deps.put('pursuits', d)));
+  const written = await Promise.all(docs.map((d) => deps.put('pursuits', d)));
+  if (!written.every(Boolean)) return; // the store already said why; the drafts stay for another try
   report(deps, { action: 'saved', ...reviewOutcome(deps.getState().intake?.proposed ?? [], rows) }, { saved: docs.length });
-  deps.setState({ intake: null });
+  deps.setState((s) => ({ intake: null, intakeRound: (s.intakeRound ?? 0) + 1 }));
   deps.toast(`Saved ${docs.length} pursuit${docs.length === 1 ? '' : 's'}.`);
 };
 
@@ -47,7 +49,7 @@ const savePursuit = (deps) => (id, patch) => {
   const p = deps.getState().pursuits.find((x) => x.id === id);
   if (!p) return;
   const next = editPursuit(p, patch, deps.now());
-  const problem = pursuitProblems(next)[0];
+  const problem = pursuitProblems(next, next.deadline !== p.deadline ? deps.getState().today : null)[0];
   if (problem) { deps.toast(`Not saved: ${problem}.`); return; }
   deps.put('pursuits', next);
   deps.setState({ editingPursuit: null });
@@ -65,7 +67,8 @@ export const createPlanActions = (deps) => ({
   saveDrafts: saveDrafts(deps),
   discard: () => { report(deps, { action: 'discarded' }, { saved: 0 }); deps.setState({ intake: null }); },
   addDraft: addDraft(deps),
-  dropDraft: (id) => setIntake(deps, { drafts: (deps.getState().intake?.drafts ?? []).filter((d) => d.draftId !== id) }),
+  dropDraft: (id) => setIntake(deps, { drafts: (deps.getState().intake?.drafts ?? []).filter((d) => d.draftId !== id)
+    .map((d) => ({ ...d, prerequisites: (d.prerequisites ?? []).filter((p) => p !== id) })) }),
   savePursuit: savePursuit(deps),
   deletePursuit: deletePursuit(deps),
 });

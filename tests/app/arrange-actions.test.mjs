@@ -17,7 +17,7 @@ const harness = (reply = { ok: true, status: 'ok', json: GOOD, id: 'tr_1', ms: 8
     now: () => new Date((t.v += 1000)).toISOString(), clock: () => (t.c += 3),
     llm: { call: async (job, body) => { box.calls.push([job, body]); return reply; }, outcome: async (id, o) => box.outcomes.push([id, o]), span: async (s) => box.spans.push(s) },
   };
-  return { box, a: createArrangeActions(deps) };
+  return { box, a: createArrangeActions(deps), deps };
 };
 
 test('arrange runs the flow with the cap and model, writes validate spans and outcomes under one traceId', async () => {
@@ -61,4 +61,13 @@ test('discard reports the outcome and clears the proposal', async () => {
   assert.deepEqual(box.outcomes.at(-1)[1].user.action, 'discarded');
   assert.equal(box.state.arrangement, null);
   assert.deepEqual(box.puts, []);
+});
+
+test('a failed write keeps the proposal and does not claim success (T4 grade S7, same rule)', async () => {
+  const { box, deps } = harness();
+  const a = createArrangeActions({ ...deps, put: async () => false });
+  await a.arrange('deepseek-flash', 3);
+  await a.accept();
+  assert.equal(box.state.arrangement.status, 'ready');
+  assert.ok(!box.toasts.some((t) => /Added/.test(t.m)));
 });

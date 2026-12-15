@@ -11,9 +11,9 @@ const intakeTrace = async (page) => (await getJson(page, '/api/traces')).find((t
 const understand = async (page, { shot, check }) => {
   await page.clock.setFixedTime(new Date(`${TODAY}T10:00:00+08:00`));
   await page.goto('/#plan');
-  await page.locator('#intake-text').waitFor();
+  await page.locator('[data-intake-text]').waitFor();
   await shot('plan-empty');
-  await page.locator('#intake-text').fill(TEXT);
+  await page.locator('[data-intake-text]').fill(TEXT);
   await page.locator('#intake-model').selectOption('deepseek-flash');
   await page.getByRole('button', { name: 'Understand' }).click();
   await expect(page.locator('#intake-drafts tbody tr')).toHaveCount(3);

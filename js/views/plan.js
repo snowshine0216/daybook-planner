@@ -6,7 +6,13 @@ import { planWeekPanel } from './plan-week.js';
 const options = (list, current) => list.map(([v, label]) => `<option value="${esc(v)}"${v === current ? ' selected' : ''}>${esc(label)}</option>`).join('');
 const kindOptions = (current) => options(KINDS.map((k) => [k, k]), current);
 const isHttp = (u) => /^https?:\/\//i.test(u);
-const links = (urls) => urls.map((u) => (isHttp(u) ? `<a href="${esc(u)}" target="_blank" rel="noopener noreferrer">${esc(u.replace(/^https?:\/\//, ''))}</a>` : esc(u))).join('<br>');
+const isBare = (u) => /^[\w-]+(\.[\w-]+)+(\/\S*)?$/.test(u);
+// Only http(s) links become anchors; bare domains link to https:// but show exactly what the user wrote.
+const link = (u) => {
+  const href = isHttp(u) ? u : isBare(u) ? `https://${u}` : null;
+  return href ? `<a href="${esc(href)}" target="_blank" rel="noopener noreferrer">${esc(isHttp(u) ? u.replace(/^https?:\/\//i, '') : u)}</a>` : esc(u);
+};
+const links = (urls) => urls.map(link).join('<br>');
 
 const statusLine = (intake) => {
   if (!intake) return '';
@@ -15,13 +21,14 @@ const statusLine = (intake) => {
   return intake.ms != null ? `${esc(intake.model)} · ${(intake.ms / 1000).toFixed(1)}s` : '';
 };
 
-const intakePanel = (intake, model) => `<section class="panel plan-intake">
+// The goals box gets a new id after each save, so the saved text is not restored into it.
+const intakePanel = (intake, model, round) => `<section class="panel plan-intake">
   <h2 class="sec">Your goals</h2>
   <p class="muted">Type or paste what you want to get through: books, courses, videos, skills. Links and dates are fine, English or 中文.</p>
-  <label class="sr" for="intake-text">Your goals</label>
-  <textarea id="intake-text" data-keep rows="6" placeholder="1. Read DDIA ch.1-3 by next Friday https://dataintensive.net/">${esc(intake?.text ?? '')}</textarea>
+  <label class="sr" for="intake-text-${round}">Your goals</label>
+  <textarea id="intake-text-${round}" name="goals" data-intake-text data-keep rows="6" placeholder="1. Read DDIA ch.1-3 by next Friday https://dataintensive.net/">${esc(intake?.text ?? '')}</textarea>
   <div class="row">
-    <button type="button" class="btn primary" data-action="intake-run"${intake?.status === 'running' ? ' disabled' : ''}>Understand</button>
+    <button type="button" class="btn primary" data-action="intake-run"${intake?.drafts?.length ? ' data-confirm' : ''}${intake?.status === 'running' ? ' disabled' : ''}>Understand</button>
     <label class="muted" for="intake-model">Model</label><select id="intake-model" data-keep>${options(MODELS, model)}</select>
     <span class="muted" role="status" id="intake-status">${statusLine(intake)}</span>
   </div>
@@ -29,9 +36,14 @@ const intakePanel = (intake, model) => `<section class="panel plan-intake">
 
 const field = (d, name, attrs) => `<input id="dr-${esc(d.draftId)}-${name}" name="${esc(d.draftId)}.${name}" data-keep ${attrs}>`;
 const dropCell = (d) => `<td><button type="button" class="icon-btn" data-action="draft-drop" data-id="${esc(d.draftId)}" aria-label="Remove row">✕</button></td>`;
-const draftRow = (d, titles, removable = true) => `<tr data-draft="${esc(d.draftId)}">
+const notes = (d, titles, existing) => {
+  const after = d.prerequisites.filter((p) => titles[p]).map((p) => titles[p]);
+  return `${after.length ? `<small class="muted">after ${esc(after.join(', '))}</small>` : ''}${d.assumptions ? `<small class="muted">${esc(d.assumptions)}</small>` : ''}`
+    + `${existing.has(d.title.trim().toLowerCase()) ? '<small class="warn">already a pursuit with this title</small>' : ''}`;
+};
+const draftRow = (d, titles, removable = true, existing = new Set()) => `<tr data-draft="${esc(d.draftId)}">
   <td><select id="dr-${esc(d.draftId)}-kind" name="${esc(d.draftId)}.kind" data-keep aria-label="Kind">${kindOptions(d.kind)}</select></td>
-  <td>${field(d, 'title', `value="${esc(d.title)}" aria-label="Title" required`)}${d.prerequisites.length ? `<small class="muted">after ${esc(d.prerequisites.map((p) => titles[p] ?? p).join(', '))}</small>` : ''}</td>
+  <td>${field(d, 'title', `value="${esc(d.title)}" aria-label="Title" required`)}${notes(d, titles, existing)}</td>
   <td>${field(d, 'effortHours', `type="number" min="1" max="1000" value="${d.effortHours}" aria-label="Effort in hours" class="num"`)}</td>
   <td>${field(d, 'deadline', `type="date" value="${esc(d.deadline ?? '')}" aria-label="Deadline"`)}</td>
   <td class="nowrap">${field(d, 'minSession', `type="number" min="1" max="12" value="${d.minSession}" aria-label="Shortest session (h)" class="num"`)}–${field(d, 'maxSession', `type="number" min="1" max="12" value="${d.maxSession}" aria-label="Longest session (h)" class="num"`)}</td>
@@ -39,17 +51,19 @@ const draftRow = (d, titles, removable = true) => `<tr data-draft="${esc(d.draft
   ${removable ? dropCell(d) : ''}
 </tr>`;
 
-const warningList = (warnings) => (warnings.length
-  ? `<ul class="warnings">${warnings.map((w) => `<li data-field="${esc(w.field)}">${esc(w.message)}</li>`).join('')}</ul>` : '');
+const rowLabel = (drafts, w) => { const k = drafts.findIndex((d) => d.draftId === w.draftId); return k < 0 ? '' : `Row ${k + 1} (${drafts[k].title}): `; };
+const warningList = (warnings, drafts) => (warnings.length
+  ? `<ul class="warnings">${warnings.map((w) => `<li data-field="${esc(w.field)}">${esc(rowLabel(drafts, w) + w.message)}</li>`).join('')}</ul>` : '');
 
-const draftForm = (intake) => {
+const draftForm = (intake, pursuits) => {
   const titles = Object.fromEntries(intake.drafts.map((d) => [d.draftId, d.title]));
+  const existing = new Set(pursuits.map((p) => p.title.trim().toLowerCase()));
   const n = intake.drafts.length;
   return `<form class="panel" data-form="intake-save" id="intake-drafts">
   <h2 class="sec">Check what I understood</h2>
   <div class="table-wrap"><table class="ptable"><thead><tr><th>Kind</th><th>Title</th><th>Effort (h)</th><th>Deadline</th><th>Session (h)</th><th>Links</th><th></th></tr></thead>
-  <tbody>${intake.drafts.map((d) => draftRow(d, titles)).join('')}</tbody></table></div>
-  ${warningList(intake.warnings ?? [])}
+  <tbody>${intake.drafts.map((d) => draftRow(d, titles, true, existing)).join('')}</tbody></table></div>
+  ${warningList(intake.warnings ?? [], intake.drafts)}
   <div class="row"><button type="submit" class="btn accent"${n ? '' : ' disabled'}>Save ${n} pursuit${n === 1 ? '' : 's'}</button>
   <button type="button" class="btn" data-action="draft-add">Add a row</button><button type="button" class="btn" data-action="intake-discard">Discard</button></div>
 </form>`;
@@ -73,16 +87,17 @@ const editForm = (p) => `<form class="panel" data-form="pursuit-save" data-id="$
   <div class="row"><button type="submit" class="btn accent">Save</button><button type="button" class="btn" data-action="pursuit-cancel">Cancel</button></div>
 </form>`;
 
-const pursuitTable = (pursuits, items) => `<section class="panel">
+const pursuitTable = (pursuits, items, canAdd) => `<section class="panel">
   <h2 class="sec">Pursuits</h2>
   ${pursuits.length ? `<div class="table-wrap"><table class="ptable" id="pursuit-table"><thead><tr><th>Pursuit</th><th>Effort</th><th>Due</th><th>Done</th><th>Links</th><th></th></tr></thead>
   <tbody>${pursuits.map((p) => pursuitRow(p, items)).join('')}</tbody></table></div>`
     : '<p class="empty">No pursuits yet. Describe your goals above, or add a row by hand.</p>'}
-  ${pursuits.length ? '' : '<div class="row"><button type="button" class="btn" data-action="draft-add">Add a pursuit by hand</button></div>'}
+  ${canAdd ? '<div class="row"><button type="button" class="btn" data-action="draft-add">Add a pursuit by hand</button></div>' : ''}
 </section>`;
 
-export const planView = ({ pursuits, items, intake, intakeModel, editingPursuit, arrangement, planModel, planCap }) => {
+export const planView = ({ pursuits, items, intake, intakeModel, editingPursuit, arrangement, planModel, planCap, intakeRound = 0 }) => {
   const active = [...pursuits].sort((a, b) => (a.deadline ?? '9999').localeCompare(b.deadline ?? '9999') || a.title.localeCompare(b.title));
   const editing = pursuits.find((p) => p.id === editingPursuit);
-  return `<div class="plan">${intakePanel(intake, intakeModel)}${intake?.drafts ? draftForm(intake) : ''}${editing ? editForm(editing) : ''}${pursuitTable(active, items)}${pursuits.length ? planWeekPanel({ arrangement, planModel, planCap }) : ''}</div>`;
+  return `<div class="plan">${intakePanel(intake, intakeModel, intakeRound)}${intake?.drafts ? draftForm(intake, pursuits) : ''}${editing ? editForm(editing) : ''}`
+    + `${pursuitTable(active, items, !intake?.drafts)}${pursuits.length ? planWeekPanel({ arrangement, planModel, planCap }) : ''}</div>`;
 };

@@ -2,18 +2,15 @@
 // (only URLs that appear in the user's text, copied verbatim) and flags gaps for the user instead of guessing.
 import { KINDS, normalizePursuit } from './pursuits.js';
 import { validDate } from './schedule-input.js';
+import { daysBetween } from './dates.js';
+import { extractLinks } from './links.js';
+import { honestLinks, dedupeLinks, attachLeftovers } from './intake-links.js';
 
 export const INTAKE_VERSION = 'intake@1';
+export const extractUrls = extractLinks;
 const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 const dayName = (d) => WEEKDAYS[new Date(`${d}T12:00:00Z`).getUTCDay()];
-
-const URL_RE = /https?:\/\/[^\s<>"'　-〿一-鿿＀-￯]+/g;
-const TRAIL = /[.,;:!?'"]+$/;
-const trimUrl = (u) => {
-  const t = u.replace(TRAIL, '');
-  return t.endsWith(')') && !t.includes('(') ? trimUrl(t.slice(0, -1)) : t;
-};
-export const extractUrls = (text) => [...new Set((String(text).match(URL_RE) ?? []).map(trimUrl))];
+const MAX_DAY = 12;
 
 const SYSTEM = [
   'You turn a person\'s free-text list of goals (English or Chinese) into pursuits they can schedule.',
@@ -34,61 +31,77 @@ export const buildIntakeMessages = (text, today) => [
 const warn = (index, field, message, draftId = null) => ({ index, field, message, draftId });
 const titleOf = (raw) => String(raw?.title ?? '').trim();
 
-const deadlineWarnings = (raw, today) => {
-  if (!validDate(raw.deadline)) return [['deadline', 'No deadline given. Set one before saving.']];
-  return raw.deadline < today ? [['deadline', `Deadline ${raw.deadline} is in the past. Set a new one.`]] : [];
-};
-const effortWarnings = (raw) => (Number.isFinite(Number(raw.effortHours)) && Number(raw.effortHours) >= 1 ? []
-  : [['effortHours', 'No effort estimate. Set to 1h; please check.']]);
-const linkWarnings = (raw, urls) => (Array.isArray(raw.resources) ? raw.resources : [])
-  .filter((r) => !urls.includes(String(r).trim())).map((r) => ['resources', `Dropped a link that is not in your text: ${r}`]);
+// "2026-12-25T00:00:00Z" means 2026-12-25.
+const dateOf = (d) => (typeof d === 'string' && /^\d{4}-\d{2}-\d{2}(T|$)/.test(d) ? d.slice(0, 10) : d);
 
-const draftOf = (raw, k, urls, today) => {
-  const late = !validDate(raw.deadline) || raw.deadline < today;
-  const resources = (Array.isArray(raw.resources) ? raw.resources : []).map((r) => String(r).trim()).filter((r) => urls.includes(r));
-  const base = normalizePursuit({ ...raw, deadline: late ? null : raw.deadline, resources, prerequisites: [] });
+const deadlineWarnings = (deadline, today) => {
+  if (!validDate(deadline)) return [['deadline', 'No deadline given. Set one before saving.']];
+  return deadline < today ? [['deadline', `Deadline ${deadline} is in the past. Set a new one.`]] : [];
+};
+
+const effortWarnings = (raw, deadline, today) => {
+  const n = Number(raw.effortHours);
+  if (!(Number.isFinite(n) && n >= 1)) return [['effortHours', 'No effort estimate. Set to 1h; please check.']];
+  const h = Math.min(Math.round(n), 1000);
+  const days = validDate(deadline) && deadline >= today ? daysBetween(today, deadline) + 1 : null;
+  return [
+    ...(n > 1000 ? [['effortHours', `${n}h is more than 1000h, so it was set to 1000h. Split it into smaller pursuits.`]] : []),
+    ...(days && h > MAX_DAY * days ? [['effortHours', `${h}h by ${deadline} is more than ${MAX_DAY}h a day. Check the effort or the deadline.`]] : []),
+  ];
+};
+
+const draftOf = (raw, k, text, today) => {
+  const deadline = dateOf(raw.deadline);
+  const late = !validDate(deadline) || deadline < today;
+  const base = normalizePursuit({ ...raw, deadline: late ? null : deadline, resources: honestLinks(raw.resources, text).kept, prerequisites: [] });
   return { draftId: `d${k + 1}`, ...base, assumptions: String(raw.assumptions ?? '').slice(0, 300) };
 };
 
-const resolvePrereqs = (entries, drafts) => entries.map(({ raw }, k) => {
+// Follows "after" edges; adding me → id makes a cycle when id already (transitively) comes after me.
+const reaches = (edges, from, to) => {
+  const walk = (id, seen) => id === to || (!seen.includes(id) && (edges[id] ?? []).some((n) => walk(n, [...seen, id])));
+  return walk(from, []);
+};
+
+const resolvePrereqs = (entries, drafts) => entries.reduce((acc, { raw }, k) => {
+  const me = drafts[k].draftId;
   const names = Array.isArray(raw.prerequisites) ? raw.prerequisites.map((n) => String(n).trim().toLowerCase()) : [];
-  const ids = names.map((n) => drafts.find((d) => d.title.toLowerCase() === n || d.draftId === n)?.draftId ?? null);
-  return { ids: ids.filter((id) => id && id !== drafts[k].draftId), unknown: names.filter((_, i) => !ids[i]) };
-});
+  const found = names.map((n) => ({ n, id: drafts.find((d) => d.title.toLowerCase() === n || d.draftId === n)?.draftId ?? null }));
+  const ids = found.filter((f) => f.id && f.id !== me).map((f) => f.id);
+  const ok = ids.filter((id) => !reaches(acc.edges, id, me));
+  const out = { ids: ok, unknown: found.filter((f) => !f.id).map((f) => f.n), cyclic: ids.filter((id) => !ok.includes(id)) };
+  return { edges: { ...acc.edges, [me]: ok }, out: [...acc.out, out] };
+}, { edges: {}, out: [] }).out;
 
-const tokens = (s) => new Set(String(s).toLowerCase().replace(URL_RE, ' ').match(/\p{Script=Han}|[\p{L}\p{N}]+/gu) ?? []);
-const overlap = (a, b) => [...a].filter((t) => b.has(t)).length;
-
-// Links the model left out go to the draft whose title best matches the line the link is on.
-const attachLeftovers = (drafts, text, urls) => urls.filter((u) => !drafts.some((d) => d.resources.includes(u))).reduce((acc, url) => {
-  const line = tokens(String(text).split('\n').find((l) => l.includes(url)) ?? '');
-  const best = acc.drafts.reduce((b, d, i) => (overlap(line, tokens(d.title)) > overlap(line, tokens(acc.drafts[b].title)) ? i : b), 0);
-  const target = acc.drafts[best];
-  return { drafts: acc.drafts.map((d, i) => (i === best ? { ...d, resources: [...d.resources, url] } : d)),
-    warnings: [...acc.warnings, warn(target.index, 'resources', `Attached ${url} from your text to "${target.title}".`, target.draftId)] };
-}, { drafts, warnings: [] });
+const entryWarnings = (raw, k, drafts, pre, text, today) => {
+  const d = drafts[k];
+  const dupe = drafts.slice(0, k).some((x) => x.title.toLowerCase() === d.title.toLowerCase());
+  return [...deadlineWarnings(dateOf(raw.deadline), today), ...effortWarnings(raw, dateOf(raw.deadline), today),
+    ...honestLinks(raw.resources, text).dropped.map((r) => ['resources', `Dropped a link that is not in your text: ${r}`]),
+    ...pre[k].unknown.map((n) => ['prerequisites', `Unknown prerequisite "${n}" was dropped.`]),
+    ...pre[k].cyclic.map((id) => ['prerequisites', `"${d.title}" after "${drafts.find((x) => x.draftId === id)?.title}" would make a loop; dropped.`]),
+    ...(dupe ? [['title', `Two rows are called "${d.title}". Rename one so links and order stay clear.`]] : [])];
+};
 
 export const parseIntake = (json, { text, today }) => {
   const list = json?.pursuits;
   if (!Array.isArray(list)) return { drafts: [], warnings: [warn(null, 'shape', 'The model did not return a list of pursuits.')] };
-  const urls = extractUrls(text);
   const entries = list.map((raw, index) => ({ raw: raw ?? {}, index })).filter((e) => titleOf(e.raw));
-  const plain = entries.map((e, k) => ({ ...draftOf(e.raw, k, urls, today), index: e.index }));
+  const plain = entries.map((e, k) => ({ ...draftOf(e.raw, k, text, today), index: e.index }));
   const pre = resolvePrereqs(entries, plain);
   const drafts = plain.map((d, k) => ({ ...d, prerequisites: pre[k].ids }));
   const own = list.flatMap((raw, index) => {
     const k = entries.findIndex((e) => e.index === index);
     if (k < 0) return [warn(index, 'title', 'An entry without a title was dropped.')];
-    const found = [...deadlineWarnings(raw, today), ...effortWarnings(raw), ...linkWarnings(raw, urls),
-      ...pre[k].unknown.map((n) => ['prerequisites', `Unknown prerequisite "${n}" was dropped.`])];
-    return found.map(([field, message]) => warn(index, field, message, drafts[k].draftId));
+    return entryWarnings(raw ?? {}, k, drafts, pre, text, today).map(([field, message]) => warn(index, field, message, drafts[k].draftId));
   });
-  const attached = drafts.length ? attachLeftovers(drafts, text, urls) : { drafts, warnings: [] };
-  return { drafts: attached.drafts, warnings: [...own, ...attached.warnings] };
+  const deduped = dedupeLinks(drafts, text);
+  const attached = attachLeftovers(deduped.drafts, text);
+  return { drafts: attached.drafts, warnings: [...own, ...deduped.warnings, ...attached.warnings] };
 };
 
 const COMPARED = ['kind', 'title', 'effortHours', 'deadline', 'minSession', 'maxSession', 'resources'];
-const changed = (a, b) => COMPARED.filter((k) => JSON.stringify(a[k]) !== JSON.stringify(b[k]));
+const changed = (a, b) => { const [x, y] = [normalizePursuit(a), normalizePursuit(b)]; return COMPARED.filter((k) => JSON.stringify(x[k]) !== JSON.stringify(y[k])); };
 
 // What the user did with the drafts: written to the trace outcome so error analysis can see which fields the model gets wrong.
 export const reviewOutcome = (proposed, saved) => {
