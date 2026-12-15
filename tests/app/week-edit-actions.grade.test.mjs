@@ -64,8 +64,11 @@ test('N3: undo after a free-time toggle restores the free time', () => {
 test('S4: deleting a pursuit drops its blocks (pinned or not) from the open proposal and says how many', () => {
   const { box, e } = harness();
   box.state = { ...box.state, pursuits: [PURSUITS[0]] };
-  e.forgetPursuit('p2', 'Makemore');
+  const gone = e.forgetPursuit('p2');
   assert.deepEqual(blocks(box).map((b) => b.pursuitId), ['p1']);
   assert.ok(box.state.arrangement.input.pursuits.every((p) => p.id === 'p1'));
-  assert.match(box.toasts.at(-1), /2 blocks of “Makemore”/);
+  assert.equal(gone, 2, 'the caller says it, in one toast with the delete (T6 re-grade)');
+  // T6 re-grade should-fix: no false "unknown pursuit reported short" after the delete.
+  assert.ok(!box.state.arrangement.result.proposal.unscheduled.some((u) => u.pursuitId === 'p2'));
+  assert.ok(!box.state.arrangement.result.violations.some((v) => /p2/.test(v.message)), JSON.stringify(box.state.arrangement.result.violations));
 });

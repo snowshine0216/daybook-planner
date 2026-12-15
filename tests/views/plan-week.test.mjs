@@ -31,6 +31,11 @@ test('T5 NN5: check texts name pursuits by title, not internal id', () => {
   assert.doesNotMatch(out, /\bp1 2026-12-17/);
 });
 
+test('T6 re-grade nit: an id followed by a colon is named too', () => {
+  const violations = [{ code: 'overscheduled', message: 'p1: 8h placed > 4h needed', pursuitId: 'p1' }];
+  assert.doesNotMatch(html(a({ violations })), /\bp1:/);
+});
+
 test('T5 NN1: a check turned red by a change to the week (not an edit) says so', () => {
   const violations = [{ code: 'overlap', message: 'x overlaps busy', block: F.GOOD_A.blocks[0] }];
   const out = html(a({ violations }, { weekChanged: ['busy'] }));

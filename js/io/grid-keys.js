@@ -11,7 +11,7 @@ const onBlock = (week, el, e) => {
   if (MOVES[e.key] && move) week.shift(i, ...MOVES[e.key]);
   else if ((e.key === '-' || e.key === '_') && move) week.nudge(i, -1);
   else if ((e.key === '+' || e.key === '=') && move) week.nudge(i, 1);
-  else if (e.key === 'Delete' || e.key === 'Backspace') { week.remove(i); return true; }
+  else if (e.key === 'Delete' || e.key === 'Backspace') { week.remove(i); refocus(`.wp-block[data-i="${i}"], .wp-block[data-i="${i - 1}"]`); return true; }
   else return false;
   refocus(`.wp-block[data-i="${i}"]`);
   return true;

@@ -47,17 +47,20 @@ const toggleFree = (deps) => (date, hour) => edit(deps, (a) => {
   return applyFree(a, free, inputFor(deps.getState(), free, a.cap, pinsOf(a.result.proposal)));
 });
 
-// A pursuit deleted while the proposal is open: its blocks leave the proposal, and the checks re-run (T6 grade S4).
-const forgetPursuit = (deps) => (id, title) => edit(deps, (a) => {
-  const gone = a.result.proposal.blocks.filter((b) => b.pursuitId === id).length;
-  if (!gone) return a;
+// A pursuit deleted while the proposal is open: its blocks leave the proposal, and the checks re-run against an input
+// without it (T6 grade S4; re-grade: the old input reported it "short"). Returns how many blocks left; the caller says it.
+const forgetPursuit = (deps) => (id) => {
+  const a = ready(deps);
+  const gone = a ? a.result.proposal.blocks.filter((b) => b.pursuitId === id).length : 0;
+  if (!gone) return 0;
   const s = deps.getState();
-  const keep = new Set(s.pursuits.filter((p) => p.id !== id).map((p) => p.id));
-  const proposal = dropPursuits(a.input, a.result.proposal, keep);
-  const input = inputFor({ ...s, pursuits: s.pursuits.filter((p) => p.id !== id) }, a.free, a.cap, pinsOf(proposal));
-  deps.toast(`Removed ${gone} block${gone === 1 ? '' : 's'} of “${title}” from the proposed week.`);
-  return applyFree({ ...a, result: { ...a.result, proposal } }, a.free, input);
-});
+  const rest = s.pursuits.filter((p) => p.id !== id);
+  const kept = a.result.proposal.blocks.filter((b) => b.pursuitId !== id);
+  const input = inputFor({ ...s, pursuits: rest }, a.free, a.cap, pinsOf({ blocks: kept }));
+  const proposal = dropPursuits(input, a.result.proposal, new Set(rest.map((p) => p.id)));
+  deps.setState({ arrangement: applyFree({ ...a, result: { ...a.result, proposal } }, a.free, input) });
+  return gone;
+};
 
 const saveFree = (deps) => async (kind) => {
   const a = ready(deps);

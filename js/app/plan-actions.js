@@ -60,9 +60,9 @@ const savePursuit = (deps) => async (id, patch) => {
 const deletePursuit = (deps) => (id) => {
   const p = deps.getState().pursuits.find((x) => x.id === id);
   if (!p) return;
-  deps.forgetPursuit?.(id, p.title); // an open proposal drops its blocks (T6 grade S4)
+  const gone = deps.forgetPursuit?.(id) ?? 0; // an open proposal drops its blocks (T6 grade S4), said in the same toast
   deps.remove('pursuits', id);
-  deps.toast(`Deleted “${p.title}”.`, () => deps.put('pursuits', p));
+  deps.toast(`Deleted “${p.title}”.${gone ? ` Its ${gone} block${gone === 1 ? '' : 's'} left the proposed week.` : ''}`, () => deps.put('pursuits', p));
 };
 
 export const createPlanActions = (deps) => ({

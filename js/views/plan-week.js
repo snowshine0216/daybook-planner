@@ -22,7 +22,8 @@ const sourceLine = (a) => {
 const yours = (a, c) => !c.ok && !(a.weekChanged ?? []).includes(c.id) && (c.yours || !(a.baseline ?? []).includes(c.id));
 const why = (a, c) => (c.yours ? ' <small class="muted">(from your edit)</small>' : !c.ok && (a.weekChanged ?? []).includes(c.id) ? ' <small class="muted">(your week changed)</small>' : '');
 // Messages from the checks use pursuit ids; the panel shows titles (T5 re-grade NN5).
-const named = (a, text) => a.input.pursuits.reduce((t, p) => t.split(`${p.id} `).join(`${p.title} `), text);
+const escRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+const named = (a, text) => a.input.pursuits.reduce((t, p) => t.replace(new RegExp(`(?<![\\w-])${escRe(p.id)}(?![\\w-])`, 'g'), p.title), text);
 const checksList = (a) => `<ul class="checks" id="arrange-checks">${checkSummary({ ...a.input, pins: pinsOf(a.result.proposal) }, a.result.proposal, a.result.violations)
   .map((c) => ({ ...c, yours: yours(a, c) })).map((c) => `<li class="${c.ok ? 'ok' : 'bad'}${c.yours ? ' yours' : ''}" data-check="${esc(c.id)}">${c.ok ? '✓' : '✗'} ${esc(named(a, c.text))}${why(a, c)}</li>`).join('')}</ul>`;
 
