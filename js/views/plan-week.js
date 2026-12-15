@@ -69,7 +69,7 @@ export const planWeekPanel = ({ arrangement: a, planModel, planCap, today, nowHo
   <h2 class="sec">Next 7 days</h2>
   <p class="muted">The model proposes blocks for your pursuits. Code checks every rule; one repair round, then a rule-based fallback.</p>
   <div class="row">
-    <label class="muted" for="plan-cap">Max hours a day</label><input id="plan-cap" type="number" min="1" max="12" value="${planCap}" class="num" data-keep>
+    <label class="muted" for="plan-cap">Max hours a day</label><input id="plan-cap" type="number" min="1" max="12" value="${planCap}" class="num">
     <label class="muted" for="plan-model">Model</label><select id="plan-model" data-keep>${options(planModel)}</select>
     <button type="button" class="btn primary" data-action="arrange-run"${a?.status === 'running' ? ' disabled' : ''}>${runLabel(a)}</button>
     <span class="muted" role="status" id="arrange-status">${status(a)}</span>

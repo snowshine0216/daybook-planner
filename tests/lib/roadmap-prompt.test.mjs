@@ -60,7 +60,6 @@ test('T7 grade B1: the prompts forbid changing the user\'s dates, budgets and ef
   const last = buildBreakdownRepair(TEXT, CTX, { goals: [] }, [{ code: 'month_over_budget', message: 'Jan over' }]).at(-1).content;
   assert.match(last, /keep every goal's startDate, targetDate and weeklyBudgetHours/i);
   assert.match(last, /do not cut total effort/i);
-  assert.equal(REPAIR_VERSION, 'breakdown-repair@1');
 });
 
 test('T7 grade N8/N13: the model note is kept; a month whose goal is unknown says so', () => {
@@ -69,4 +68,12 @@ test('T7 grade N8/N13: the model note is kept; a month whose goal is unknown say
   const r = parseBreakdown(json, { text: TEXT, today: TODAY });
   assert.equal(r.notes, '缺口由应用报告');
   assert.deepEqual(r.warnings, ['X: its goal is not in the answer; dropped.', 'Y: no month; dropped.']);
+});
+
+test('T7 re-grade N-b: the repair prompt drops the user-facing "Fix: … cut scope" hints that contradict its rule', () => {
+  const v = [{ code: 'month_over_budget', message: 'G · 2027-01: 20h needs 5h/week, budget is 4h/week (over by 4h). Fix: move work to another month, cut scope, or raise the budget.' }];
+  const last = buildBreakdownRepair(TEXT, CTX, { goals: [] }, v).at(-1).content;
+  assert.match(last, /- G · 2027-01: 20h needs 5h\/week, budget is 4h\/week \(over by 4h\)\.\n/);
+  assert.doesNotMatch(last, /cut scope/);
+  assert.equal(REPAIR_VERSION, 'breakdown-repair@2');
 });

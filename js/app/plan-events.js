@@ -41,6 +41,13 @@ const weekHandlers = (week) => ({
   'wp-free-save': (d) => week.saveFree(d.kind),
 });
 
+// The cap box has no draft restore (a stale default once overwrote a late-loaded cap, T7 re-grade NEW-3): it saves on change.
+export const planChange = (plan) => (el) => {
+  if (el.id !== 'plan-cap') return false;
+  plan.setCap(el.value);
+  return true;
+};
+
 export const planForms = ({ getState, plan }) => ({
   'intake-save': (f) => plan.saveDrafts((getState().intake?.drafts ?? []).map((d) => readRow(f, d.draftId, d))),
   'pursuit-save': (f) => plan.savePursuit(f.dataset.id, readRow(f, `pe-${f.dataset.id}`, {})),

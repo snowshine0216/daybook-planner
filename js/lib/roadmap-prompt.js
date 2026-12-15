@@ -6,7 +6,7 @@ import { horizonEnd, weekFree, weekKeyOf } from './roadmap-weeks.js';
 import { addDays } from './dates.js';
 
 export const BREAKDOWN_VERSION = 'breakdown@1';
-export const REPAIR_VERSION = 'breakdown-repair@1';
+export const REPAIR_VERSION = 'breakdown-repair@2';
 
 const SYSTEM = `You turn a pasted roadmap (one or more goals, Markdown or text, English or Chinese) into a plan.
 Levels: goal → monthly milestones → pursuits (concrete things to do: books, courses, videos, skills, projects, practice).
@@ -32,10 +32,13 @@ export const buildBreakdownMessages = (text, ctx, keep = null) => [
 
 // The repair may move work; the user's asks are theirs to change (T7 grade B1).
 const REPAIR_RULE = "Fix them by moving work between months or pursuits. Keep every goal's startDate, targetDate and weeklyBudgetHours as they are, and do not cut total effort: those are the user's to change. If a check cannot be fixed that way, leave it: the app shows it.";
+// The user-facing "Fix: … cut scope, or raise the budget" hints contradict REPAIR_RULE, so the model never sees them (T7 re-grade N-b).
+const forModel = (message) => String(message).replace(/ Fix: .*$/, '');
+
 export const buildBreakdownRepair = (text, ctx, previous, violations, keep = null) => [
   ...buildBreakdownMessages(text, ctx, keep),
   { role: 'assistant', content: typeof previous === 'string' ? previous : JSON.stringify(previous) },
-  { role: 'user', content: `The plan breaks these checks:\n${violations.map((x) => `- ${x.message}`).join('\n')}\n${REPAIR_RULE} Return the whole plan again as JSON.` },
+  { role: 'user', content: `The plan breaks these checks:\n${violations.map((x) => `- ${forModel(x.message)}`).join('\n')}\n${REPAIR_RULE} Return the whole plan again as JSON.` },
 ];
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/;

@@ -31,10 +31,16 @@ const ready = (input, model, cap, free, overdue, result, pins, now) => {
   return { status: 'ready', mode: 'move', model, cap, free, input, overdue, history: [], baseline, result: { ...result, proposal }, readyAt: now };
 };
 
-// Running: a new "Max hours a day" is saved, so Goals and a reload use the same cap (T7 grade S4).
+// A new "Max hours a day" is saved, so Goals and a reload use the same cap (T7 grade S4); the box saves on change (NEW-3).
+const saveCap = (deps, s, cap) => ((capOf(s.availability) ?? 3) !== cap ? deps.put('availability', { id: CAP_ID, hours: cap }) : null);
+const setCap = (deps) => async (raw) => {
+  const cap = clampCap(raw);
+  deps.setState({ planCap: cap });
+  await saveCap(deps, deps.getState(), cap);
+};
 const start = (deps, s, model, cap) => {
   deps.setState({ arrangement: { status: 'running', model }, planModel: model, planCap: cap });
-  if ((capOf(s.availability) ?? 3) !== cap) deps.put('availability', { id: CAP_ID, hours: cap });
+  saveCap(deps, s, cap);
 };
 
 // Regenerate = arrange again with the open proposal's pins and free-time edits; the old call is reported "regenerated".
@@ -126,4 +132,4 @@ const discard = (deps) => () => {
 };
 
 // Names must not collide with the intake actions: both sets are merged into one `plan` object (T4 re-grade D1).
-export const createArrangeActions = (deps) => ({ arrange: run(deps), acceptArrangement: accept(deps), discardArrangement: discard(deps) });
+export const createArrangeActions = (deps) => ({ arrange: run(deps), acceptArrangement: accept(deps), discardArrangement: discard(deps), setCap: setCap(deps) });

@@ -81,7 +81,7 @@ test('a repair that fixes every check by moving work is labelled repaired; the b
   const { box, rm } = harness([answer(OVER_BUDGET_JAN_MS, 'tr_1'), answer(MOVED, 'tr_2')]);
   await rm.breakdown('my roadmap', 'deepseek-flash');
   assert.deepEqual([box.state.roadmap.source, box.state.roadmap.violations.length], ['repaired', 0]);
-  assert.equal(box.calls[1][1].promptVersion, 'breakdown-repair@1');
+  assert.equal(box.calls[1][1].promptVersion, 'breakdown-repair@2');
   assert.ok(box.outcomes.some(([id, o]) => id === 'tr_1' && o.repairedBy === 'tr_2'));
   assert.ok(box.spans.some((s) => s.name === 'roadmap.repair' && s.kind === 'det'));
 });

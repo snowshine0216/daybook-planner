@@ -82,3 +82,10 @@ test('T7 grade N7: hours are whole and never negative; what you see is what is s
   assert.equal(editRow(T, 'goals', 'g1', { weeklyBudgetHours: '-2' }).goals[0].weeklyBudgetHours, 0);
   assert.equal(setWeekTarget(T, 'p1', '2026-W52', -3).weekTargets.at(-1).hours, 0);
 });
+
+test('T7 re-grade NEW-4: "+ Pursuit" on a month with only its own estimate takes that estimate, so no hours vanish', () => {
+  const m = T.milestones.find((x) => !T.pursuits.some((p) => p.milestoneKey === x.key));
+  const t = recompute(addPursuit(T, m.key, CTX.today), CTX);
+  assert.equal(t.pursuits.at(-1).effortHours, m.effortHours);
+  assert.equal(t.milestones.find((x) => x.key === m.key).effortHours, m.effortHours);
+});

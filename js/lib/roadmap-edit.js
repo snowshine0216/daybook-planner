@@ -32,12 +32,14 @@ export const freeMonth = (tree, goalKey, today) => {
   return open ?? (used.length ? addMonths(`${used.at(-1)}-01`, 1).slice(0, 7) : start);
 };
 
-// A new pursuit is due at its month's end (or the goal's target if earlier), never before today.
+// A new pursuit is due at its month's end (or the goal's target if earlier), never before today. The first pursuit of a
+// month takes the month's own estimate, since a month with pursuits is their sum (T7 re-grade NEW-4: no quiet scope cut).
 export const addPursuit = (tree, milestoneKey, today) => {
   const m = tree.milestones.find((x) => x.key === milestoneKey);
+  const effortHours = tree.pursuits.some((x) => x.milestoneKey === milestoneKey) ? 1 : Math.max(1, m.effortHours || 0);
   const g = tree.goals.find((x) => x.key === m.goalKey);
   const end = [`${m.month}-${String(daysInMonth(`${m.month}-01`)).padStart(2, '0')}`, g.targetDate].sort()[0];
-  const p = { key: freshKey(tree, 'p'), milestoneKey, kind: 'other', title: 'New pursuit', effortHours: 1, deadline: end < today ? today : end, minSession: 1, maxSession: 2, resources: [], pinned: true };
+  const p = { key: freshKey(tree, 'p'), milestoneKey, kind: 'other', title: 'New pursuit', effortHours, deadline: end < today ? today : end, minSession: 1, maxSession: 2, resources: [], pinned: true };
   return { ...tree, pursuits: [...tree.pursuits, p] };
 };
 

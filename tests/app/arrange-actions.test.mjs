@@ -107,3 +107,15 @@ test('T7 grade S4: a new "Max hours a day" is saved once, so Goals and a reload 
   await a.arrange('deepseek-flash', 3);
   assert.deepEqual(box.puts.filter(([c]) => c === 'availability'), [], 'the default 3h needs no record');
 });
+
+test('T7 re-grade NEW-3: changing "Max hours a day" saves it at once (no arrange needed); the same value saves nothing', async () => {
+  const { box, a } = harness();
+  await a.setCap('6');
+  assert.equal(box.state.planCap, 6);
+  assert.deepEqual(box.puts, [['availability', { id: 'daily-cap', hours: 6 }]]);
+  box.puts.length = 0;
+  box.state = { ...box.state, availability: [{ id: 'daily-cap', hours: 6 }] };
+  await a.setCap('6');
+  await a.setCap('99');
+  assert.deepEqual(box.puts, [['availability', { id: 'daily-cap', hours: 12 }]]);
+});

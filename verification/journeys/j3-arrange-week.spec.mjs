@@ -65,6 +65,24 @@ const traced = async (page, { check }) => {
   check('validate and apply spans are recorded for that arrangement', ['schedule.validate', 'schedule.apply'].every((n) => spans.some((s) => s.name === n)), spans.map((s) => s.name));
 };
 
+// T7 re-grade NEW-3: the box once showed the default 3 after a reload while 6 was saved (a draft restore raced the load).
+const savedCap = async (page) => (await api(page, 'GET', '/api/data/availability')).find((d) => d.id === 'daily-cap')?.hours;
+const shownAfterReload = async (page) => {
+  await page.reload();
+  await page.waitForLoadState('networkidle');
+  await page.locator('#plan-cap').waitFor();
+  await page.waitForTimeout(150);
+  return page.locator('#plan-cap').inputValue();
+};
+const capKept = async (page, { check }) => {
+  await page.goto('/#plan');
+  await page.locator('#plan-cap').fill('6');
+  await page.locator('#plan-cap').press('Tab');
+  await expect.poll(() => savedCap(page)).toBe(6);
+  const shown = [await shownAfterReload(page), await shownAfterReload(page), await shownAfterReload(page), await shownAfterReload(page)];
+  check('a changed "Max hours a day" is saved at once and shows after every reload on Plan', shown.every((v) => v === '6'), shown);
+};
+
 test('J3 arrange my week → accept → undo → keep', async ({ page, evidence }) => {
   test.setTimeout(360_000);
   await page.clock.setFixedTime(new Date(`${TODAY}T${String(NOW_HOUR).padStart(2, '0')}:00:00+08:00`));
@@ -80,4 +98,5 @@ test('J3 arrange my week → accept → undo → keep', async ({ page, evidence 
   const inWeek = items.filter((i) => i.date <= '2026-12-20').length;
   evidence.check('the accepted blocks show in the Week view', (await page.locator('[data-item]', { hasText: '(J3)' }).count()) >= inWeek);
   await traced(page, evidence);
+  await capKept(page, evidence);
 });

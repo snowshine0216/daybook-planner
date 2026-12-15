@@ -42,3 +42,9 @@ test('T5 NN1: a check turned red by a change to the week (not an edit) says so',
   assert.match(out, /data-check="busy">✗[^<]*<small class="muted">\(your week changed\)<\/small>/);
   assert.doesNotMatch(out, /data-check="busy">[^]*?from your edit[^]*?<\/li>/);
 });
+
+test('T7 re-grade NEW-3: the cap box always shows the saved cap (no draft restore over a late load)', () => {
+  const html = planWeekPanel({ arrangement: null, planModel: 'm', planCap: 6, today: '2026-12-16', nowHour: 6 });
+  assert.match(html, /id="plan-cap"[^>]*value="6"/);
+  assert.doesNotMatch(html, /id="plan-cap"[^>]*data-keep/);
+});

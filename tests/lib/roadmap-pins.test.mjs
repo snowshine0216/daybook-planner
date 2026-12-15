@@ -4,7 +4,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { mergePins, keptRows } from '../../js/lib/roadmap-pins.js';
-import { editRow } from '../../js/lib/roadmap-edit.js';
+import { editRow, setWeekTarget } from '../../js/lib/roadmap-edit.js';
 import { shapeErrors } from '../../js/lib/roadmap-shape.js';
 import { GOOD } from './roadmap.fixtures.mjs';
 
@@ -48,4 +48,26 @@ test('a new row that reuses a kept key for something else gets a fresh key, and 
   assert.equal(merged.milestones.find((m) => m.title === 'Tour of Go').goalKey, go.key);
   assert.equal(merged.goals.find((g) => g.key === 'g2').weeklyBudgetHours, 5);
   assert.deepEqual(shapeErrors(merged), []);
+});
+
+// T7 re-grade NEW-1: a pinned week target follows its pursuit by meaning, not by key.
+test('a pinned week target survives re-keyed rows and never lands on another pursuit that took its key', () => {
+  const old = setWeekTarget(GOOD, 'p3', '2026-W52', 5);
+  const rekeyed = mergePins(rekey(GOOD, 'x'), old);
+  const target = rekeyed.weekTargets.find((t) => t.weekKey === '2026-W52');
+  assert.equal(rekeyed.pursuits.find((p) => p.key === target.pursuitKey)?.title, GOOD.pursuits.find((p) => p.key === 'p3').title);
+  assert.equal(target.hours, 5);
+  const swapped = { ...GOOD, pursuits: GOOD.pursuits.filter((p) => p.key !== 'p3').map((p) => (p.key === 'p5' ? { ...p, key: 'p3' } : p)) };
+  const merged = mergePins(swapped, old);
+  const t2 = merged.weekTargets.find((t) => t.weekKey === '2026-W52');
+  assert.equal(merged.pursuits.find((p) => p.key === t2.pursuitKey).title, GOOD.pursuits.find((p) => p.key === 'p3').title);
+  assert.deepEqual(shapeErrors(merged), []);
+});
+
+// T7 re-grade NEW-2: a kept pursuit's prerequisite follows the prerequisite's new key.
+test('a kept pursuit still comes after its prerequisite when the model re-keys the prerequisite', () => {
+  const old = editRow(GOOD, 'pursuits', 'p4', { effortHours: 30 });
+  const merged = mergePins(rekey(GOOD, 'x'), old);
+  const p4 = merged.pursuits.find((p) => p.key === 'p4');
+  assert.equal(merged.pursuits.find((p) => p.key === p4.after)?.title, GOOD.pursuits.find((p) => p.key === 'p1').title);
 });

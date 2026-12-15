@@ -1,7 +1,7 @@
 // Delegated DOM events -> actions / state changes.
 import { shiftPeriod, todayKey } from '../lib/dates.js';
 import { reviewRange } from './render.js';
-import { planHandlers, planForms } from './plan-events.js';
+import { planHandlers, planForms, planChange } from './plan-events.js';
 import { goalsHandlers, goalsChange, planFileChange } from './goals-events.js';
 
 const VIEW_UNIT = { day: 'day', week: 'week', month: 'month' };
@@ -104,11 +104,12 @@ export const bindEvents = ({ getState, setState, actions, dialogs, plan, ai, cop
 
   const onTreeChange = goalsChange(plan.roadmap);
   const onPlanFile = planFileChange(plan.io);
+  const onPlanCap = planChange(plan);
   document.addEventListener('change', (e) => {
     const el = e.target;
     if (!(el instanceof HTMLElement)) return;
     if (el.dataset.traceFilter) { plan.traces.filter(el.dataset.traceFilter, el.value); return; }
-    if (!onPlanFile(el)) onTreeChange(el);
+    if (!onPlanCap(el) && !onPlanFile(el)) onTreeChange(el);
   });
 
   document.addEventListener('input', (e) => {

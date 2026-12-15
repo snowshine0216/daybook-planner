@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createPlanActions } from '../../js/app/plan-actions.js';
 import { createArrangeActions } from '../../js/app/arrange-actions.js';
-import { planHandlers } from '../../js/app/plan-events.js';
+import { planHandlers, planChange } from '../../js/app/plan-events.js';
 import { createWeekEditActions } from '../../js/app/week-edit-actions.js';
 
 const harness = () => {
@@ -42,4 +42,12 @@ test('proposal Discard clears the proposal and reports on the schedule call; the
   assert.equal(box.state.arrangement, null);
   assert.equal(box.state.intake.status, 'ready');
   assert.deepEqual(box.outcomes, [['tr_arr', 'discarded']]);
+});
+
+test('T7 re-grade NEW-3: a change to the cap box reaches setCap; other fields are not taken', () => {
+  const seen = [];
+  const change = planChange({ setCap: (v) => seen.push(v) });
+  assert.equal(change({ id: 'plan-cap', value: '5' }), true);
+  assert.equal(change({ id: 'plan-model', value: 'x' }), false);
+  assert.deepEqual(seen, ['5']);
 });
