@@ -1,0 +1,11 @@
+{
+  "id": "schedule-s24-mixed-cn-en-deepseek-flash",
+  "model": "qwen3.8-flash",
+  "promptVersion": "judge@1",
+  "scores": {
+    "spacing": 5,
+    "urgency": 2,
+    "fit": 5
+  },
+  "reason": "Sessions are spread reasonably and fit the available windows well. However, the earlier-deadline SQL review is scheduled only for its last two possible days, while the later-deadline LLM project consumes the first three days, reducing urgency."
+}

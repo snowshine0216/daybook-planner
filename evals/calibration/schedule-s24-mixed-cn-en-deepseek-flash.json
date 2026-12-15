@@ -1,9 +1,9 @@
 {
-  "id": "schedule-s01-simple-one-qwen3.8-flash",
+  "id": "schedule-s24-mixed-cn-en-deepseek-flash",
   "suite": "schedule",
-  "caseId": "s01-simple-one",
-  "model": "qwen3.8-flash",
-  "howTo": "Score each criterion 1-5 (5 excellent, 3 acceptable, 1 poor) into human.scores, without looking at judge.scores first.",
+  "caseId": "s24-mixed-cn-en",
+  "model": "deepseek-flash",
+  "howTo": "Score each criterion 1-5 (5 excellent, 3 acceptable, 1 poor) into human.scores. The judge's scores are in judge/ on purpose: look after labelling.",
   "rubric": {
     "spacing": "work is spread over the days, not crammed into one day or into back-to-back long sessions",
     "urgency": "pursuits with earlier deadlines get their time earlier",
@@ -39,9 +39,17 @@
     "pursuits": [
       {
         "id": "p1",
-        "title": "Read DDIA ch.1",
-        "effortHours": 3,
+        "title": "LLM eval 项目",
+        "effortHours": 6,
         "deadline": "2026-12-22",
+        "minSession": 1,
+        "maxSession": 2
+      },
+      {
+        "id": "p2",
+        "title": "复习 SQL window functions",
+        "effortHours": 3,
+        "deadline": "2026-12-20",
         "minSession": 1,
         "maxSession": 2
       }
@@ -52,34 +60,42 @@
       {
         "pursuitId": "p1",
         "date": "2026-12-16",
-        "slot": 7,
-        "hours": 1
+        "slot": 19,
+        "hours": 2
       },
       {
         "pursuitId": "p1",
         "date": "2026-12-17",
-        "slot": 7,
-        "hours": 1
+        "slot": 19,
+        "hours": 2
       },
       {
         "pursuitId": "p1",
         "date": "2026-12-18",
-        "slot": 7,
+        "slot": 19,
+        "hours": 1
+      },
+      {
+        "pursuitId": "p2",
+        "date": "2026-12-19",
+        "slot": 9,
+        "hours": 2
+      },
+      {
+        "pursuitId": "p2",
+        "date": "2026-12-20",
+        "slot": 9,
+        "hours": 1
+      },
+      {
+        "pursuitId": "p1",
+        "date": "2026-12-21",
+        "slot": 19,
         "hours": 1
       }
     ],
     "unscheduled": [],
-    "notes": "Scheduled one hour on each of three consecutive weekdays to spread the reading session while respecting availability and daily caps."
-  },
-  "judge": {
-    "model": "deepseek-flash",
-    "promptVersion": "judge@1",
-    "scores": {
-      "spacing": 5,
-      "urgency": 5,
-      "fit": 5
-    },
-    "reason": "Three 1-hour sessions are spread across consecutive weekdays, avoiding cramming; the only pursuit is scheduled early relative to its deadline and each session fits the weekday morning window and session limits."
+    "notes": "All pursuits are fully scheduled within availability, daily caps, and deadlines, including the pinned block unchanged."
   },
   "human": null
 }

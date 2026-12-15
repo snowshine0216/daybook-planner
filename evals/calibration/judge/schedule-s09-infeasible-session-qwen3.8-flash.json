@@ -1,0 +1,11 @@
+{
+  "id": "schedule-s09-infeasible-session-qwen3.8-flash",
+  "model": "deepseek-flash",
+  "promptVersion": "judge@1",
+  "scores": {
+    "spacing": 3,
+    "urgency": 3,
+    "fit": 4
+  },
+  "reason": "The task is genuinely infeasible (3h minimum session exceeds the 2h daily cap/availability), so the answer correctly declines to schedule rather than forcing an invalid block; spacing and urgency are consequently moot, while the session-length fit analysis is sound."
+}

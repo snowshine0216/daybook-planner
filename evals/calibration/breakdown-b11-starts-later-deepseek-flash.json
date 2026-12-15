@@ -1,0 +1,66 @@
+{
+  "id": "breakdown-b11-starts-later-deepseek-flash",
+  "suite": "breakdown",
+  "caseId": "b11-starts-later",
+  "model": "deepseek-flash",
+  "howTo": "Score each criterion 1-5 (5 excellent, 3 acceptable, 1 poor) into human.scores. The judge's scores are in judge/ on purpose: look after labelling.",
+  "rubric": {
+    "ordering": "foundations come before what builds on them, and prerequisites make sense",
+    "milestones": "each month has a concrete milestone you could check as done",
+    "coverage": "every item of the roadmap text shows up somewhere in the plan"
+  },
+  "task": {
+    "today": "2026-12-16",
+    "roadmap": "## Spanish A2 from 2027-02-01 to 2027-05-31 (3h/week)\n- Feb: grammar basics\n- Mar: vocabulary 500 words\n- Apr: conversation practice\n- May: A2 mock test"
+  },
+  "answer": {
+    "goals": [
+      {
+        "key": "spanish-a2",
+        "title": "Spanish A2",
+        "why": "Reach CEFR A2 level in Spanish by the end of May 2027, following the roadmap: grammar basics, then 500 words of vocabulary, then conversation practice, then an A2 mock test.",
+        "metric": "Pass an A2 mock test at the end of the plan (May 2027)",
+        "startDate": "2027-02-01",
+        "targetDate": "2027-05-31",
+        "weeklyBudgetHours": 3
+      }
+    ],
+    "milestones": [
+      {
+        "key": "spanish-a2-2027-02",
+        "goalKey": "spanish-a2",
+        "month": "2027-02",
+        "title": "Grammar basics",
+        "doneWhen": "You have worked through the basic A2 grammar points (present, past, future forms, articles, pronouns) and can do the exercises correctly without help",
+        "effortHours": 12
+      },
+      {
+        "key": "spanish-a2-2027-03",
+        "goalKey": "spanish-a2",
+        "month": "2027-03",
+        "title": "Vocabulary 500 words",
+        "doneWhen": "You can recall and use 500 Spanish words, checked by a self-test or flashcard review",
+        "effortHours": 12
+      },
+      {
+        "key": "spanish-a2-2027-04",
+        "goalKey": "spanish-a2",
+        "month": "2027-04",
+        "title": "Conversation practice",
+        "doneWhen": "You have held several short conversations on everyday topics and can be understood by a partner",
+        "effortHours": 12
+      },
+      {
+        "key": "spanish-a2-2027-05",
+        "goalKey": "spanish-a2",
+        "month": "2027-05",
+        "title": "A2 mock test",
+        "doneWhen": "You have taken an A2 mock test and reached the passing/practice target you set for yourself",
+        "effortHours": 12
+      }
+    ],
+    "pursuits": [],
+    "notes": "The goal starts in February 2027, so only milestones are planned now; concrete pursuits will be added once the current or next month reaches the horizon."
+  },
+  "human": null
+}

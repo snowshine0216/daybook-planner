@@ -1,0 +1,66 @@
+{
+  "id": "breakdown-b12-short-sprint-qwen3.8-flash",
+  "suite": "breakdown",
+  "caseId": "b12-short-sprint",
+  "model": "qwen3.8-flash",
+  "howTo": "Score each criterion 1-5 (5 excellent, 3 acceptable, 1 poor) into human.scores. The judge's scores are in judge/ on purpose: look after labelling.",
+  "rubric": {
+    "ordering": "foundations come before what builds on them, and prerequisites make sense",
+    "milestones": "each month has a concrete milestone you could check as done",
+    "coverage": "every item of the roadmap text shows up somewhere in the plan"
+  },
+  "task": {
+    "today": "2026-12-16",
+    "roadmap": "## Finish the side project MVP by 2026-12-31 (~6h/week)\n- this week: auth + database (6h)\n- next week: UI + deploy (6h)"
+  },
+  "answer": {
+    "goals": [
+      {
+        "key": "finish-the-side-project-mvp",
+        "title": "Finish the side project MVP",
+        "why": "Ship a deployable MVP by the stated target date.",
+        "metric": "MVP with auth + database and UI + deploy completed by 2026-12-31.",
+        "startDate": "2026-12-16",
+        "targetDate": "2026-12-31",
+        "weeklyBudgetHours": 6
+      }
+    ],
+    "milestones": [
+      {
+        "key": "side-project-mvp-2026-12",
+        "goalKey": "finish-the-side-project-mvp",
+        "month": "2026-12",
+        "title": "Complete and deploy MVP",
+        "doneWhen": "Auth/database and UI/deploy tasks are finished and MVP is deployed by 2026-12-31.",
+        "effortHours": 12
+      }
+    ],
+    "pursuits": [
+      {
+        "key": "auth-database-this-week",
+        "milestoneKey": "side-project-mvp-2026-12",
+        "kind": "project",
+        "title": "Auth + database",
+        "effortHours": 6,
+        "deadline": "2026-12-20",
+        "minSession": 1,
+        "maxSession": 3,
+        "resources": []
+      },
+      {
+        "key": "ui-deploy-next-week",
+        "milestoneKey": "side-project-mvp-2026-12",
+        "kind": "project",
+        "title": "UI + deploy",
+        "effortHours": 6,
+        "deadline": "2026-12-27",
+        "minSession": 1,
+        "maxSession": 3,
+        "resources": [],
+        "after": "auth-database-this-week"
+      }
+    ],
+    "notes": "Scheduled the two six-hour weekly chunks to finish before the 2026-12-31 MVP deadline."
+  },
+  "human": null
+}

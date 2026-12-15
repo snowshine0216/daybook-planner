@@ -1,0 +1,11 @@
+{
+  "id": "breakdown-b11-starts-later-deepseek-flash",
+  "model": "qwen3.8-flash",
+  "promptVersion": "judge@1",
+  "scores": {
+    "ordering": 5,
+    "milestones": 4,
+    "coverage": 5
+  },
+  "reason": "The milestones follow the roadmap’s logical sequence and cover all four months. They are mostly checkable, though conversation practice and mock-test success criteria are somewhat vague."
+}

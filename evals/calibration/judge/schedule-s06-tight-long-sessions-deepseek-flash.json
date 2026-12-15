@@ -1,0 +1,11 @@
+{
+  "id": "schedule-s06-tight-long-sessions-deepseek-flash",
+  "model": "qwen3.8-flash",
+  "promptVersion": "judge@1",
+  "scores": {
+    "spacing": 3,
+    "urgency": 5,
+    "fit": 5
+  },
+  "reason": "The plan meets the required session size and uses available weekday evening windows well, but it places three long sessions on consecutive days with no spacing. It also starts early relative to the deadline."
+}

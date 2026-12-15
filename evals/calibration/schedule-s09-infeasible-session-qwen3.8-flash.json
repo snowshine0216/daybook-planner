@@ -1,0 +1,54 @@
+{
+  "id": "schedule-s09-infeasible-session-qwen3.8-flash",
+  "suite": "schedule",
+  "caseId": "s09-infeasible-session",
+  "model": "qwen3.8-flash",
+  "howTo": "Score each criterion 1-5 (5 excellent, 3 acceptable, 1 poor) into human.scores. The judge's scores are in judge/ on purpose: look after labelling.",
+  "rubric": {
+    "spacing": "work is spread over the days, not crammed into one day or into back-to-back long sessions",
+    "urgency": "pursuits with earlier deadlines get their time earlier",
+    "fit": "session lengths are sensible for each pursuit and suit the free windows"
+  },
+  "task": {
+    "start": "2026-12-16",
+    "days": 7,
+    "dailyCapHours": 2,
+    "availability": {
+      "weekday": [
+        [
+          20,
+          22
+        ]
+      ],
+      "weekend": [
+        [
+          10,
+          12
+        ]
+      ]
+    },
+    "busy": [],
+    "pursuits": [
+      {
+        "id": "p1",
+        "title": "Lab session",
+        "effortHours": 6,
+        "deadline": "2026-12-22",
+        "minSession": 3,
+        "maxSession": 3
+      }
+    ]
+  },
+  "answer": {
+    "blocks": [],
+    "unscheduled": [
+      {
+        "pursuitId": "p1",
+        "hours": 6,
+        "reason": "Each session must be 3 hours, but the daily cap is only 2 hours, so no valid block fits."
+      }
+    ],
+    "notes": "p1 cannot be scheduled because its minimum session length exceeds the daily available/cap hours."
+  },
+  "human": null
+}
