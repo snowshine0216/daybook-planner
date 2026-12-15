@@ -50,19 +50,29 @@ export const pursuitProgress = (p, items) => {
   return { done, planned, remaining: Math.max(0, p.effortHours - done), pct: Math.min(100, Math.round((done / p.effortHours) * 100)) };
 };
 
-// Hours still to place: effort minus done, minus open blocks already planned from `today` on (when given).
-const toPlace = (p, items, today) => {
-  const planned = today ? hoursOf(items.filter((i) => i.pursuitId === p.id && i.status !== 'done' && i.date && i.date >= today)) : 0;
+// An open block still ahead: a later date, or today and not yet over (T5 grade N6). Undated or untimed ones count as ahead.
+export const stillAhead = (i, today, nowHour = null) => i.date > today
+  || (i.date === today && (nowHour === null || !Number.isInteger(i.slot) || i.slot + (Number(i.hours) || 1) > nowHour));
+
+// Hours still to place: effort minus done, minus open blocks already planned from now on (when `today` is given).
+const toPlace = (p, items, today, nowHour) => {
+  const planned = today ? hoursOf(items.filter((i) => i.pursuitId === p.id && i.status !== 'done' && i.date && stillAhead(i, today, nowHour))) : 0;
   return Math.max(0, pursuitProgress(p, items).remaining - planned);
 };
 
+// Active pursuits past their deadline with hours left: the scheduler skips them, so the UI must say so (T5 grade S3).
+export const overduePursuits = (pursuits, items, today) => pursuits
+  .filter((p) => p.status === 'active' && p.deadline && p.deadline < today)
+  .map((p) => ({ id: p.id, title: p.title, deadline: p.deadline, remaining: pursuitProgress(p, items).remaining }))
+  .filter((p) => p.remaining > 0);
+
 // Scheduler pursuits: active, due today or later, with hours left. The scheduler takes one prerequisite (`after`).
-export const toScheduleInput = (pursuits, items, today = null) => {
-  const ready = pursuits.filter((p) => p.status === 'active' && p.deadline && (!today || p.deadline >= today) && toPlace(p, items, today) > 0);
+export const toScheduleInput = (pursuits, items, today = null, nowHour = null) => {
+  const ready = pursuits.filter((p) => p.status === 'active' && p.deadline && (!today || p.deadline >= today) && toPlace(p, items, today, nowHour) > 0);
   const ids = new Set(ready.map((p) => p.id));
   return ready.map((p) => {
     const after = p.prerequisites.find((id) => ids.has(id));
     const { id, title, deadline, minSession, maxSession } = p;
-    return { id, title, effortHours: toPlace(p, items, today), deadline, minSession, maxSession, ...(after ? { after } : {}) };
+    return { id, title, effortHours: toPlace(p, items, today, nowHour), deadline, minSession, maxSession, ...(after ? { after } : {}) };
   });
 };

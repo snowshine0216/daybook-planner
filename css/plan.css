@@ -45,3 +45,4 @@ body.is-dragging .wp-block, body.is-dragging .wp-busy { pointer-events: none; }
 .plan .row input.num { width: 5em; flex: none; min-height: 36px; }
 .ptable input[type="date"] { min-width: 0; width: 9.5em; }
 .mode-free .wp-block { pointer-events: none; opacity: .55; }
+.plan .btn:disabled { opacity: .45; cursor: default; }

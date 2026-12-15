@@ -14,7 +14,7 @@ const add = (state, b) => ({
   load: { ...state.load, [b.date]: (state.load[b.date] ?? 0) + b.hours },
 });
 
-const initial = (pins) => pins.reduce(add, { blocks: [], taken: new Set(), load: {} });
+const initial = (pins, planned = {}) => pins.reduce(add, { blocks: [], taken: new Set(), load: { ...planned } });
 
 const BY_DEADLINE = (a, b) => a.deadline.localeCompare(b.deadline) || a.id.localeCompare(b.id);
 const LONGEST_SESSION = (a, b) => (b.minSession ?? 1) - (a.minSession ?? 1) || BY_DEADLINE(a, b);
@@ -90,7 +90,7 @@ const schedulePursuit = (input, fitFn) => (acc, p) => {
 
 const shortfall = (out) => out.unscheduled.reduce((a, u) => a + u.hours, 0);
 
-const run = (input, pins, { order, fitFn }) => pursuitOrder(input.pursuits, order).reduce(schedulePursuit(input, fitFn), { state: initial(pins), unscheduled: [] });
+const run = (input, pins, { order, fitFn }) => pursuitOrder(input.pursuits, order).reduce(schedulePursuit(input, fitFn), { state: initial(pins, input.planned), unscheduled: [] });
 
 export const greedySchedule = (input, pins = input?.pins ?? []) => {
   const errors = inputErrors({ ...input, pins });

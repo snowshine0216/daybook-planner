@@ -1,0 +1,26 @@
+// "Next 7 days" panel wording (T5 grade S2, S3, S7, B2, N5).
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { planWeekPanel } from '../../js/views/plan-week.js';
+import * as F from '../lib/schedule.fixtures.mjs';
+
+const a = (result, extra = {}) => ({ status: 'ready', mode: 'move', model: 'qwen3.8-flash', input: F.CASE_A, baseline: [], free: { edits: {} },
+  result: { source: 'llm', calls: [], proposal: F.GOOD_A, violations: [], ...result }, ...extra });
+const html = (arrangement) => planWeekPanel({ arrangement, planModel: 'm', planCap: 3, today: '2026-12-16', nowHour: 6 });
+
+test('the fallback line says whether the model never answered or broke the rules (S7)', () => {
+  assert.match(html(a({ source: 'fallback', reason: 'no_answer', calls: [{ ok: false, status: 'timeout', ms: 60000 }] })), /the model did not answer \(timeout\)/);
+  assert.match(html(a({ source: 'fallback', reason: 'broke_rules', calls: [{ ok: true, status: 'ok', ms: 900 }] })), /the model’s plan broke the rules/);
+});
+
+test('overdue pursuits and hours left for later weeks are stated (S3, S2)', () => {
+  const input = { ...F.CASE_A, pursuits: [{ ...F.CASE_A.pursuits[0], laterHours: 30, deadline: '2027-02-28' }, F.CASE_A.pursuits[1]] };
+  const out = html(a({}, { input, overdue: [{ id: 'x', title: 'Overdue book', deadline: '2026-12-12', remaining: 5 }] }));
+  assert.match(out, /Overdue book.*due 2026-12-12.*not planned/);
+  assert.match(out, /DDIA ch\.1-3: 30h left for later weeks \(due 2027-02-28\)/);
+});
+
+test('while accepting, the accept button is disabled (B2); the wait text says a slow model can take up to 2 minutes (N5)', () => {
+  assert.match(html(a({}, { status: 'accepting' })), /data-action="arrange-accept" disabled/);
+  assert.match(html({ status: 'running', model: 'm' }), /up to 2 min/);
+});

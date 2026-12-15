@@ -6,12 +6,15 @@ import { weekGrid } from './plan-grid.js';
 import { MODELS } from './plan-models.js';
 
 const SOURCE = { llm: 'used as proposed', repaired: 'fixed in 1 repair round', fallback: 'rule-based fallback (the model’s plan broke the rules)', input: 'not sent: fix the input first' };
+// The fallback says why: the model never answered (timeout, error) or its answers failed the checks (T5 grade S7).
+const sourceText = (a, failed) => (a.result.source === 'fallback' && a.result.reason === 'no_answer'
+  ? `rule-based fallback: the model did not answer (${failed?.status ?? 'no answer'})` : SOURCE[a.result.source]);
 const options = (current) => MODELS.map(([v, label]) => `<option value="${esc(v)}"${v === current ? ' selected' : ''}>${esc(label)}</option>`).join('');
 
 const sourceLine = (a) => {
   const ms = a.result.calls.reduce((t, c) => t + (c.ms ?? 0), 0);
   const failed = a.result.calls.find((c) => !c.ok);
-  return `${esc(a.model)} · ${(ms / 1000).toFixed(1)}s · ${esc(SOURCE[a.result.source])}${failed ? ` · call ${esc(failed.status)}` : ''}`;
+  return `${esc(a.model)} · ${(ms / 1000).toFixed(1)}s · ${esc(sourceText(a, failed))}${failed && a.result.reason !== 'no_answer' ? ` · call ${esc(failed.status)}` : ''}`;
 };
 
 // Red because of the user: caused only by pinned blocks, or green in the proposal as it came back (the baseline).
@@ -30,17 +33,26 @@ const acceptLabel = (a) => {
   return `${warn ? 'Add anyway: ' : 'Add '}${n} block${n === 1 ? '' : 's'} to my week${warn ? ` (${warn} warning${warn === 1 ? '' : 's'})` : ''}`;
 };
 
+// Pursuits not in this plan, and hours left for later weeks: said out loud, never dropped silently (T5 grade S3, S2).
+const notes = (a) => [
+  ...(a.overdue ?? []).map((p) => `“${p.title}” (due ${p.deadline}, ${p.remaining}h left) is past its deadline, so it is not planned. Extend the deadline to plan it.`),
+  ...a.input.pursuits.filter((p) => p.laterHours).map((p) => `${p.title}: ${p.laterHours}h left for later weeks (due ${p.deadline}).`),
+].map((t) => `<li>${esc(t)}</li>`).join('');
+
 const proposalBlock = (a, ctx) => {
   const short = shortfall(a);
+  const later = notes(a);
+  const busy = a.status === 'accepting' || !a.result.proposal.blocks.length;
   const open = a.result.source !== 'input';
   return `<p class="muted" id="arrange-source">${sourceLine(a)}${a.edited ? ' · edited by you' : ''}</p>${checksList(a)}
   ${open ? weekGrid(a, ctx) : ''}
   ${short ? `<ul class="warnings" id="arrange-short">${short}</ul>` : ''}
-  <div class="row">${open ? `<button type="button" class="btn accent" data-action="arrange-accept"${a.result.proposal.blocks.length ? '' : ' disabled'}>${esc(acceptLabel(a))}</button>` : ''}
+  ${later ? `<ul class="muted" id="arrange-notes">${later}</ul>` : ''}
+  <div class="row">${open ? `<button type="button" class="btn accent" data-action="arrange-accept"${busy ? ' disabled' : ''}>${esc(acceptLabel(a))}</button>` : ''}
   <button type="button" class="btn" data-action="arrange-discard">Discard</button></div>`;
 };
 
-const status = (a) => (a?.status === 'running' ? 'Asking the model, then checking every rule…' : a?.status === 'error' ? esc(a.error) : '');
+const status = (a) => (a?.status === 'running' ? 'Asking the model (up to 2 min if it is slow), then checking every rule…' : a?.status === 'error' ? esc(a.error) : '');
 
 const pinCount = (a) => (a?.status === 'ready' ? a.result.proposal.blocks.filter((b) => b.pinned).length : 0);
 const runLabel = (a) => (a?.status === 'ready' ? `Regenerate${pinCount(a) ? ` (keeps ${pinCount(a)} pinned)` : ''}` : 'Arrange my week');
@@ -54,5 +66,5 @@ export const planWeekPanel = ({ arrangement: a, planModel, planCap, today, nowHo
     <button type="button" class="btn primary" data-action="arrange-run"${a?.status === 'running' ? ' disabled' : ''}>${runLabel(a)}</button>
     <span class="muted" role="status" id="arrange-status">${status(a)}</span>
   </div>
-  ${a?.status === 'ready' ? proposalBlock(a, { today, nowHour }) : ''}
+  ${a?.status === 'ready' || a?.status === 'accepting' ? proposalBlock(a, { today, nowHour }) : ''}
 </section>`;

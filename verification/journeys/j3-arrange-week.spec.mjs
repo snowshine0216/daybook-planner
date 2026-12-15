@@ -25,14 +25,16 @@ const arrangeWeek = async (page, { shot, check }, label) => {
   await page.locator('#plan-model').selectOption('deepseek-flash');
   await page.getByRole('button', { name: 'Arrange my week' }).click();
   await page.locator('#arrange-checks').waitFor({ timeout: 150_000 });
-  await shot(label);
+  await shot(label, { fullPage: true });
   const bad = await page.locator('#arrange-checks li.bad').allTextContents();
   check(`${label}: every check is green`, bad.length === 0, bad);
   return page.locator('.wp-block').count();
 };
 
-const acceptIt = async (page, { check }, n) => {
-  await page.getByRole('button', { name: /^Add \d+ blocks? to my week$/ }).click();
+// The second accept is a double click: it must still write the plan once (T5 grade B2).
+const acceptIt = async (page, { check }, n, dbl = false) => {
+  const button = page.getByRole('button', { name: /^Add \d+ blocks? to my week$/ });
+  await (dbl ? button.dblclick() : button.click());
   await expect.poll(async () => (await planned(page)).length).toBe(n);
   const items = await planned(page);
   const blocks = items.map(({ pursuitId, date, slot, hours }) => ({ pursuitId, date, slot, hours }));
@@ -42,6 +44,10 @@ const acceptIt = async (page, { check }, n) => {
   const own = llmViolations(validateSchedule(input, { blocks, unscheduled }));
   check('the stored blocks pass every hard rule (no overlap with dinner, cap, free time, deadlines, sessions, no giving up)', own.length === 0, own);
   check('nothing placed earlier today than the next hour', blocks.filter((b) => b.date === TODAY).every((b) => b.slot > NOW_HOUR), blocks);
+  const on18 = blocks.filter((b) => b.date === '2026-12-18').reduce((a, b) => a + b.hours, 0);
+  check('the block planned earlier on 12-18 counts toward the cap', on18 + 2 <= CAP, { on18, earlier: 2, cap: CAP });
+  await page.waitForTimeout(300);
+  check('one plan written, once', (await planned(page)).length === n && new Set((await planned(page)).map((i) => i.planId)).size === 1, (await planned(page)).length);
   return items;
 };
 
@@ -67,7 +73,7 @@ test('J3 arrange my week → accept → undo → keep', async ({ page, evidence 
   await acceptIt(page, evidence, n);
   await undoIt(page, evidence);
   const n2 = await arrangeWeek(page, evidence, 'proposal-again');
-  const items = await acceptIt(page, evidence, n2);
+  const items = await acceptIt(page, evidence, n2, true);
   await page.goto('/#week');
   await expect(page.locator('[data-item]', { hasText: '(J3)' }).first()).toBeVisible();
   await evidence.shot('week-view');

@@ -53,7 +53,8 @@ export const freeSpot = (page, hours, avoid) => page.evaluate(([h, skip, cap]) =
   const free = new Set([...document.querySelectorAll('.wpc.free:not(.past)')].map((c) => `${c.dataset.date}@${c.dataset.slot}`));
   const taken = new Set([...document.querySelectorAll('.wp-block, .wp-busy')].flatMap(hoursOf));
   const load = (date) => [...document.querySelectorAll(`.wp-block[data-date="${date}"]`)].reduce((a, e) => a + Number(e.dataset.hours), 0);
-  const ok = ([date, slot]) => date !== skip && load(date) + h <= cap
+  const withBusy = new Set([...document.querySelectorAll('.wp-busy')].map((e) => e.dataset.date)); // busy may hold planned hours
+  const ok = ([date, slot]) => date !== skip && !withBusy.has(date) && load(date) + h <= cap
     && Array.from({ length: h }, (_, i) => `${date}@${slot + i}`).every((k) => free.has(k) && !taken.has(k));
   const spot = [...free].map((k) => k.split('@')).map(([d, s]) => [d, Number(s)]).find(ok);
   return spot ? { date: spot[0], slot: spot[1] } : null;

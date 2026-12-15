@@ -28,14 +28,14 @@ test('a broken answer gets exactly one repair round, linked by parentId; a fixed
   const r = await run([answer(F.BAD_QWEN_D, { id: 'tr_1' }), answer(greedySchedule(F.CASE_D), { id: 'tr_2' })], F.CASE_D);
   assert.equal(r.source, 'repaired');
   assert.deepEqual(r.seen.map((s) => [s.job, s.body.parentId ?? null]), [['schedule.propose', null], ['schedule.repair', 'tr_1']]);
-  assert.deepEqual(r.outcomes.map((o) => [o.id, o.outcome.validator.codes]), [['tr_1', ['daily_cap']], ['tr_2', []]]);
+  assert.deepEqual(r.outcomes.filter((o) => o.outcome.validator).map((o) => [o.id, o.outcome.validator.codes]), [['tr_1', ['daily_cap']], ['tr_2', []]]);
   assert.deepEqual(llmViolations(validateSchedule(F.CASE_D, r.proposal)), []);
 });
 
 test('still broken after the repair → the rule-based fallback, which passes the validator', async () => {
   const r = await run([answer(F.BAD_QWEN_D), answer(F.BAD_QWEN_D)], F.CASE_D);
   assert.equal(r.source, 'fallback');
-  assert.deepEqual(r.spans.map((s) => s.name), ['schedule.validate', 'schedule.validate', 'schedule.fallback']);
+  assert.deepEqual(r.spans.map((s) => s.name), ['schedule.validate', 'schedule.repair', 'schedule.validate', 'schedule.fallback']);
   assert.deepEqual(llmViolations(r.violations), []);
 });
 

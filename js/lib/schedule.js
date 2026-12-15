@@ -1,5 +1,5 @@
 // Schedule validator (pure, D1): every hard rule, checked by code before a plan reaches the user.
-// Input: {start, days, availability, overrides?, dailyCapHours, busy[], pursuits[], pins[]?}
+// Input: {start, days, availability, overrides?, dailyCapHours, planned?: {date: hours}, busy[], pursuits[], pins[]?}
 // Proposal: {blocks: [{pursuitId, date, slot, hours}], unscheduled?: [{pursuitId, hours, reason}]}
 import { windowsFor, inWindows, lastDate } from './availability.js';
 import { inputErrors, validDate } from './schedule-input.js';
@@ -47,10 +47,13 @@ const overlap = (c) => c.blocks.flatMap((b, i) => [
     .map(([o, j]) => v('overlap', `${label(b)} overlaps ${label(o)}`, { block: b, pin: c.pinned[i] && c.pinned[j] })),
 ]);
 
+// Hours already planned for pursuits that day (open linked blocks, T5 grade B1) count toward the cap.
 const dailyCap = (c) => [...new Set(c.blocks.map((b) => b.date))].sort().flatMap((date) => {
   const idx = c.blocks.map((b, i) => i).filter((i) => c.blocks[i].date === date);
   const h = sum(idx.map((i) => c.blocks[i]));
-  return h > c.input.dailyCapHours ? [v('daily_cap', `${date}: ${h}h > ${c.input.dailyCapHours}h cap`, { date, pin: idx.every((i) => c.pinned[i]) })] : [];
+  const used = c.input.planned?.[date] ?? 0;
+  const text = `${date}: ${h}h${used ? ` + ${used}h already planned` : ''} > ${c.input.dailyCapHours}h cap`;
+  return h + used > c.input.dailyCapHours ? [v('daily_cap', text, { date, pin: idx.every((i) => c.pinned[i]) })] : [];
 });
 
 // Pin-caused only when the dependent block and every prerequisite block it collides with are pinned.
@@ -111,7 +114,7 @@ const GROUPS = [
   ['input', ['input'], () => 'Settings, free time and pursuits are valid'],
   ['busy', ['overlap'], (i) => `No overlap with ${(i.busy ?? []).length} busy event(s) or other blocks`],
   ['free', ['outside_availability', 'horizon'], () => 'All blocks are inside your free time'],
-  ['cap', ['daily_cap', 'session_length'], (i) => `At most ${i.dailyCapHours}h a day; sessions within their limits`],
+  ['cap', ['daily_cap', 'session_length'], (i) => `At most ${i.dailyCapHours}h a day${Object.keys(i.planned ?? {}).length ? ' (including hours already planned)' : ''}; sessions within their limits`],
   ['deadline', ['deadline'], () => 'Every block is before its deadline'],
   ['effort', ['shape', 'unknown_pursuit', 'effort_unaccounted', 'overscheduled', 'gave_up'], (i, p) => effortText(i, p)],
   ['order', ['prerequisite'], () => 'Prerequisites come first'],

@@ -63,6 +63,13 @@ const pinsErrors = (pins = [], pursuits = []) => {
   ];
 };
 
+// Hours already planned per date: a plain {date: whole hours 0-24} map, optional.
+const plannedErrors = (planned) => {
+  if (planned === undefined) return [];
+  if (!planned || typeof planned !== 'object' || Array.isArray(planned)) return [err('planned must be {date: hours}')];
+  return Object.entries(planned).filter(([d, h]) => !validDate(d) || !int(h, 0, 24)).map(([d]) => err(`planned hours for ${d} must be a real date and whole hours (0-24)`));
+};
+
 export const inputErrors = (input) => [
   ...(validDate(input?.start) ? [] : [err('start must be a real date')]),
   ...(int(input?.days, 1, 62) ? [] : [err('days must be 1-62')]),
@@ -71,4 +78,5 @@ export const inputErrors = (input) => [
   ...busyErrors(input?.busy),
   ...pursuitsErrors(input?.pursuits),
   ...pinsErrors(input?.pins, input?.pursuits),
+  ...plannedErrors(input?.planned),
 ];
