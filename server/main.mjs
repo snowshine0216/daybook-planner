@@ -28,13 +28,13 @@ const PRICES = () => JSON.parse(readFileSync(join(ROOT, 'config/prices.json'), '
 const appVersion = () => spawnSync('git', ['rev-parse', '--short', 'HEAD'], { cwd: ROOT, encoding: 'utf8' }).stdout.trim() || null;
 
 // DAYBOOK_LLM_REPLAY=<file> answers from a recording (journeys, demos); traces are still written.
-const llmContext = (dataDir, { registry, env = process.env, fetchFn } = {}) => {
+const llmContext = (dataDir, casesDir, { registry, env = process.env, fetchFn } = {}) => {
   const traces = createTraceStore({ dir: dataDir });
   const reg = registry ?? createRegistry(env);
   const replay = env.DAYBOOK_LLM_REPLAY;
   const live = { env, fetchFn, appVersion: `git:${appVersion()}` };
   const mode = replay ? { env: replayEnv(reg, env), fetchFn: replayFetch(loadReplay(replay)), appVersion: `replay:${appVersion()}` } : live;
-  return { traces, env: mode.env, registry: reg, gateway: createGateway({ registry: reg, traces, prices: PRICES(), ...mode }) };
+  return { traces, casesDir, env: mode.env, registry: reg, gateway: createGateway({ registry: reg, traces, prices: PRICES(), ...mode }) };
 };
 
 const router = (store, llm, port) => (req, res) => {
@@ -48,9 +48,11 @@ const router = (store, llm, port) => (req, res) => {
   return serveStatic(req, res);
 };
 
-export const startServer = ({ port = 4317, dataDir = join(ROOT, 'data'), today = localDay, llm } = {}) => new Promise((resolve) => {
+// Promoted eval cases (T9) default to evals/cases/from-traces (gitignored: they hold your prompts); DAYBOOK_CASES_DIR overrides.
+const CASES_DIR = process.env.DAYBOOK_CASES_DIR ?? join(ROOT, 'evals/cases/from-traces');
+export const startServer = ({ port = 4317, dataDir = join(ROOT, 'data'), today = localDay, llm, casesDir = CASES_DIR } = {}) => new Promise((resolve) => {
   const box = {};
-  const route = router(createFsStore({ dir: dataDir, today }), llmContext(dataDir, llm), () => box.server.address().port);
+  const route = router(createFsStore({ dir: dataDir, today }), llmContext(dataDir, casesDir, llm), () => box.server.address().port);
   const server = createServer((req, res) => Promise.resolve().then(() => route(req, res)).catch((e) => sendJson(res, 500, { error: e.message })));
   box.server = server;
   server.listen(port, '127.0.0.1', () => resolve(server));

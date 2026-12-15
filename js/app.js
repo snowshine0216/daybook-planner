@@ -12,6 +12,8 @@ import { createWeekEditActions } from './app/week-edit-actions.js';
 import { createRoadmapActions } from './app/roadmap-actions.js';
 import { createPlanIoActions } from './app/plan-io-actions.js';
 import { downloadText, planApi } from './io/plan-file.js';
+import { createTracesActions } from './app/traces-actions.js';
+import { tracesApi } from './io/traces-api.js';
 import { enableGridKeys } from './io/grid-keys.js';
 import { bindEvents } from './app/events.js';
 import { enableDrag } from './io/drag.js';
@@ -19,7 +21,7 @@ import { enableResize } from './io/resize.js';
 import { openStore, openSample, COLLECTIONS } from './io/store.js';
 import { captureDrafts, restoreDrafts } from './io/preserve.js';
 
-const VIEWS = ['day', 'week', 'month', 'plan', 'goals', 'journal', 'review'];
+const VIEWS = ['day', 'week', 'month', 'plan', 'goals', 'journal', 'review', 'traces'];
 const $ = (sel) => document.querySelector(sel);
 const makeId = (prefix) => `${prefix}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
 const now = () => new Date().toISOString();
@@ -32,6 +34,7 @@ const initialState = () => ({
   reviewKind: 'week',
   items: [], notes: [], goals: [], reviews: [], pursuits: [], availability: [], milestones: [], weekTargets: [], roadmaps: [],
   roadmap: null, roadmapModel: 'deepseek-flash', rmZoom: 'month', roadmapRound: 0, planImport: null,
+  traces: [], tracesStatus: 'idle', traceFilters: {}, traceOpen: null,
   intake: null, intakeModel: 'deepseek-flash', editingPursuit: null,
   arrangement: null, planModel: 'deepseek-flash', planCap: 3, intakeRound: 0,
   loaded: [],
@@ -71,7 +74,7 @@ const createToast = (el) => {
     const target = targetDate();
     $('#qa-day-opt').textContent = `To ${formatShort(target)}`;
     $('#cap-target').textContent = formatShort(target);
-    $('.nav-dates').hidden = ['journal', 'plan', 'goals'].includes(state.view);
+    $('.nav-dates').hidden = ['journal', 'plan', 'goals', 'traces'].includes(state.view);
   };
   const setState = (patch) => {
     state = { ...state, ...(typeof patch === 'function' ? patch(state) : patch) };
@@ -93,7 +96,8 @@ const createToast = (el) => {
   };
   const plan = { ...createPlanActions({ ...planDeps, forgetPursuit: week.forgetPursuit }), ...createArrangeActions(planDeps), week,
     roadmap: createRoadmapActions({ ...planDeps, afterAccept: afterRoadmap }),
-    io: createPlanIoActions({ ...planDeps, download: downloadText, planApi, refresh: (names) => store?.refresh?.(names) }) };
+    io: createPlanIoActions({ ...planDeps, download: downloadText, planApi, refresh: (names) => store?.refresh?.(names) }),
+    traces: createTracesActions({ getState, setState, toast, api: tracesApi }) };
   const copyJson = async () => {
     const data = Object.fromEntries(COLLECTIONS.map((c) => [c, state[c]]));
     try {
@@ -127,6 +131,7 @@ const createToast = (el) => {
     store = opened.store;
     setState({ store: { kind: store.kind, note: opened.note } });
     subscribe(opened.note);
+    if (state.view === 'traces') plan.traces.load();
   };
 
   bindEvents({ getState, setState, actions, dialogs, plan, ai: aiProxy, copyJson, targetDate });

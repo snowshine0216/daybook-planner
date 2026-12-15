@@ -18,6 +18,7 @@ const value = (form, name) => form.elements.namedItem(name)?.value ?? '';
 export const bindEvents = ({ getState, setState, actions, dialogs, plan, ai, copyJson, targetDate }) => {
   const go = (view, patch = {}) => {
     setState({ view, editingNote: null, ...patch });
+    if (view === 'traces') plan.traces.load(); // read fresh on every visit: other tabs keep adding calls
     if (location.hash.slice(1) !== view) history.replaceState(null, '', `#${view}`);
   };
 
@@ -48,6 +49,10 @@ export const bindEvents = ({ getState, setState, actions, dialogs, plan, ai, cop
     'copy-json': () => copyJson(),
     ...planHandlers({ getState, setState, plan }),
     ...goalsHandlers({ getState, setState, roadmap: plan.roadmap, io: plan.io }),
+    'trace-open': (d) => plan.traces.open(d.id),
+    'trace-close': () => plan.traces.close(),
+    'trace-label-del': (d) => plan.traces.removeLabel(d.id, d.label),
+    'trace-promote': (d) => plan.traces.promote(d.id),
   };
 
   document.addEventListener('click', (e) => {
@@ -84,6 +89,7 @@ export const bindEvents = ({ getState, setState, actions, dialogs, plan, ai, cop
     }),
     'note-edit': (f) => { actions.saveNote(f.dataset.id, value(f, 'text')); setState({ editingNote: null }); },
     ...planForms({ getState, plan }),
+    'trace-label-form': (f) => { plan.traces.addLabel(f.dataset.id, value(f, 'label')); f.reset(); },
   };
 
   document.addEventListener('submit', (e) => {
@@ -96,7 +102,12 @@ export const bindEvents = ({ getState, setState, actions, dialogs, plan, ai, cop
 
   const onTreeChange = goalsChange(plan.roadmap);
   const onPlanFile = planFileChange(plan.io);
-  document.addEventListener('change', (e) => { if (e.target instanceof HTMLElement && !onPlanFile(e.target)) onTreeChange(e.target); });
+  document.addEventListener('change', (e) => {
+    const el = e.target;
+    if (!(el instanceof HTMLElement)) return;
+    if (el.dataset.traceFilter) { plan.traces.filter(el.dataset.traceFilter, el.value); return; }
+    if (!onPlanFile(el)) onTreeChange(el);
+  });
 
   document.addEventListener('input', (e) => {
     const key = e.target.dataset?.bind;
@@ -105,6 +116,6 @@ export const bindEvents = ({ getState, setState, actions, dialogs, plan, ai, cop
 
   window.addEventListener('hashchange', () => {
     const v = location.hash.slice(1);
-    if (['day', 'week', 'month', 'plan', 'goals', 'journal', 'review'].includes(v) && v !== getState().view) go(v);
+    if (['day', 'week', 'month', 'plan', 'goals', 'journal', 'review', 'traces'].includes(v) && v !== getState().view) go(v);
   });
 };

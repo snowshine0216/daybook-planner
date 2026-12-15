@@ -6,3 +6,6 @@ verification/runs/*/*.png
 verification/runs/*/**/*.png
 .env
 .env.*
+
+# Eval cases promoted from traces hold your own prompts (personal data): review before committing any of them.
+evals/cases/from-traces/

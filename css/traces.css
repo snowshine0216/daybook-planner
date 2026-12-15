@@ -1,0 +1,23 @@
+/* Traces screen (T9). */
+.kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 10px; margin-bottom: 10px; }
+.kpi { display: grid; gap: 2px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; }
+.kpi b { font-size: 20px; }
+.trace-filters { flex-wrap: wrap; gap: 8px 14px; }
+.trace-filters select, .trace-filters input { min-height: 34px; border: 1px solid var(--rule); border-radius: 7px; background: var(--panel); color: var(--ink); font: inherit; }
+.trace-row { cursor: pointer; }
+.trace-row:hover td, .trace-row.open td { background: color-mix(in srgb, var(--ink) 6%, var(--panel)); }
+.trace-row.bad td:nth-child(4) { color: var(--accent); font-weight: 600; }
+.trace-sums { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 14px; }
+.t-label { display: inline-flex; align-items: center; gap: 4px; padding: 1px 8px; border: 1px solid var(--line); border-radius: 10px; font-size: 12px; }
+.t-label-x { border: 0; background: none; cursor: pointer; color: var(--muted, inherit); padding: 0 2px; }
+#trace-detail .sub { margin: 12px 0 4px; font-size: 14px; }
+#trace-detail pre { white-space: pre-wrap; word-break: break-word; max-height: 360px; overflow: auto; margin: 4px 0; padding: 8px; border: 1px solid var(--line); border-radius: 6px; font-size: 12px; background: color-mix(in srgb, var(--ink) 3%, var(--panel)); }
+.waterfall { display: grid; gap: 3px; }
+.wf-row { display: grid; grid-template-columns: minmax(140px, 220px) 1fr auto; gap: 8px; align-items: center; font-size: 13px; }
+.wf-track { height: 12px; background: color-mix(in srgb, var(--ink) 5%, var(--panel)); border-radius: 3px; overflow: hidden; }
+.wf-track i { display: block; height: 100%; border-radius: 3px; background: var(--rule); }
+.wf-row.llm .wf-track i { background: var(--accent); }
+.wf-row.user .wf-track i { background: var(--growth, var(--ink)); }
+.wf-row.this .wf-name { font-weight: 700; }
+.trace-label-row { flex-wrap: wrap; gap: 6px; }
+.trace-label-row input { min-height: 34px; min-width: 16em; border: 1px solid var(--rule); border-radius: 7px; padding: 0 8px; font: inherit; }

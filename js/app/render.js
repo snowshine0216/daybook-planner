@@ -11,6 +11,7 @@ import { journalView } from '../views/journal.js';
 import { reviewView } from '../views/review.js';
 import { planView } from '../views/plan.js';
 import { goalsView } from '../views/goals-view.js';
+import { tracesView } from '../views/traces.js';
 import { roadmapCtx } from './roadmap-actions.js';
 import { sideLists, footView, loadingView } from '../views/chrome.js';
 
@@ -40,6 +41,7 @@ export const periodLabel = (s) => {
   if (s.view === 'journal') return 'All thoughts';
   if (s.view === 'plan') return 'Goals and pursuits';
   if (s.view === 'goals') return 'Goals and roadmap';
+  if (s.view === 'traces') return 'LLM calls: time, cost and what went wrong';
   if (s.view === 'review') return `Review of ${formatRange(reviewRange(s))}`;
   return formatLong(s.cursor);
 };
@@ -53,6 +55,7 @@ const mainView = (s) => {
   if (s.view === 'review') return reviewView(reviewModel(s));
   if (s.view === 'plan') return planView({ pursuits: s.pursuits, items: s.items, intake: s.intake, intakeModel: s.intakeModel, editingPursuit: s.editingPursuit,
     arrangement: s.arrangement, planModel: s.planModel, planCap: s.planCap, intakeRound: s.intakeRound, today: s.today, nowHour: s.nowHour });
+  if (s.view === 'traces') return tracesView({ traces: s.traces, filters: s.traceFilters, open: s.traceOpen, status: s.tracesStatus === 'ready' ? 'ready' : 'loading', today: s.today });
   if (s.view === 'goals') return goalsView({ goals: s.goals, milestones: s.milestones, pursuits: s.pursuits, items: s.items, weekTargets: s.weekTargets,
     roadmap: s.roadmap, roadmapModel: s.roadmapModel, rmZoom: s.rmZoom, round: s.roadmapRound, ctx: roadmapCtx(s), planImport: s.planImport });
   const isEmpty = ['items', 'notes'].every((n) => s.loaded.includes(n)) && s.items.length === 0 && s.notes.length === 0;

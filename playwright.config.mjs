@@ -18,5 +18,5 @@ export default defineConfig({
   timeout: 60_000,
   reporter: [['list'], ['json', { outputFile: `${process.env.RUN_DIR ?? 'test-results'}/playwright.json` }]],
   use: { baseURL: `http://127.0.0.1:${PORT}`, channel: 'chrome', headless: true, viewport: { width: 1440, height: 1000 }, timezoneId: 'Asia/Shanghai' },
-  webServer: { command: 'node server/main.mjs', url: `http://127.0.0.1:${PORT}/`, reuseExistingServer: false, env: { DAYBOOK_PORT: String(PORT), DAYBOOK_DATA_DIR: DATA_DIR, ...REPLAY } },
+  webServer: { command: 'node server/main.mjs', url: `http://127.0.0.1:${PORT}/`, reuseExistingServer: false, env: { DAYBOOK_PORT: String(PORT), DAYBOOK_DATA_DIR: DATA_DIR, DAYBOOK_CASES_DIR: join(DATA_DIR, 'cases'), ...REPLAY } },
 });

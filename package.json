@@ -12,7 +12,8 @@
     "test": "node --test \"tests/**/*.test.mjs\"",
     "check": "node scripts/check-rules.mjs && npm test",
     "e2e": "playwright test",
-    "verify": "node scripts/verify.mjs"
+    "verify": "node scripts/verify.mjs",
+    "traces": "node scripts/traces.mjs"
   },
   "devDependencies": {
     "@playwright/test": "^1.66.0"

@@ -1,6 +1,7 @@
 // /api/llm and /api/traces routes (I/O). Prompts are built by pure code in js/lib; the server forwards and traces.
 import { readBody, parseJson, sendJson } from './http.mjs';
 import { keyStatus } from './providers.mjs';
+import { exportTraces, promoteTrace } from './trace-api.mjs';
 
 const JOB_RE = /^[\w.-]{1,60}$/;
 
@@ -58,6 +59,8 @@ export const handleLlm = (req, res, ctx) => {
   if (parts[0] === 'llm' && parts.length === 2 && req.method === 'POST') return callLlm(req, res, ctx, parts[1]);
   if (path === '/api/traces' && req.method === 'GET') return ctx.traces.list(query(req.url)).then((l) => sendJson(res, 200, l));
   if (path === '/api/traces/spans' && req.method === 'POST') return addSpan(req, res, ctx);
+  if (path === '/api/traces/export' && req.method === 'GET') return exportTraces(req, res, ctx);
+  if (parts[0] === 'traces' && parts[2] === 'promote' && parts.length === 3 && req.method === 'POST') return promoteTrace(req, res, ctx, parts[1]);
   if (parts[0] === 'traces' && parts[2] === 'spans' && parts.length === 3 && req.method === 'GET') return ctx.traces.spans(parts[1]).then((l) => sendJson(res, 200, l));
   if (parts[0] === 'traces' && parts[2] === 'outcome' && req.method === 'PATCH') return updateTrace(req, res, ctx, parts[1], 'outcome');
   if (parts[0] === 'traces' && parts[2] === 'labels' && req.method === 'PUT') return updateTrace(req, res, ctx, parts[1], 'labels');
