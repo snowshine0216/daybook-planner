@@ -4,18 +4,18 @@
 
 - Goal and accepted scope: turn Daybook into a local-first LLM planning coach. Spec `docs/SPEC.md` (APPROVED v2) and tasks `tasks/plan.md` T0–T17 (APPROVED v2). The whole backlog and local scoped commits are authorized. Checkpoints with Snow come after T3 (done: nothing to decide), T10 and T17.
 - Spec and ticket links: `docs/SPEC.md` (§15 lists post-approval clarifications, including the T7 re-grade rows dated 2026-12-16 and the T9 cases dir), `tasks/plan.md`, `verification/feature-map.md`.
-- Integration branch and current commit: `feat/llm-coach` @ `e85257c` (plus this handoff). `origin` exists. No push, PR or merge without Snow's go-ahead.
+- Integration branch and current commit: `feat/llm-coach` @ HEAD (see `git log`). `origin` exists. No push, PR or merge without Snow's go-ahead.
 - Ready, active and blocked tickets:
   - T4–T9: **PASS**. T7 re-grade PASS (`f239dd9`); its 4 should-fix items (pinned week targets, kept prerequisites, cap box race, "+ Pursuit" scope cut) and nit N-b are fixed in `25c21bb` + `b362d84`.
   - T10: **PASS** (`916dc67`, verify `20261215T201455Z`). Grade follow-ups S2–S4, N1, N2, N5 fixed in `be76c1f`; report re-rendered and calibration re-picked in `e85257c`. S1 (grader independence) and N3/N4 (gold) wait for Snow.
-  - **Now: checkpoint with Snow.** Agenda = `evals/results/2026-12-16/analysis.md` "Decisions for Snow":
-    1. Intake gold: accept 12-24 for "before Christmas" and `skill`/`practice` as one family (→ 35/36 per model).
-    2. Breakdown monthly-budget near misses: (A) month budgets in the prompt, or (B) a tolerance on the check.
-    3. qwen breakdown timeouts (30/56 calls at 60 s): (A) deepseek default + 180 s breakdown timeout, or (B) qwen-nothink.
-    4. Grader independence (S1): (A) schedule grader also checks the locked gold + lock the grader's app imports, or (B) an independent checker.
-    5. Daily cap meaning (SPEC §15); the T7 B1 rule.
-    6. Label the 6 calibration files (judge scores are in `evals/calibration/judge/`, read after labelling), then `npm run eval -- --report-only evals/results/2026-12-16`.
-  - After the checkpoint: the chosen fixes (gold/grader in their own commits), then T11–T17.
+  - **T10 checkpoint held (Snow: "agree", accept both intake readings, labels later).** Applied:
+    - Intake gold C3 (`074e6cd`, grader `c135a81`): "before Christmas" = 12-24 or 12-25; skill or practice for practice-like goals.
+    - Schedule grader reads the locked gold (`gave_up_gold`, `3bec74c`); grader code locked (graders + 17 app modules, `ecd9610`): re-lock with `node evals/make-cases.mjs --lock-only` in its own commit after reviewing any change (done twice: `c868142`, `11da06f`).
+    - Breakdown: 180 s timeout for roadmap jobs (`1bb93c9`); prompt `breakdown@3` = weeks per month + round-down cap, but hours the user wrote win (`81e20d0`). `@2` alone made both models cut b09's 80h to fit (recorded in `evals/results/2026-12-16-2`).
+    - Daily cap meaning and the T7 B1 rule stand as built.
+  - Latest numbers: intake 100% deepseek / 94% qwen (`2026-12-16-2`); breakdown 100% deepseek / 97% qwen, infeasible honesty 100% (`2026-12-16-3`); schedule 100% / 100% (`2026-12-16`).
+  - Open for Snow: label the 6 files in `evals/calibration/` (judge scores in `evals/calibration/judge/`, read after), then `npm run eval -- --report-only evals/results/2026-12-16`.
+  - Next: T11 (notebook).
 - Active owned worktrees: none.
 
 ## Evidence and decisions
@@ -34,7 +34,7 @@
 | T9 | `20261215T143943Z` | PASS (`ecc6b7f`): 3 should-fix + nits fixed in `73f9dd0` |
 | T10 | `20261215T201455Z` | PASS (`916dc67`): S2–S4 + nits fixed in `be76c1f`; S1 for Snow |
 
-Unit totals and journeys: 435 unit tests (incl. 39 eval tests). Journeys (11):
+Unit totals and journeys: 443 unit tests (incl. 43 eval tests). Journeys (11):
 
 | Journey | Checks |
 |---|---|
@@ -84,8 +84,8 @@ Known gaps and nits, carried forward:
 ## Resume
 
 Remaining work, in dependency order:
-1. T10 checkpoint with Snow (agenda above); apply the choices (gold and graders in their own commits, never with app code), re-run the affected suites.
-2. T11–T17.
+1. T11 (notebook) → T12 → … → T17 (T17 runs `--suite all --repeats 3` with qwen-nothink too).
+2. Whenever Snow labels the calibration files: `npm run eval -- --report-only evals/results/2026-12-16` and commit the report.
 
 Gotchas:
 - A journey that seeds data through the API must reload the page; a hash change alone keeps the old state.
@@ -94,6 +94,8 @@ Gotchas:
 - Regexes in tests must not hold a lone `"`, because `check-rules` counts it as a string start.
 - Kill orphaned e2e servers on port 4318 before re-running Playwright. Graders use 4319 and up (the latest is 4340–4349).
 - Never commit while a live eval run is going: results.json stamps the commit and dirty flag at the end of the run.
+- Any change to a module the graders import (see `graders` in `evals/gold.lock`) makes `npm run eval` refuse until re-locked: review, then `node evals/make-cases.mjs --lock-only` in its own commit.
+- `make-cases` rewrites only the suites passed with `--suite` (a full rebuild would regenerate schedule/breakdown gold from today's app code: ask Snow first).
 
 Environment: see `FACTS.md`. Load the keys before any live call (key names only: `DEEPSEEK_API_KEY`, `DASHSCOPE_API_KEY`, `DASHSCOPE_BASE_URL`):
 
@@ -101,4 +103,4 @@ Environment: see `FACTS.md`. Load the keys before any live call (key names only:
 source ~/.zshrc; set -a; source ../agent-eval-lab/.env; set +a
 ```
 
-Exact next action: Snow answers the T10 checkpoint agenda in `evals/results/2026-12-16/analysis.md`.
+Exact next action: start T11 from its row in `tasks/plan.md` (spec `docs/SPEC.md`).
