@@ -16,7 +16,10 @@
       ],
       "kind": "video",
       "effortHours": 2,
-      "deadline": "2026-12-25",
+      "deadline": [
+        "2026-12-24",
+        "2026-12-25"
+      ],
       "links": [
         "https://www.youtube.com/watch?v=kCc8FmEb1nY"
       ]
@@ -30,7 +33,10 @@
       ],
       "kind": "book",
       "effortHours": 3,
-      "deadline": "2026-12-25",
+      "deadline": [
+        "2026-12-24",
+        "2026-12-25"
+      ],
       "links": [
         "https://dataintensive.net/"
       ]

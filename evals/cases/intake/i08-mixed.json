@@ -11,7 +11,10 @@
       "match": [
         "asyncio"
       ],
-      "kind": "skill",
+      "kind": [
+        "skill",
+        "practice"
+      ],
       "effortHours": 3,
       "deadline": "2026-12-18"
     },

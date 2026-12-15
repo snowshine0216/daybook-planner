@@ -13,7 +13,10 @@
         "speaking",
         "talk"
       ],
-      "kind": "skill",
+      "kind": [
+        "skill",
+        "practice"
+      ],
       "deadline": null
     }
   ]

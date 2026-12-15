@@ -12,7 +12,10 @@
         "sql",
         "窗口函数"
       ],
-      "kind": "skill",
+      "kind": [
+        "skill",
+        "practice"
+      ],
       "effortHours": 4,
       "deadline": "2026-12-25"
     },
