@@ -16,7 +16,7 @@ const results = (metrics) => ['## Results per suite × model', '',
   'Raw = the first answer passes the grader; final = after the app\'s repair round (a fallback counts as a fail). Stable = cases with the same final verdict in every repeat.', '',
   row(COLS), row(COLS.map(() => '---')),
   ...metrics.map((x) => row([x.suite, x.model, x.runs, pct(x.rawPass), pct(x.finalPass), pct(x.fallbackRate), pct(x.infeasibleHonest), pct(x.jsonValid),
-    secs(x.p50Ms), secs(x.p95Ms), x.tokensPerRun, yuan(x.costPerRun), yuan(x.costSuite, 2), pct(x.stable)])), ''];
+    secs(x.p50Ms), secs(x.p95Ms), x.tokensPerRun, yuan(x.costPerRun), yuan(x.costSuite, 3), pct(x.stable)])), ''];
 
 const problems = (top) => ['## Most common problems (failed runs)', '',
   ...top.map((t) => `- **${t.suite} · ${t.model}**: ${t.top.length ? t.top.map(([p, n]) => `${p} ×${n}`).join(', ') : 'none'}`), ''];

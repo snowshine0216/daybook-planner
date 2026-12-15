@@ -12,7 +12,7 @@ test('report: header, results row, problems, judge means and an unlabelled calib
     calib: { total: 6, labelled: 0, pairs: 0, within1: null, exact: null } });
   assert.match(md, /^# Eval report 2026-12-16/);
   assert.match(md, /Runs: 10 of 12 \(stopped at the ¥1 spend cap\) · spent ¥1\.01/);
-  assert.match(md, /\| schedule \| qwen3\.8-flash \| 10 \| 60% \| 90% \| 10% \| – \| 100% \| 12\.3 \| 40\.0 \| 3200 \| ¥0\.0123 \| ¥0\.12 \| 75% \|/);
+  assert.match(md, /\| schedule \| qwen3\.8-flash \| 10 \| 60% \| 90% \| 10% \| – \| 100% \| 12\.3 \| 40\.0 \| 3200 \| ¥0\.0123 \| ¥0\.123 \| 75% \|/);
   assert.match(md, /schedule · qwen3\.8-flash\*\*: overlap ×2/);
   assert.match(md, /\| qwen3\.8-flash \| deepseek-flash \| 4 \| 3\.5 \| 4\.0 \| – \|/);
   assert.match(md, /6 cases in `evals\/calibration\/`, none labelled yet/);
