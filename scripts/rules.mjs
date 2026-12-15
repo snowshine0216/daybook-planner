@@ -41,7 +41,7 @@ const sizeRules = (path, text) => [
 ];
 
 // Real provider endpoints or key names: only the gateway may touch them, tests included (no live calls in tests).
-const PROVIDER_RE = /dashscope|aliyuncs\.com|deepseek\.com|openai\.com|anthropic\.com|generativelanguage|DASHSCOPE_(API_KEY|BASE_URL)|DEEPSEEK_API_KEY/i;
+const PROVIDER_RE = /aliyuncs\.com|deepseek\.com|openai\.com|anthropic\.com|generativelanguage\.googleapis|DASHSCOPE_(API_KEY|BASE_URL)|DEEPSEEK_API_KEY/i;
 // Setting auth headers outside the gateway (tests may assert on them against a local stub).
 const AUTH_RE = /['"]authorization['"]\s*[,:]|\bauthorization\s*:|\bBearer\s/i;
 

@@ -8,7 +8,13 @@ import { COLLECTIONS, upsert, removeById, snapshotsToPrune } from './collections
 
 const SNAPSHOT_DAYS = 30;
 
-const readJson = async (file) => JSON.parse(await readFile(file, 'utf8').catch(() => '[]'));
+// Missing file = empty list. Anything else unreadable (corrupt JSON, not a list) fails loudly so a save can't wipe it.
+const readJson = async (file) => {
+  const text = await readFile(file, 'utf8').catch((e) => { if (e.code === 'ENOENT') return '[]'; throw e; });
+  const value = JSON.parse(text);
+  if (!Array.isArray(value)) throw new Error(`${file} does not hold a JSON list`);
+  return value;
+};
 
 const writeAtomic = async (file, value) => {
   const tmp = `${file}.${randomUUID()}.tmp`;

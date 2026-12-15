@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import { resolveStatic, contentType } from './static.mjs';
 import { createFsStore } from './store-fs.mjs';
 import { handleData } from './data-api.mjs';
-import { send, sendJson } from './http.mjs';
+import { send, sendJson, requestAllowed } from './http.mjs';
 
 const ROOT = new URL('..', import.meta.url).pathname;
 const localDay = () => new Date().toLocaleDateString('sv-SE');
@@ -16,7 +16,8 @@ const serveStatic = async (req, res) => {
   return body ? send(res, 200, body, contentType(file)) : send(res, 404, 'not found');
 };
 
-const router = (store) => (req, res) => {
+const router = (store, port) => (req, res) => {
+  if (!requestAllowed(req.headers, port())) return sendJson(res, 403, { error: 'host not allowed' });
   const path = req.url.split('?')[0];
   if (path === '/api/health') return sendJson(res, 200, { ok: true, store: 'server' });
   if (path.startsWith('/api/data/')) return handleData(req, res, store);
@@ -25,8 +26,10 @@ const router = (store) => (req, res) => {
 };
 
 export const startServer = ({ port = 4317, dataDir = join(ROOT, 'data'), today = localDay } = {}) => new Promise((resolve) => {
-  const route = router(createFsStore({ dir: dataDir, today }));
+  const box = {};
+  const route = router(createFsStore({ dir: dataDir, today }), () => box.server.address().port);
   const server = createServer((req, res) => Promise.resolve(route(req, res)).catch((e) => sendJson(res, 500, { error: e.message })));
+  box.server = server;
   server.listen(port, '127.0.0.1', () => resolve(server));
 });
 

@@ -1,7 +1,8 @@
 // Integration: real HTTP server on a temp data dir.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, readFileSync, readdirSync, existsSync, mkdirSync } from 'node:fs';
+import { mkdtempSync, readFileSync, readdirSync, existsSync, mkdirSync, writeFileSync } from 'node:fs';
+import { request } from 'node:http';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { startServer } from '../../server/main.mjs';
@@ -74,4 +75,26 @@ test('data survives a server restart', async () => {
   await stop();
   await boot();
   assert.deepEqual((await (await api('/api/data/items')).json()).map((d) => d.id), ['item-9']);
+});
+
+const rawRequest = (headers, method = 'GET', path = '/api/data/items') => new Promise((resolve) => {
+  const req = request({ host: '127.0.0.1', port: server.address().port, path, method, headers }, (res) => { res.resume(); resolve(res.statusCode); });
+  req.end();
+});
+
+test('rejects foreign Host and cross-site Origin (DNS rebinding guard, T1 grade D3)', async () => {
+  assert.equal(await rawRequest({ host: 'evil.example' }), 403);
+  assert.equal(await rawRequest({ host: 'evil.example' }, 'GET', '/'), 403);
+  assert.equal(await rawRequest({ host: `localhost:${server.address().port}` }), 200);
+  assert.equal(await rawRequest({ host: `127.0.0.1:${server.address().port}`, origin: 'https://evil.example' }, 'PUT', '/api/data/items/x'), 403);
+});
+
+test('an unreadable or non-list data file fails loudly and is left untouched (T1 grade D2/D4)', async () => {
+  writeFileSync(join(dir, 'reviews.json'), '{"not":"a list"}');
+  assert.equal((await api('/api/data/reviews')).status, 500);
+  assert.equal((await put('reviews', { id: 'r1' })).status, 500);
+  assert.equal(readFileSync(join(dir, 'reviews.json'), 'utf8'), '{"not":"a list"}');
+  writeFileSync(join(dir, 'reviews.json'), '[{"id":"r0"');
+  assert.equal((await put('reviews', { id: 'r1' })).status, 500);
+  assert.equal(readFileSync(join(dir, 'reviews.json'), 'utf8'), '[{"id":"r0"');
 });

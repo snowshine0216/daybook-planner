@@ -100,3 +100,8 @@ test('tests may not call real providers either; only the rules fixture file is e
 test('excuse rule also catches block-comment lines and "should not happen"', () => {
   assert.deepEqual(checkFile({ path: 'js/app/x.js', text: '/*\n * this should not happen\n */' }).map((x) => x.rule), ['excuse-comment']);
 });
+
+test('provider labels are fine; hosts and key names are not', () => {
+  assert.deepEqual(checkFile({ path: 'js/lib/x.js', text: "const p = { provider: 'dashscope' };" }), []);
+  assert.deepEqual(checkFile({ path: 'js/lib/x.js', text: "const u = 'https://dashscope.aliyuncs.com/v1';" }).map((x) => x.rule), ['provider-outside-gateway']);
+});

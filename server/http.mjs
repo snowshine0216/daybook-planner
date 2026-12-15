@@ -17,3 +17,9 @@ export const readBody = (req) => new Promise((resolve, reject) => {
 });
 
 export const parseJson = (text) => { try { return { value: JSON.parse(text) }; } catch { return { error: 'invalid JSON' }; } };
+
+// DNS-rebinding guard: only our own host names, and no cross-site Origin.
+export const requestAllowed = ({ host, origin }, port) => {
+  const own = new Set([`127.0.0.1:${port}`, `localhost:${port}`]);
+  return own.has(host) && (!origin || own.has(origin.replace(/^https?:\/\//, '')));
+};

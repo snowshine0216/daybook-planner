@@ -61,3 +61,31 @@ test('openStore falls back to browser storage without a server', async () => {
   const opened = await openStore({ fetchFn: async () => { throw new Error('offline'); }, win: { localStorage: null } });
   assert.equal(opened.store.kind, 'local');
 });
+
+// Fake fetch whose writes hang until released: records the order writes reach the "server".
+const gatedFetch = () => {
+  const arrivals = [];
+  const gates = [];
+  const fn = async (url, init = {}) => {
+    if (!init.method) return { ok: true, json: async () => [] };
+    arrivals.push(JSON.parse(init.body).v);
+    await new Promise((r) => gates.push(r));
+    return { ok: true, json: async () => ({}) };
+  };
+  return { fn, arrivals, release: () => gates.shift()() };
+};
+
+test('writes to the same document are sent one after another, in order (T1 grade D1)', async () => {
+  const { fn, arrivals, release } = gatedFetch();
+  const store = createServerStore(fn);
+  store.subscribe('items', () => {});
+  await tick();
+  const writes = [store.put('items', { id: 'x', v: 1 }), store.put('items', { id: 'x', v: 2 })];
+  await tick();
+  assert.deepEqual(arrivals, [1], 'second write waits for the first');
+  release();
+  await tick(); await tick();
+  assert.deepEqual(arrivals, [1, 2]);
+  release();
+  await Promise.all(writes);
+});

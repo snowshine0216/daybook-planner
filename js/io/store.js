@@ -65,15 +65,22 @@ const loader = (fetchFn, cache, emit) => async (name) => {
 };
 
 // Optimistic write: update listeners first; on failure report the error and reload the truth.
-const writer = ({ fetchFn, cache, emit, errors, reload }) => async (name, next, url, init) => {
-  cache.set(name, next);
-  emit(name);
-  const res = await fetchFn(url, { ...init, headers: { 'content-type': 'application/json' } }).catch((e) => ({ ok: false, error: e }));
-  if (res.ok) return;
-  const err = res.error ?? new Error(`save to ${name} failed (${res.status})`);
-  errors.each(name, err);
-  await reload(name).catch(() => {});
-  throw err;
+// Requests for one document go out one at a time, in order, so an older save can't land last.
+const writer = ({ fetchFn, cache, emit, errors, reload }) => {
+  const enqueue = serialQueue();
+  const send = async (name, url, init) => {
+    const res = await fetchFn(url, { ...init, headers: { 'content-type': 'application/json' } }).catch((e) => ({ ok: false, error: e }));
+    if (res.ok) return;
+    const err = res.error ?? new Error(`save to ${name} failed (${res.status})`);
+    errors.each(name, err);
+    await reload(name).catch(() => {});
+    throw err;
+  };
+  return (name, next, url, init) => {
+    cache.set(name, next);
+    emit(name);
+    return enqueue(url, () => send(name, url, init));
+  };
 };
 
 // Local server store: same subscribe / put / remove interface, data lives in daybook-planner/data via /api/data.

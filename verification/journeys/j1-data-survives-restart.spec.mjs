@@ -18,7 +18,7 @@ const addTask = async (page, url, { shot, check }) => {
   await page.locator('[data-item]', { hasText: TITLE }).waitFor();
   await expect.poll(() => onDisk().some((i) => i.title === TITLE)).toBe(true);
   await shot('added');
-  check('footer says data is saved on this Mac', true);
+  check('footer says data is saved on this Mac', (await page.locator('#foot').innerText()).includes('Saved on this Mac'));
   check('items.json on disk has the task', onDisk().find((i) => i.title === TITLE)?.slot === 10, onDisk());
 };
 
@@ -32,6 +32,7 @@ test('J1 data survives a server restart', async ({ page, evidence }) => {
   await page.locator('[data-item]', { hasText: TITLE }).waitFor();
   await evidence.shot('after-restart');
   evidence.check('task is listed after the restart', (await page.locator('[data-item]', { hasText: TITLE }).count()) === 1);
+  evidence.check('items.json still has the task after the restart', onDisk().filter((i) => i.title === TITLE).length === 1, onDisk());
   evidence.check('a daily snapshot folder exists', readdirSync(join(dir, 'snapshots')).length === 1, readdirSync(join(dir, 'snapshots')));
   await stop(second);
 });
