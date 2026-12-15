@@ -87,5 +87,14 @@ test('the breakdown prompt gives weeks per month (as the checks count them) and 
   assert.equal(monthWeeks['2027-01'], 4.43);
   assert.equal(monthWeeks['2026-12'], Math.round((16 / 7) * 100) / 100, 'December from today (16th) to the 31st');
   assert.equal(Object.keys(monthWeeks).length, 13);
-  assert.equal(BREAKDOWN_VERSION, 'breakdown@2');
+});
+
+// T10 re-run 2026-12-16-2: with the round-down rule, both models cut "80h" to 33h on b09 and hid the shortfall.
+test('hours the user wrote win over the monthly cap: the prompt says so, after the cap rule', () => {
+  const [system] = buildBreakdownMessages(TEXT, CTX);
+  const cap = system.content.indexOf('rounded down to a whole hour');
+  const wins = system.content.search(/Hours the user wrote win over that cap/);
+  assert.ok(cap > 0 && wins > cap, system.content);
+  assert.match(system.content, /never cut them to fit/);
+  assert.equal(BREAKDOWN_VERSION, 'breakdown@3');
 });

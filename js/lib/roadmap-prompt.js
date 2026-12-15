@@ -6,7 +6,7 @@ import { horizonEnd, weekFree, weekKeyOf } from './roadmap-weeks.js';
 import { addDays, addMonths } from './dates.js';
 import { weeksIn } from './roadmap.js';
 
-export const BREAKDOWN_VERSION = 'breakdown@2';
+export const BREAKDOWN_VERSION = 'breakdown@3';
 export const REPAIR_VERSION = 'breakdown-repair@2';
 
 const SYSTEM = `You turn a pasted roadmap (one or more goals, Markdown or text, English or Chinese) into a plan.
@@ -18,7 +18,7 @@ Rules:
 - Create pursuits only for milestones in the current and next month (up to horizonEnd). Later months keep only the milestone and its effortHours.
 - Pursuit: key, milestoneKey, kind (${KINDS.join('/')}), title, effortHours, deadline (inside its milestone month), minSession, maxSession (hours, 1-12), resources (links), after (key of a pursuit that must finish first, optional).
 - Copy links exactly as written in the text, character for character. Never invent links.
-- A milestone's effortHours is at most weeklyBudgetHours × its weeks in that month, rounded down to a whole hour. monthWeeks gives the weeks left in each month from today; in a month where the goal starts or ends, count only its days inside the goal (days / 7).
+- A milestone's effortHours is at most weeklyBudgetHours × its weeks in that month, rounded down to a whole hour. monthWeeks gives the weeks left in each month from today; in a month where the goal starts or ends, count only its days inside the goal (days / 7). Hours the user wrote win over that cap: when the text gives hours for a goal or a month, the milestones add up to them even if a month goes over its cap; never cut them to fit.
 - Never change a date, a weekly budget or an effort the user wrote. Fit weeklyBudgetHours and weeklyFreeHours by spreading work over months; if it still cannot fit, return it as written: the app reports the shortfall and the user decides.
 - If "keep" is given, those rows are the user's own edits: return them unchanged, with the same keys, and plan the rest around them. Use other keys for new rows.
 Return JSON only: {"goals":[...],"milestones":[...],"pursuits":[...],"notes":"one sentence"}`;
