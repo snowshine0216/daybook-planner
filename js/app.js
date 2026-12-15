@@ -10,6 +10,8 @@ import { createPlanActions } from './app/plan-actions.js';
 import { createArrangeActions } from './app/arrange-actions.js';
 import { createWeekEditActions } from './app/week-edit-actions.js';
 import { createRoadmapActions } from './app/roadmap-actions.js';
+import { createPlanIoActions } from './app/plan-io-actions.js';
+import { downloadText, planApi } from './io/plan-file.js';
 import { enableGridKeys } from './io/grid-keys.js';
 import { bindEvents } from './app/events.js';
 import { enableDrag } from './io/drag.js';
@@ -29,7 +31,7 @@ const initialState = () => ({
   nowHour: new Date().getHours(),
   reviewKind: 'week',
   items: [], notes: [], goals: [], reviews: [], pursuits: [], availability: [], milestones: [], weekTargets: [], roadmaps: [],
-  roadmap: null, roadmapModel: 'deepseek-flash', rmZoom: 'month', roadmapRound: 0,
+  roadmap: null, roadmapModel: 'deepseek-flash', rmZoom: 'month', roadmapRound: 0, planImport: null,
   intake: null, intakeModel: 'deepseek-flash', editingPursuit: null,
   arrangement: null, planModel: 'deepseek-flash', planCap: 3, intakeRound: 0,
   loaded: [],
@@ -90,7 +92,8 @@ const createToast = (el) => {
     plan.arrange(state.planModel, state.planCap);
   };
   const plan = { ...createPlanActions({ ...planDeps, forgetPursuit: week.forgetPursuit }), ...createArrangeActions(planDeps), week,
-    roadmap: createRoadmapActions({ ...planDeps, afterAccept: afterRoadmap }) };
+    roadmap: createRoadmapActions({ ...planDeps, afterAccept: afterRoadmap }),
+    io: createPlanIoActions({ ...planDeps, download: downloadText, planApi, refresh: (names) => store?.refresh?.(names) }) };
   const copyJson = async () => {
     const data = Object.fromEntries(COLLECTIONS.map((c) => [c, state[c]]));
     try {

@@ -100,6 +100,7 @@ export const createServerStore = (fetchFn) => {
       return data.add(name, onData);
     },
     put: (name, doc) => write(name, [...(cache.get(name) ?? []).filter((d) => d.id !== doc.id), doc], url(name, doc.id), { method: 'PUT', body: JSON.stringify(doc) }),
+    refresh: (names) => names.forEach((n) => reload(n).catch((e) => errors.each(n, e))), // after a server-side replace (T8)
     remove: (name, id) => write(name, (cache.get(name) ?? []).filter((d) => d.id !== id), url(name, id), { method: 'DELETE' }),
   };
 };

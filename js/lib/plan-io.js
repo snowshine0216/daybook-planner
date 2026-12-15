@@ -62,6 +62,9 @@ export const diffImport = (plan, state) => {
   return { add, unchanged: rows.filter((r) => r.op === 'skip').length, conflicts };
 };
 
+const LABEL = [['goals', 'goal'], ['milestones', 'milestone'], ['pursuits', 'pursuit'], ['weekTargets', 'week target'], ['blocks', 'block']];
+export const countText = (add) => LABEL.map(([k, word]) => `+${add[k]} ${word}${add[k] === 1 ? '' : 's'}`).join(', ');
+
 // Replace (one-way door): plan collections become the file's; period goals and plain tasks stay.
 export const replaceLists = (plan, state) => ({
   goals: [...(state.goals ?? []).filter((g) => g.kind !== 'outcome'), ...plan.goals],

@@ -2,7 +2,7 @@
 import { shiftPeriod, todayKey } from '../lib/dates.js';
 import { reviewRange } from './render.js';
 import { planHandlers, planForms } from './plan-events.js';
-import { goalsHandlers, goalsChange } from './goals-events.js';
+import { goalsHandlers, goalsChange, planFileChange } from './goals-events.js';
 
 const VIEW_UNIT = { day: 'day', week: 'week', month: 'month' };
 
@@ -47,7 +47,7 @@ export const bindEvents = ({ getState, setState, actions, dialogs, plan, ai, cop
     'clear-examples': () => actions.clearExamples(),
     'copy-json': () => copyJson(),
     ...planHandlers({ getState, setState, plan }),
-    ...goalsHandlers({ getState, setState, roadmap: plan.roadmap }),
+    ...goalsHandlers({ getState, setState, roadmap: plan.roadmap, io: plan.io }),
   };
 
   document.addEventListener('click', (e) => {
@@ -95,7 +95,8 @@ export const bindEvents = ({ getState, setState, actions, dialogs, plan, ai, cop
   });
 
   const onTreeChange = goalsChange(plan.roadmap);
-  document.addEventListener('change', (e) => { if (e.target instanceof HTMLElement) onTreeChange(e.target); });
+  const onPlanFile = planFileChange(plan.io);
+  document.addEventListener('change', (e) => { if (e.target instanceof HTMLElement && !onPlanFile(e.target)) onTreeChange(e.target); });
 
   document.addEventListener('input', (e) => {
     const key = e.target.dataset?.bind;

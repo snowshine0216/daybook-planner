@@ -3,6 +3,7 @@ import { esc } from '../lib/html.js';
 import { goalProgress, paceLabel, burnup } from '../lib/progress.js';
 import { treePanel } from './roadmap-tree.js';
 import { MODELS } from './plan-models.js';
+import { planFilePanel } from './plan-file.js';
 
 const options = (current) => MODELS.map(([v, label]) => `<option value="${esc(v)}"${v === current ? ' selected' : ''}>${esc(label)}</option>`).join('');
 const statusLine = (r) => (r?.status === 'running' ? 'Breaking it down (up to 2 min if the model is slow), then checking every month and week…'
@@ -38,11 +39,11 @@ const goalCard = (g, data, ctx) => {
     <div class="bar"><i style="width:${Math.min(100, Math.round((p.done / Math.max(1, p.planned)) * 100))}%"></i></div>${burnSvg(burnup(g, data, ctx))}</section>`;
 };
 
-export const goalsView = ({ goals, milestones, pursuits, items, weekTargets, roadmap, roadmapModel, rmZoom, round, ctx }) => {
+export const goalsView = ({ goals, milestones, pursuits, items, weekTargets, roadmap, roadmapModel, rmZoom, round, ctx, planImport = null }) => {
   const outcome = goals.filter((g) => g.kind === 'outcome');
   const data = { milestones, pursuits, items, weekTargets };
   const open = roadmap?.status === 'ready' || roadmap?.status === 'accepting';
-  return `<div class="plan goals-page"><div class="gp-left">${roadmapPanel(roadmap, roadmapModel, round)}</div>
+  return `<div class="plan goals-page"><div class="gp-left">${roadmapPanel(roadmap, roadmapModel, round)}${planFilePanel(planImport)}</div>
   <div class="gp-right">${outcome.length ? `<div class="goal-cards">${outcome.map((g) => goalCard(g, data, ctx)).join('')}</div>` : ''}
   ${open ? treePanel(roadmap, rmZoom) : outcome.length ? '' : '<p class="empty">No goals yet. Paste a roadmap and break it down.</p>'}</div></div>`;
 };
