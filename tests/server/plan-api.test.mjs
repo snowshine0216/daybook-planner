@@ -31,6 +31,8 @@ test('replace refuses collections outside the plan and documents without ids', a
   assert.equal((await replace({ ...NEW, notes: [] }, h)).status, 400);
   assert.equal((await replace({ ...NEW, goals: 'x' }, h)).status, 400);
   assert.equal((await replace({ ...NEW, goals: [{ title: 'no id' }] }, h)).status, 400);
+  assert.equal((await replace({ ...NEW, goals: [NEW.goals[0], NEW.goals[0]] }, h)).status, 400, 'T8 grade N4: an id twice');
+  assert.equal((await replace({ goals: NEW.goals }, h)).status, 400, 'T8 grade N4: all five plan lists, or nothing');
   assert.deepEqual(onDisk('goals').map((g) => g.id), ['goal-1']);
 });
 

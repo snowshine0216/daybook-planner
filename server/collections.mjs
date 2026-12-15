@@ -42,8 +42,12 @@ export const replaceError = (body) => {
   const names = Object.keys(lists);
   const outside = names.find((n) => !PLAN_COLLECTIONS.includes(n));
   if (outside) return `${outside} is not a plan collection`;
+  const absent = PLAN_COLLECTIONS.find((n) => !names.includes(n)); // a part replace would leave links to removed goals (T8 grade N4)
+  if (absent) return `replace needs all of ${PLAN_COLLECTIONS.join(', ')}; ${absent} is missing`;
   const notList = names.find((n) => !Array.isArray(lists[n]));
   if (notList) return `${notList} must be a list`;
   const bad = names.flatMap((n) => lists[n].map((d) => [n, typeof d?.id === 'string' ? docError(d, d.id) : 'every document needs an id']).filter(([, e]) => e));
-  return bad.length ? `${bad[0][0]}: ${bad[0][1]}` : null;
+  if (bad.length) return `${bad[0][0]}: ${bad[0][1]}`;
+  const twice = names.find((n) => new Set(lists[n].map((d) => d.id)).size !== lists[n].length);
+  return twice ? `${twice}: an id is used twice` : null;
 };

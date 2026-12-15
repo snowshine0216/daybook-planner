@@ -15,7 +15,7 @@ test('the report has a title with the date, a section per goal with its pace, do
 
 test('burn-up numbers by month, milestones ✓/✗, this week targets vs done, and deferral reasons', () => {
   const md = planReport(STATE, NOW);
-  assert.match(md, /\| Month \| Planned \| Done \|\n\|---\|---\|---\|\n\| 2026-12 \| 8 \| 2 \|/);
+  assert.match(md, /\| Month \| Planned \(cumulative\) \| Done \(cumulative\) \|\n\|---\|---\|---\|\n\| 2026-12 \| 8 \| 2 \|/);
   assert.match(md, /- ✗ 2026-12 Read DDIA 1-3 \(2 \/ 8h\)/);
   assert.match(md, /- ✗ 2027-01 Retrieval pipeline \(0 \/ 16h\)/);
   assert.match(md, /### This week \(2026-W51\)\n- DDIA ch\.1-3: 3h target, 2h done/);

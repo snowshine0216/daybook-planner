@@ -17,7 +17,7 @@ const harness = (state = EMPTY, { putOk = true, snapOk = true, replaceOk = true,
     planApi: { snapshot: async () => { box.snaps += 1; return snapOk ? 'merge-1' : null; }, replace: async (lists) => { box.replaced.push(lists); return replaceOk ? 'replace-1' : null; } },
     refresh: (names) => box.refreshed.push(...names),
   };
-  return { box, io: createPlanIoActions(deps) };
+  return { box, io: createPlanIoActions(deps), deps };
 };
 
 test('export downloads the plan JSON and the progress report with dated names', () => {
@@ -78,4 +78,26 @@ test('replace needs the typed word REPLACE and the local server; then sends the 
   await local.io.replace('REPLACE');
   assert.deepEqual(local.box.replaced, []);
   assert.match(local.box.toasts.at(-1).m, /local server/);
+});
+
+test('T8 grade S1: a big merge writes in small batches, stops at the first failed batch, and removes everything it wrote', async () => {
+  const blocks = Array.from({ length: 120 }, (_, i) => ({ id: `big-${i}`, title: 'DDIA ch.1-3', date: '2026-12-20', slot: 9, hours: 1, status: 'open', pursuitId: 'pur-1' }));
+  const file = JSON.stringify({ ...JSON.parse(FILE), blocks });
+  const { box, io, deps } = harness(EMPTY);
+  const live = { now: 0, max: 0 };
+  deps.put = async (c, d) => { live.now += 1; live.max = Math.max(live.max, live.now); await new Promise((r) => setTimeout(r, 1)); live.now -= 1; box.puts.push([c, d.id]); return box.puts.length < 60; };
+  io.openImport(file, 'big.json');
+  await io.merge();
+  assert.ok(live.max <= 25, `at most 25 writes at a time, saw ${live.max}`);
+  assert.ok(box.puts.length <= 75, `stops after the failing batch, wrote ${box.puts.length}`);
+  assert.deepEqual(new Set(box.removes.map(([, id]) => id)), new Set(box.puts.map(([, id]) => id)));
+  assert.match(box.toasts.at(-1).m, /Could not save big\.json: the \d+ documents written were removed again\. Your plan is as before/);
+  assert.equal(box.state.planImport.status, 'preview');
+});
+
+test('T8 grade S4: the preview names a goal kept as yours', async () => {
+  const { box, io } = harness(STATE);
+  const edited = JSON.parse(FILE);
+  io.openImport(JSON.stringify({ ...edited, goals: edited.goals.map((g) => ({ ...g, title: 'Renamed' })) }), 'plan.json');
+  assert.deepEqual(box.state.planImport.diff.kept, [{ kind: 'goal', title: 'Ship a RAG demo', as: 'Renamed' }]);
 });

@@ -19,11 +19,22 @@ const openImport = (deps) => (text, fileName) => {
     : { status: 'error', fileName, errors: parsed.errors } });
 };
 
+// Writes go in batches of 25, one batch at a time, so a big file cannot flood the browser (T8 grade S1). The first failed
+// batch stops the merge and every document written so far is removed again: all or nothing.
+const BATCH = 25;
+const batches = (list) => Array.from({ length: Math.ceil(list.length / BATCH) }, (_, i) => list.slice(i * BATCH, (i + 1) * BATCH));
+const inBatches = (list, fn) => batches(list).reduce(async (prev, batch) => {
+  const done = await prev;
+  if (!done.ok) return done;
+  const ok = (await Promise.all(batch.map(fn))).every(Boolean);
+  return { ok, tried: done.tried + batch.length };
+}, Promise.resolve({ ok: true, tried: 0 }));
+
 const writeAll = async (deps, writes) => {
-  const ok = await Promise.all(writes.map(([c, d]) => deps.put(c, d)));
-  if (ok.every(Boolean)) return true;
-  writes.forEach(([c, d]) => deps.remove(c, d.id)); // all or nothing
-  return false;
+  const r = await inBatches(writes, ([c, d]) => deps.put(c, d));
+  if (r.ok) return { ok: true };
+  await inBatches(writes.slice(0, r.tried), ([c, d]) => deps.remove(c, d.id).then(() => true));
+  return { ok: false, tried: r.tried };
 };
 
 const merge = (deps) => async () => {
@@ -33,9 +44,15 @@ const merge = (deps) => async () => {
   const snapshot = await deps.planApi.snapshot();
   if (!snapshot) { deps.setState({ planImport: p }); deps.toast('Could not take a snapshot first, so nothing was merged.'); return; }
   const { writes } = mergePlan(p.plan, deps.getState(), deps.makeId);
-  if (!(await writeAll(deps, writes))) { deps.setState({ planImport: p }); return; }
+  const saved = await writeAll(deps, writes);
+  if (!saved.ok) {
+    deps.setState({ planImport: p });
+    deps.toast(`Could not save ${p.fileName}: the ${saved.tried} documents written were removed again. Your plan is as before (snapshot ${snapshot}).`);
+    return;
+  }
   deps.setState({ planImport: null });
-  deps.toast(`Merged ${p.fileName}: ${countText(p.diff.add)}.`, () => writes.forEach(([c, d]) => deps.remove(c, d.id)));
+  const undo = () => inBatches(writes, ([c, d]) => deps.remove(c, d.id).then(() => true)).then(() => deps.toast(`Undone: the merge of ${p.fileName} was removed.`));
+  deps.toast(`Merged ${p.fileName}: ${countText(p.diff.add)}.`, undo);
 };
 
 const replace = (deps) => async (typed) => {

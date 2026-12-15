@@ -86,3 +86,21 @@ test('replace lists: the plan replaces plan data; period goals and plain tasks s
   assert.deepEqual(lists.items.map((i) => i.id), ['it-3', 'it-1']);
   assert.deepEqual(Object.keys(lists).sort(), ['goals', 'items', 'milestones', 'pursuits', 'weekTargets']);
 });
+
+test('T8 grade S4: a goal whose title was edited by hand, with nothing new under it, is kept as yours, not added as an empty copy', () => {
+  const file = exportPlan(STATE, NOW);
+  const edited = { ...file, goals: file.goals.map((g) => (g.id === 'goal-1' ? { ...g, title: 'Ship a RAG demo — EDITED BY HAND' } : g)) };
+  const m = mergePlan(edited, STATE, (p) => `${p}-new`);
+  assert.deepEqual(m.writes, []);
+  const d = diffImport(edited, STATE);
+  assert.equal(d.add.goals, 0);
+  assert.deepEqual(d.kept, [{ kind: 'goal', title: 'Ship a RAG demo', as: 'Ship a RAG demo — EDITED BY HAND' }]);
+});
+
+test('T8 grade S4: an edited goal that brings a new milestone is added as its own goal, with that milestone', () => {
+  const file = exportPlan(STATE, NOW);
+  const edited = { ...file, goals: file.goals.map((g) => ({ ...g, title: 'Other goal' })),
+    milestones: [...file.milestones, { ...file.milestones[0], id: 'ms-9', title: 'New month' }] };
+  const m = mergePlan(edited, STATE, (p) => `${p}-new`);
+  assert.deepEqual(m.writes.map(([c, x]) => [c, x.id, x.goalId ?? null]), [['goals', 'goal-new', null], ['milestones', 'ms-9', 'goal-new']]);
+});

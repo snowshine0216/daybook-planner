@@ -6,8 +6,12 @@ import { countText } from '../lib/plan-io.js';
 const conflicts = (diff) => (diff.conflicts.length ? `<ul class="warnings">${diff.conflicts
   .map((c) => `<li>A second “${esc(c.title)}” (${c.kind}) will be added: one is already in your plan under another id.</li>`).join('')}</ul>` : '');
 
+// Same id, another title, nothing new under it: the user's version is kept (T8 grade S4).
+const kept = (diff) => ((diff.kept ?? []).length ? `<ul class="warnings pf-kept">${diff.kept
+  .map((k) => `<li>Kept your ${k.kind} “${esc(k.title)}”: the file calls it “${esc(k.as)}” and brings nothing new under it.</li>`).join('')}</ul>` : '');
+
 const preview = (p) => `<div class="pf-preview" id="plan-import-preview">
-  <p><b>${esc(p.fileName)}</b>: ${esc(countText(p.diff.add))}${p.diff.unchanged ? ` · ${p.diff.unchanged} already here` : ''}</p>${conflicts(p.diff)}
+  <p><b>${esc(p.fileName)}</b>: ${esc(countText(p.diff.add))}${p.diff.unchanged ? ` · ${p.diff.unchanged} already here` : ''}</p>${conflicts(p.diff)}${kept(p.diff)}
   <div class="row"><button type="button" class="btn accent" data-action="plan-merge"${p.status === 'merging' ? ' disabled' : ''}>Merge into my plan</button>
   <button type="button" class="btn" data-action="plan-import-cancel">Cancel</button></div>
   <details class="pf-replace"><summary>Replace my plan with this file instead…</summary>

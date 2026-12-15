@@ -7,7 +7,7 @@ import { planOf, planCtx } from './plan-io.js';
 const sum = (list) => list.reduce((a, x) => a + (Number(x.hours) || 0), 0);
 const doneOf = (blocks, ids) => sum(blocks.filter((b) => ids.includes(b.pursuitId) && b.status === 'done'));
 
-const burnTable = (series) => ['| Month | Planned | Done |', '|---|---|---|', ...series.map((p) => `| ${p.month} | ${p.planned} | ${p.done ?? ''} |`)].join('\n');
+const burnTable = (series) => ['| Month | Planned (cumulative) | Done (cumulative) |', '|---|---|---|', ...series.map((p) => `| ${p.month} | ${p.planned} | ${p.done ?? ''} |`)].join('\n');
 
 const milestoneLines = (plan, g) => plan.milestones.filter((m) => m.goalId === g.id).map((m) => {
   const done = doneOf(plan.blocks, plan.pursuits.filter((p) => p.milestoneId === m.id).map((p) => p.id));

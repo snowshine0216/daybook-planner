@@ -31,3 +31,9 @@ test('errors are listed; while merging the merge button is disabled', () => {
   const diff = diffImport(plan, EMPTY);
   assert.match(planFilePanel({ status: 'merging', fileName: 'p.json', plan, diff }), /data-action="plan-merge" disabled/);
 });
+
+test('T8 grade S4: the preview names a goal kept as yours', async () => {
+  const { planFilePanel } = await import('../../js/views/plan-file.js');
+  const html = planFilePanel({ status: 'preview', fileName: 'p.json', diff: { add: { goals: 0, milestones: 0, pursuits: 0, weekTargets: 0, blocks: 0 }, unchanged: 9, conflicts: [], kept: [{ kind: 'goal', title: 'Ship', as: 'Ship EDITED' }] } });
+  assert.match(html, /<li>Kept your goal “Ship”: the file calls it “Ship EDITED” and brings nothing new under it\.<\/li>/);
+});

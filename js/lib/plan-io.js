@@ -44,22 +44,36 @@ const plan2writes = (plan, state, makeId) => PLAN_LISTS.reduce((acc, name) => {
   return { map: { ...acc.map, ...map }, rows: [...acc.rows, ...rows.map((r) => ({ ...r, name }))] };
 }, { map: {}, rows: [] });
 
-export const mergePlan = (plan, state, makeId) => {
+// A goal, month or pursuit whose id is here under another title (edited by hand) and that brings nothing new under it
+// would be an empty copy: keep the user's instead (T8 grade S4). Children first, so a kept pursuit can leave its month empty.
+const written = (r) => r.op === 'add' || r.op === 'remap';
+const linksTo = (d, id) => d.goalId === id || d.milestoneId === id || d.pursuitId === id;
+const keepEmptyCopies = (rows) => ['pursuits', 'milestones', 'goals'].reduce((acc, name) => acc.map((r) => (r.name === name && r.op === 'remap'
+  && !acc.some((c) => written(c) && linksTo(c.d, r.id)) ? { ...r, op: 'kept' } : r)), rows);
+const planRows = (plan, state, makeId) => {
   const { map, rows } = plan2writes(plan, state, makeId);
+  return { map, rows: keepEmptyCopies(rows) };
+};
+
+export const mergePlan = (plan, state, makeId) => {
+  const { map, rows } = planRows(plan, state, makeId);
   const fix = relink(map);
-  const writes = rows.filter((r) => r.op !== 'skip').map((r) => [STORE[r.name], fix({ ...r.d, id: r.op === 'remap' ? r.id : r.d.id })]);
-  return { writes, remapped: Object.keys(map).length, skipped: rows.filter((r) => r.op === 'skip').length };
+  const writes = rows.filter(written).map((r) => [STORE[r.name], fix({ ...r.d, id: r.op === 'remap' ? r.id : r.d.id })]);
+  return { writes, remapped: rows.filter((r) => r.op === 'remap').length, skipped: rows.filter((r) => !written(r)).length };
 };
 
 const zero = () => Object.fromEntries(PLAN_LISTS.map((n) => [n, 0]));
 const TITLED = [['goals', 'goal'], ['pursuits', 'pursuit']];
 // Preview: what a merge would add, what is already here, and same-title things that would become a second copy.
+const KIND = { goals: 'goal', milestones: 'milestone', pursuits: 'pursuit' };
+const keptList = (rows, state) => rows.filter((r) => r.op === 'kept')
+  .map((r) => ({ kind: KIND[r.name], title: (state[STORE[r.name]] ?? []).find((d) => d.id === r.d.id)?.title ?? '', as: r.d.title }));
 export const diffImport = (plan, state) => {
-  const { rows } = plan2writes(plan, state, (p) => `${p}-preview`);
-  const add = rows.filter((r) => r.op !== 'skip').reduce((a, r) => ({ ...a, [r.name]: a[r.name] + 1 }), zero());
-  const conflicts = TITLED.flatMap(([name, kind]) => rows.filter((r) => r.name === name && r.op !== 'skip')
+  const { rows } = planRows(plan, state, (p) => `${p}-preview`);
+  const add = rows.filter(written).reduce((a, r) => ({ ...a, [r.name]: a[r.name] + 1 }), zero());
+  const conflicts = TITLED.flatMap(([name, kind]) => rows.filter((r) => r.name === name && written(r))
     .filter((r) => (state[name] ?? []).some((d) => d.title === r.d.title && d.id !== r.d.id)).map((r) => ({ kind, title: r.d.title })));
-  return { add, unchanged: rows.filter((r) => r.op === 'skip').length, conflicts };
+  return { add, unchanged: rows.filter((r) => r.op === 'skip').length, conflicts, kept: keptList(rows, state) };
 };
 
 const LABEL = [['goals', 'goal'], ['milestones', 'milestone'], ['pursuits', 'pursuit'], ['weekTargets', 'week target'], ['blocks', 'block']];
