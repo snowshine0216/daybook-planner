@@ -5,7 +5,9 @@ import { readFileSync, readdirSync, existsSync } from 'node:fs';
 import { join, relative } from 'node:path';
 
 export const sha256 = (text) => createHash('sha256').update(text).digest('hex');
-export const caseFiles = (casesDir) => readdirSync(casesDir, { withFileTypes: true }).filter((d) => d.isDirectory())
+// Cases promoted from traces (evals/cases/from-traces, gitignored) hold personal prompts and get gold separately: not locked.
+const NOT_GOLD = new Set(['from-traces']);
+export const caseFiles = (casesDir) => readdirSync(casesDir, { withFileTypes: true }).filter((d) => d.isDirectory() && !NOT_GOLD.has(d.name))
   .flatMap((d) => readdirSync(join(casesDir, d.name)).filter((f) => f.endsWith('.json')).map((f) => join(casesDir, d.name, f))).sort();
 
 export const lockOf = (root, casesDir) => ({ algorithm: 'sha256',
