@@ -53,3 +53,18 @@ test('bad input is refused with reasons, never a crash or a malformed plan (D7, 
 test('good input has no errors', () => {
   assert.equal(greedySchedule(F.CASE_A).errors, undefined);
 });
+
+test('a prerequisite goes early enough for what depends on it (T3 re-grade N2)', () => {
+  const input = { start: '2026-12-16', days: 1, availability: { weekday: [[8, 11], [12, 13]], weekend: [] }, dailyCapHours: 2, busy: [],
+    pursuits: [pursuit('p0', 1, { deadline: '2026-12-16', maxSession: 1 }), pursuit('p1', 1, { deadline: '2026-12-16', maxSession: 1, after: 'p0' })] };
+  const out = greedySchedule(input);
+  assert.deepEqual(out.unscheduled, []);
+  assert.deepEqual(validateSchedule(input, out), []);
+});
+
+test('a shortfall caused by a pinned dependent says so (T3 re-grade N7)', () => {
+  const input = { ...F.CASE_PREREQ, pins: [{ pursuitId: 'c2', date: '2026-12-16', slot: 7, hours: 1 }] };
+  const [short] = greedySchedule(input).unscheduled;
+  assert.equal(short.pursuitId, 'c1');
+  assert.match(short.reason, /pinned c2/);
+});

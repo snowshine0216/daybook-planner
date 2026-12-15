@@ -95,7 +95,7 @@ test('greedy spreads sessions across days instead of stacking one day', () => {
 
 test('checkSummary turns violations into the UI checks list', () => {
   const ok = checkSummary(F.CASE_A, F.GOOD_A, []);
-  assert.deepEqual(ok.map((c) => [c.id, c.ok]), [['busy', true], ['free', true], ['cap', true], ['deadline', true], ['effort', true], ['order', true], ['pins', true]]);
+  assert.deepEqual(ok.map((c) => [c.id, c.ok]), [['input', true], ['busy', true], ['free', true], ['cap', true], ['deadline', true], ['effort', true], ['order', true], ['pins', true]]);
   assert.match(ok.find((c) => c.id === 'effort').text, /10\/10 hours/);
   const bad = checkSummary(F.CASE_D, F.BAD_QWEN_D, validateSchedule(F.CASE_D, F.BAD_QWEN_D));
   assert.equal(bad.find((c) => c.id === 'cap').ok, false);

@@ -20,7 +20,8 @@ const randomInput = (r) => {
   const busy = Array.from({ length: r(5) }, () => ({ date: dates[r(days)], slot: 6 + r(15), hours: 1 + r(3) }));
   const overrides = r(3) === 0 ? { [dates[r(days)]]: r(2) ? [] : [[9, 11]] } : undefined;
   // Several pins on any pursuit, 1-3h, possibly overlapping, over the cap, or before their prerequisite (T3 grade D10).
-  const pins = r(3) === 0 ? Array.from({ length: 1 + r(3) }, () => ({ pursuitId: pursuits[r(pursuits.length)].id, date: dates[r(days)], slot: 6 + r(14), hours: 1 + r(3) })) : [];
+  const drawn = r(3) === 0 ? Array.from({ length: 1 + r(3) }, () => ({ pursuitId: pursuits[r(pursuits.length)].id, date: dates[r(days)], slot: 6 + r(14), hours: 1 + r(3) })) : [];
+  const pins = drawn.filter((p, i) => drawn.findIndex((q) => JSON.stringify(q) === JSON.stringify(p)) === i);
   return { start, days, availability: { weekday: windows(r), weekend: windows(r) }, overrides, dailyCapHours: 1 + r(5), busy, pursuits, pins };
 };
 
@@ -28,6 +29,7 @@ test('greedy never introduces its own violations (500 random inputs)', () => {
   const r = rng(20261215);
   Array.from({ length: 500 }, () => randomInput(r)).forEach((input, i) => {
     const out = greedySchedule(input);
+    assert.equal(out.errors, undefined, `case ${i}: generated input must be valid`);
     const own = llmViolations(validateSchedule(input, out));
     assert.deepEqual(own, [], `case ${i}: ${JSON.stringify({ input, out, own }).slice(0, 1500)}`);
   });
@@ -37,6 +39,7 @@ test('greedy accounts for every hour: placed + reported short = effort (or pins 
   const r = rng(7);
   Array.from({ length: 300 }, () => randomInput(r)).forEach((input) => {
     const out = greedySchedule(input);
+    assert.equal(out.errors, undefined, JSON.stringify(out.errors));
     input.pursuits.forEach((p) => {
       const placed = out.blocks.filter((b) => b.pursuitId === p.id).reduce((a, b) => a + b.hours, 0);
       const short = out.unscheduled.filter((u) => u.pursuitId === p.id).reduce((a, u) => a + u.hours, 0);

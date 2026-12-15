@@ -76,38 +76,44 @@ const effort = (c) => c.input.pursuits.flatMap((p) => {
 const pinsKept = (c) => c.input.pins.filter((p) => !c.blocks.some((b) => same(p, b)))
   .map((p) => v('pin_moved', `pinned ${label(p)} was moved or dropped`, { block: p }));
 
-const useful = (input, blocks) => input.pursuits.reduce((a, p) => a + Math.min(p.effortHours, sum(blocks.filter((b) => b.pursuitId === p.id))), 0);
+const useful = (input, blocks) => input.pursuits.map((p) => Math.min(p.effortHours, sum(blocks.filter((b) => b.pursuitId === p.id))));
+const total = (list) => list.reduce((a, n) => a + n, 0);
 
-// "No giving up on a feasible plan": the rule-based scheduler is a witness that more hours fit.
+// "No giving up on a feasible plan": the rule-based scheduler is a witness that more hours fit. Names the pursuits short.
 const gaveUp = (c) => {
-  const placed = useful(c.input, c.blocks);
-  if (placed >= c.input.pursuits.reduce((a, p) => a + p.effortHours, 0)) return [];
+  const mine = useful(c.input, c.blocks);
+  if (total(mine) >= total(c.input.pursuits.map((p) => p.effortHours))) return [];
   const best = useful(c.input, greedySchedule(c.input).blocks);
-  return best > placed ? [v('gave_up', `${placed}h placed, but ${best}h fit (the rule-based scheduler placed them)`)] : [];
+  if (total(best) <= total(mine)) return [];
+  const pursuits = c.input.pursuits.map((p, i) => ({ pursuitId: p.id, placed: mine[i], fits: best[i] })).filter((x) => x.fits > x.placed);
+  const detail = pursuits.map((x) => `${x.pursuitId} ${x.placed}h of ${x.fits}h`).join(', ');
+  return [v('gave_up', `${total(mine)}h placed, but ${total(best)}h fit (${detail})`, { pursuits })];
 };
 
 const RULES = [unknownPursuit, unknownShort, horizon, outside, overlap, dailyCap, deadline, session, prerequisite, effort, pinsKept, gaveUp];
 
 export const validateSchedule = (input, proposal, pins = input?.pins ?? []) => {
-  const bad = inputErrors(input);
+  const bad = inputErrors({ ...input, pins });
   if (bad.length) return bad;
   const shape = shapeErrors(proposal);
   if (shape.length) return shape;
   const { blocks } = proposal;
   const c = { input: { ...input, pins }, blocks, unscheduled: proposal.unscheduled ?? [], pinned: pinMask(pins, blocks),
-    byId: Object.fromEntries(input.pursuits.map((p) => [p.id, p])) };
+    byId: Object.assign(Object.create(null), Object.fromEntries(input.pursuits.map((p) => [p.id, p]))) };
   return RULES.flatMap((rule) => rule(c));
 };
 
 // Violations that are the LLM's fault (not caused only by the user's pinned blocks).
-export const llmViolations = (violations) => violations.filter((x) => !x.pin);
+// Input errors are the user's or the app's (fix the settings, not the plan), so they never trigger a repair.
+export const llmViolations = (violations) => violations.filter((x) => !x.pin && x.code !== 'input');
 
 const GROUPS = [
+  ['input', ['input'], () => 'Settings, free time and pursuits are valid'],
   ['busy', ['overlap'], (i) => `No overlap with ${(i.busy ?? []).length} busy event(s) or other blocks`],
   ['free', ['outside_availability', 'horizon'], () => 'All blocks are inside your free time'],
   ['cap', ['daily_cap', 'session_length'], (i) => `At most ${i.dailyCapHours}h a day; sessions within their limits`],
   ['deadline', ['deadline'], () => 'Every block is before its deadline'],
-  ['effort', ['input', 'shape', 'unknown_pursuit', 'effort_unaccounted', 'overscheduled', 'gave_up'], (i, p) => effortText(i, p)],
+  ['effort', ['shape', 'unknown_pursuit', 'effort_unaccounted', 'overscheduled', 'gave_up'], (i, p) => effortText(i, p)],
   ['order', ['prerequisite'], () => 'Prerequisites come first'],
   ['pins', ['pin_moved'], (i) => ((i.pins ?? []).length ? `${i.pins.length} pinned block(s) kept` : 'No pinned blocks')],
 ];

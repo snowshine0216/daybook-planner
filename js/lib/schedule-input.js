@@ -49,12 +49,26 @@ const pursuitsErrors = (pursuits) => {
 };
 
 const busyOk = (b) => validDate(b?.date) && int(b?.slot, 0, 23) && int(b?.hours, 1, 24) && b.slot + b.hours <= 24;
+const busyErrors = (busy = []) => (Array.isArray(busy) && busy.every(busyOk) ? [] : [err('busy events must be a list of {date, slot, hours}')]);
+
+// Pins come from the user's grid edits: well-formed, for a known pursuit, each pinned once.
+const pinsErrors = (pins = [], pursuits = []) => {
+  if (!Array.isArray(pins)) return [err('pins must be a list')];
+  const ids = new Set((Array.isArray(pursuits) ? pursuits : []).map((p) => p?.id));
+  const keys = pins.map((b) => JSON.stringify([b?.pursuitId, b?.date, b?.slot, b?.hours]));
+  return [
+    ...pins.filter((b) => !busyOk(b) || typeof b.pursuitId !== 'string').map(() => err('a pinned block is malformed')),
+    ...pins.filter((b) => busyOk(b) && typeof b.pursuitId === 'string' && !ids.has(b.pursuitId)).map((b) => err(`a pinned block belongs to unknown pursuit ${b.pursuitId}`)),
+    ...keys.filter((k, i) => keys.indexOf(k) !== i).map(() => err('the same block is pinned twice')),
+  ];
+};
 
 export const inputErrors = (input) => [
   ...(validDate(input?.start) ? [] : [err('start must be a real date')]),
   ...(int(input?.days, 1, 62) ? [] : [err('days must be 1-62')]),
   ...(int(input?.dailyCapHours, 1, 24) ? [] : [err('daily cap must be whole hours (1-24)')]),
   ...availabilityErrors(input ?? {}),
-  ...((input?.busy ?? []).every(busyOk) ? [] : [err('a busy event is malformed')]),
+  ...busyErrors(input?.busy),
   ...pursuitsErrors(input?.pursuits),
+  ...pinsErrors(input?.pins, input?.pursuits),
 ];

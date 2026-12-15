@@ -71,3 +71,26 @@ test('unscheduled needs whole hours and known pursuits (D8)', () => {
   ['0x6', true, 5.5, -1].forEach((hours) => assert.deepEqual(codes(short({ pursuitId: 'p1', hours })), ['shape'], String(hours)));
   assert.ok(codes(short({ pursuitId: 'ghost', hours: 1 })).includes('unknown_pursuit'));
 });
+
+test('a pursuit id like "constructor" is unknown, not a built-in (T3 re-grade N1)', () => {
+  const proposal = { blocks: [...F.GOOD_A.blocks, block('constructor', '2026-12-20', 14, 1)], unscheduled: [] };
+  assert.ok(codes(validateSchedule(F.CASE_A, proposal)).includes('unknown_pursuit'));
+});
+
+test('input errors are never the LLM’s fault and have their own check row (T3 re-grade N4)', async () => {
+  const { checkSummary } = await import('../../js/lib/schedule.js');
+  const input = { ...F.CASE_A, dailyCapHours: 2.5 };
+  const v = validateSchedule(input, F.GOOD_A);
+  assert.deepEqual(llmViolations(v), []);
+  const rows = checkSummary(input, F.GOOD_A, v);
+  assert.equal(rows[0].id, 'input');
+  assert.equal(rows[0].ok, false);
+  assert.ok(rows.find((r) => r.id === 'effort').ok);
+});
+
+test('gave_up names the pursuits that got fewer hours than fit (T3 re-grade N5)', () => {
+  const lazy = { blocks: F.GOOD_A.blocks.filter((b) => b.pursuitId === 'p1'), unscheduled: [{ pursuitId: 'p2', hours: 4 }] };
+  const [g] = validateSchedule(F.CASE_A, lazy).filter((v) => v.code === 'gave_up');
+  assert.deepEqual(g.pursuits, [{ pursuitId: 'p2', placed: 0, fits: 4 }]);
+  assert.match(g.message, /p2/);
+});
