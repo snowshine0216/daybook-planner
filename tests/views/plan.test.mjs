@@ -34,3 +34,9 @@ test('the goals box gets a fresh id after each save, and a draft named like an e
 test('bare-domain links render as https links but show the text as written', () => {
   assert.match(view(), /href="https:\/\/dataintensive\.net"[^>]*>dataintensive\.net</);
 });
+
+test('the regenerate confirm says what it replaces; links are a wrapping text area (T4 re-grade N-e, N8)', () => {
+  const html = view({ intake: { status: 'ready', drafts: [D('d1', { resources: ['https://a.com/x', 'b.io'] })], warnings: [] } });
+  assert.match(html, /data-confirm="Replace the rows below\?"/);
+  assert.match(html, /<textarea id="dr-d1-resources"[^>]*>https:\/\/a\.com\/x\nb\.io<\/textarea>/);
+});

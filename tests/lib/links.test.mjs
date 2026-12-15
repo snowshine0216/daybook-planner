@@ -30,3 +30,15 @@ test('occurrences counts how often a link appears in the text', () => {
   assert.equal(occurrences('a https://x.io/p b https://x.io/p', 'https://x.io/p'), 2);
   assert.equal(occurrences('a https://x.io/p', 'https://y.io'), 0);
 });
+
+test('a copy cut off before the rest of the link is refused (T4 re-grade NS1); a script change after a word is not a cut', () => {
+  const text = '读 https://zh.wikipedia.org/wiki/卡尔曼滤波 and https://en.wikipedia.org/wiki/Kalman_filter_(disambiguation)';
+  assert.equal(isVerbatimLink(text, 'https://zh.wikipedia.org/wiki/'), false);
+  assert.equal(isVerbatimLink(text, 'https://en.wikipedia.org/wiki/Kalman_filter_'), false);
+  assert.ok(isVerbatimLink(text, 'https://en.wikipedia.org/wiki/Kalman_filter_(disambiguation)'));
+  assert.ok(isVerbatimLink('https://a.com/xを読む', 'https://a.com/x'));
+});
+
+test('angle brackets and quotes end a link (T4 re-grade N-b)', () => {
+  assert.deepEqual(extractLinks('<https://a.com/x> and "https://b.com/y"'), ['https://a.com/x', 'https://b.com/y']);
+});

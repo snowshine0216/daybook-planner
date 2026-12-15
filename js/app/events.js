@@ -8,7 +8,7 @@ const VIEW_UNIT = { day: 'day', week: 'week', month: 'month' };
 const arm = (btn) => {
   const text = btn.textContent;
   btn.dataset.armed = '1';
-  btn.textContent = 'Confirm?';
+  btn.textContent = btn.dataset.confirm || 'Confirm?';
   setTimeout(() => { if (btn.isConnected) { btn.dataset.armed = ''; btn.textContent = text; } }, 3000);
 };
 

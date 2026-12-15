@@ -31,27 +31,29 @@ const understand = (deps) => async (text, model) => {
 const saveDrafts = (deps) => async (rows) => {
   const problem = firstProblem(rows, deps.getState().today);
   if (problem) { deps.toast(problem); return; }
-  const ids = Object.fromEntries(rows.map((r) => [r.draftId, deps.makeId('pur')]));
+  const ids = Object.fromEntries(rows.map((r) => [r.draftId, r.savedAs ?? deps.makeId('pur')]));
   const docs = rows.map((r) => newPursuit({ ...r, prerequisites: (r.prerequisites ?? []).map((d) => ids[d]).filter(Boolean) }, deps.now(), ids[r.draftId]));
   const written = await Promise.all(docs.map((d) => deps.put('pursuits', d)));
-  if (!written.every(Boolean)) return; // the store already said why; the drafts stay for another try
+  // The store already said why. The drafts stay, keeping their ids, so a retry overwrites instead of duplicating.
+  if (!written.every(Boolean)) { setIntake(deps, { drafts: rows.map((r) => ({ ...r, savedAs: ids[r.draftId] })) }); return; }
   report(deps, { action: 'saved', ...reviewOutcome(deps.getState().intake?.proposed ?? [], rows) }, { saved: docs.length });
   deps.setState((s) => ({ intake: null, intakeRound: (s.intakeRound ?? 0) + 1 }));
   deps.toast(`Saved ${docs.length} pursuit${docs.length === 1 ? '' : 's'}.`);
 };
 
-const addDraft = ({ setState }) => () => setState((s) => {
-  const drafts = s.intake?.drafts ?? [];
+// Add / drop take the rows as typed (when the form is open), so the re-render shows the user's values.
+const addDraft = ({ setState }) => (typed) => setState((s) => {
+  const drafts = typed ?? s.intake?.drafts ?? [];
   return { intake: { status: 'ready', warnings: [], proposed: [], ...(s.intake ?? {}), drafts: [...drafts, { ...BLANK, draftId: nextDraftId(drafts) }] } };
 });
 
-const savePursuit = (deps) => (id, patch) => {
+const savePursuit = (deps) => async (id, patch) => {
   const p = deps.getState().pursuits.find((x) => x.id === id);
   if (!p) return;
   const next = editPursuit(p, patch, deps.now());
   const problem = pursuitProblems(next, next.deadline !== p.deadline ? deps.getState().today : null)[0];
   if (problem) { deps.toast(`Not saved: ${problem}.`); return; }
-  deps.put('pursuits', next);
+  if (!(await deps.put('pursuits', next))) return; // the store said why; the form keeps the typed values
   deps.setState({ editingPursuit: null });
 };
 
@@ -65,9 +67,9 @@ const deletePursuit = (deps) => (id) => {
 export const createPlanActions = (deps) => ({
   understand: understand(deps),
   saveDrafts: saveDrafts(deps),
-  discard: () => { report(deps, { action: 'discarded' }, { saved: 0 }); deps.setState({ intake: null }); },
+  discardIntake: () => { report(deps, { action: 'discarded' }, { saved: 0 }); deps.setState({ intake: null }); },
   addDraft: addDraft(deps),
-  dropDraft: (id) => setIntake(deps, { drafts: (deps.getState().intake?.drafts ?? []).filter((d) => d.draftId !== id)
+  dropDraft: (id, typed) => setIntake(deps, { drafts: (typed ?? deps.getState().intake?.drafts ?? []).filter((d) => d.draftId !== id)
     .map((d) => ({ ...d, prerequisites: (d.prerequisites ?? []).filter((p) => p !== id) })) }),
   savePursuit: savePursuit(deps),
   deletePursuit: deletePursuit(deps),

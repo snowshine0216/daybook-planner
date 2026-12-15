@@ -34,7 +34,7 @@ test('arrange runs the flow with the cap and model, writes validate spans and ou
 test('accept writes linked items, reports the outcome and an apply span; the toast undo removes them', async () => {
   const { box, a } = harness();
   await a.arrange('deepseek-flash', 3);
-  await a.accept();
+  await a.acceptArrangement();
   assert.equal(box.puts.length, 1);
   const [, item] = box.puts[0];
   assert.deepEqual([item.pursuitId, item.date, item.slot, item.hours, item.title], ['p1', '2026-12-16', 19, 2, 'DDIA']);
@@ -57,7 +57,7 @@ test('nothing to plan → a toast and no call', async () => {
 test('discard reports the outcome and clears the proposal', async () => {
   const { box, a } = harness();
   await a.arrange('deepseek-flash', 3);
-  a.discard();
+  a.discardArrangement();
   assert.deepEqual(box.outcomes.at(-1)[1].user.action, 'discarded');
   assert.equal(box.state.arrangement, null);
   assert.deepEqual(box.puts, []);
@@ -67,7 +67,7 @@ test('a failed write keeps the proposal and does not claim success (T4 grade S7,
   const { box, deps } = harness();
   const a = createArrangeActions({ ...deps, put: async () => false });
   await a.arrange('deepseek-flash', 3);
-  await a.accept();
+  await a.acceptArrangement();
   assert.equal(box.state.arrangement.status, 'ready');
   assert.ok(!box.toasts.some((t) => /Added/.test(t.m)));
 });

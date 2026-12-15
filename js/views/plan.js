@@ -28,7 +28,7 @@ const intakePanel = (intake, model, round) => `<section class="panel plan-intake
   <label class="sr" for="intake-text-${round}">Your goals</label>
   <textarea id="intake-text-${round}" name="goals" data-intake-text data-keep rows="6" placeholder="1. Read DDIA ch.1-3 by next Friday https://dataintensive.net/">${esc(intake?.text ?? '')}</textarea>
   <div class="row">
-    <button type="button" class="btn primary" data-action="intake-run"${intake?.drafts?.length ? ' data-confirm' : ''}${intake?.status === 'running' ? ' disabled' : ''}>Understand</button>
+    <button type="button" class="btn primary" data-action="intake-run"${intake?.drafts?.length ? ' data-confirm="Replace the rows below?"' : ''}${intake?.status === 'running' ? ' disabled' : ''}>Understand</button>
     <label class="muted" for="intake-model">Model</label><select id="intake-model" data-keep>${options(MODELS, model)}</select>
     <span class="muted" role="status" id="intake-status">${statusLine(intake)}</span>
   </div>
@@ -47,7 +47,7 @@ const draftRow = (d, titles, removable = true, existing = new Set()) => `<tr dat
   <td>${field(d, 'effortHours', `type="number" min="1" max="1000" value="${d.effortHours}" aria-label="Effort in hours" class="num"`)}</td>
   <td>${field(d, 'deadline', `type="date" value="${esc(d.deadline ?? '')}" aria-label="Deadline"`)}</td>
   <td class="nowrap">${field(d, 'minSession', `type="number" min="1" max="12" value="${d.minSession}" aria-label="Shortest session (h)" class="num"`)}–${field(d, 'maxSession', `type="number" min="1" max="12" value="${d.maxSession}" aria-label="Longest session (h)" class="num"`)}</td>
-  <td>${field(d, 'resources', `value="${esc(d.resources.join(' '))}" aria-label="Links (space separated)"`)}</td>
+  <td><textarea id="dr-${esc(d.draftId)}-resources" name="${esc(d.draftId)}.resources" data-keep rows="2" aria-label="Links (one per line)">${esc(d.resources.join('\n'))}</textarea></td>
   ${removable ? dropCell(d) : ''}
 </tr>`;
 

@@ -42,4 +42,5 @@ const discard = (deps) => () => {
   deps.setState({ arrangement: null });
 };
 
-export const createArrangeActions = (deps) => ({ arrange: run(deps), accept: accept(deps), discard: discard(deps) });
+// Names must not collide with the intake actions: both sets are merged into one `plan` object (T4 re-grade D1).
+export const createArrangeActions = (deps) => ({ arrange: run(deps), acceptArrangement: accept(deps), discardArrangement: discard(deps) });

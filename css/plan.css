@@ -10,8 +10,9 @@
 .ptable td small { display: block; }
 .ptable input { width: 100%; min-width: 7em; }
 .ptable input.num { width: 4.5em; min-width: 0; }
-.ptable input[name$=".title"] { min-width: 16em; }
-.ptable input[name$=".resources"] { min-width: 18em; }
+.ptable input[name$=".title"] { min-width: 12em; }
+.ptable textarea[name$=".resources"] { width: 100%; min-width: 13em; font: inherit; font-size: 13px; border: 1px solid var(--rule); border-radius: 7px; background: var(--panel); color: var(--ink); padding: 4px 8px; resize: vertical; word-break: break-all; }
+.ptable select[name$=".kind"] { min-width: 7.5em; }
 .ptable small.warn { color: var(--accent); font-weight: 600; }
 .ptable .nowrap, .nowrap { white-space: nowrap; }
 .ptable .links a { word-break: break-all; }
@@ -27,3 +28,4 @@
 .wp-day { display: grid; gap: 4px; align-content: start; border: 1px solid var(--line); border-radius: 8px; padding: 6px; font-size: 13px; min-height: 64px; }
 .wp-block { display: block; background: color-mix(in srgb, var(--growth, var(--accent)) 14%, var(--panel)); border-radius: 6px; padding: 3px 6px; }
 .plan .row input.num { width: 5em; flex: none; min-height: 36px; }
+.ptable input[type="date"] { min-width: 0; width: 9.5em; }

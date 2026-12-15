@@ -18,7 +18,7 @@ const understand = async (page, { shot, check }) => {
   await page.getByRole('button', { name: 'Understand' }).click();
   await expect(page.locator('#intake-drafts tbody tr')).toHaveCount(3);
   await shot('drafts');
-  const links = await page.locator('#intake-drafts input[name$=".resources"]').evaluateAll((els) => els.map((e) => e.value));
+  const links = await page.locator('#intake-drafts textarea[name$=".resources"]').evaluateAll((els) => els.map((e) => e.value));
   check('3 drafts, each with its URL copied verbatim', JSON.stringify(links) === JSON.stringify(URLS), links);
   check('no warnings on a clean answer', (await page.locator('#intake-drafts .warnings li').count()) === 0);
 };
@@ -70,10 +70,25 @@ const editAndDelete = async (page, { shot, check }) => {
   check('deleting asks to confirm, then removes it from disk', !(await pursuits(page)).some((p) => p.title.includes('backtrader')));
 };
 
+// T4 re-grade D1: Discard closes the drafts and records "discarded" on that intake call, not on any other.
+const discardDrafts = async (page, { shot, check }) => {
+  await page.locator('[data-intake-text]').fill(TEXT);
+  await page.getByRole('button', { name: 'Understand' }).click();
+  await expect(page.locator('#intake-drafts tbody tr')).toHaveCount(3);
+  await page.locator('#intake-drafts').getByRole('button', { name: 'Discard' }).click();
+  await expect(page.locator('#intake-drafts')).toHaveCount(0);
+  await shot('discarded');
+  check('Discard closes the drafts and saves nothing', (await pursuits(page)).length === 2);
+  const actions = async () => (await getJson(page, '/api/traces')).filter((t) => t.job === 'intake.parse').map((t) => t.outcome?.user?.action).sort();
+  await expect.poll(actions).toEqual(['discarded', 'saved']);
+  check('the discarded intake call records "discarded"; the saved one is untouched', true, await actions());
+};
+
 test('J2 type goals → 3 pursuits', async ({ page, evidence }) => {
   await understand(page, evidence);
   await editAndSave(page, evidence);
   await traced(page, evidence);
   await survivesReload(page, evidence);
   await editAndDelete(page, evidence);
+  await discardDrafts(page, evidence);
 });

@@ -99,3 +99,37 @@ test('a failed write keeps the drafts and does not claim success (T4 grade S7)',
   assert.equal(box.state.intake.status, 'ready');
   assert.ok(!box.toasts.some(([m]) => /Saved/.test(m)));
 });
+
+test('add / drop row keep what the user typed, so labels like "after X" use the typed title (T4 re-grade N3)', async () => {
+  const { box, plan } = harness();
+  await plan.understand(TEXT, 'deepseek-flash');
+  const typed = box.state.intake.drafts.map((d, i) => (i === 0 ? { ...d, title: 'Typed title' } : d));
+  plan.addDraft(typed);
+  assert.equal(box.state.intake.drafts[0].title, 'Typed title');
+  assert.equal(box.state.intake.drafts.length, 4);
+  plan.dropDraft(box.state.intake.drafts[3].draftId, box.state.intake.drafts.map((d, i) => (i === 1 ? { ...d, effortHours: 9 } : d)));
+  assert.deepEqual([box.state.intake.drafts.length, box.state.intake.drafts[1].effortHours], [3, 9]);
+});
+
+test('a failed edit write keeps the edit form open (N-c)', async () => {
+  const { box } = harness();
+  box.state = { ...box.state, pursuits: [{ id: 'p1', kind: 'book', title: 'A', effortHours: 4, deadline: '2026-12-30', minSession: 1, maxSession: 2, resources: [], prerequisites: [], status: 'active' }], editingPursuit: 'p1' };
+  const failing = createPlanActions({ ...depsOf(box), put: async () => false });
+  await failing.savePursuit('p1', { effortHours: 9 });
+  assert.equal(box.state.editingPursuit, 'p1');
+});
+
+test('a retry after a partly failed save reuses the same ids, so no row is stored twice (N-d)', async () => {
+  const { box, plan } = harness();
+  await plan.understand(TEXT, 'deepseek-flash');
+  const seen = [];
+  const n = { v: 0 };
+  const ids = { makeId: (p) => `${p}-${(n.v += 1)}` };
+  const flaky = createPlanActions({ ...depsOf(box), ...ids, put: async (_, d) => { seen.push(d.id); return seen.length !== 2; } });
+  await flaky.saveDrafts(box.state.intake.drafts);
+  const first = [...seen];
+  seen.length = 0;
+  await createPlanActions({ ...depsOf(box), ...ids, put: async (_, d) => { seen.push(d.id); return true; } }).saveDrafts(box.state.intake.drafts);
+  assert.deepEqual(seen, first);
+  assert.equal(new Set(first).size, 3);
+});

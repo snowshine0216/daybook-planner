@@ -8,17 +8,24 @@ const readRow = (form, prefix, base) => {
     deadline: v.deadline || null, resources: v.resources.split(/\s+/).filter(Boolean) };
 };
 
+// The draft rows as typed: add / drop re-render the form, so they take the typed values with them.
+const typedDrafts = (getState) => {
+  const form = document.getElementById('intake-drafts');
+  const drafts = getState().intake?.drafts;
+  return form && drafts ? drafts.map((d) => readRow(form, d.draftId, d)) : undefined;
+};
+
 export const planHandlers = ({ getState, setState, plan }) => ({
   'intake-run': () => plan.understand(document.querySelector('[data-intake-text]')?.value ?? '', document.getElementById('intake-model')?.value ?? getState().intakeModel),
-  'intake-discard': () => plan.discard(),
-  'draft-add': () => plan.addDraft(),
-  'draft-drop': (d) => plan.dropDraft(d.id),
+  'intake-discard': () => plan.discardIntake(),
+  'draft-add': () => plan.addDraft(typedDrafts(getState)),
+  'draft-drop': (d) => plan.dropDraft(d.id, typedDrafts(getState)),
   'pursuit-edit': (d) => setState({ editingPursuit: d.id }),
   'pursuit-cancel': () => setState({ editingPursuit: null }),
   'pursuit-del': (d) => plan.deletePursuit(d.id),
   'arrange-run': () => plan.arrange(document.getElementById('plan-model')?.value ?? getState().planModel, Number(document.getElementById('plan-cap')?.value) || getState().planCap),
-  'arrange-accept': () => plan.accept(),
-  'arrange-discard': () => plan.discard(),
+  'arrange-accept': () => plan.acceptArrangement(),
+  'arrange-discard': () => plan.discardArrangement(),
 });
 
 export const planForms = ({ getState, plan }) => ({
