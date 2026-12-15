@@ -21,6 +21,10 @@ const MODES = {
   flaky: (res) => { flaky.n += 1; return flaky.n === 1 ? reply(res, 500, { error: 'boom' }) : reply(res, 200, OK); },
   badjson: (res) => reply(res, 200, { ...OK, choices: [{ message: { content: 'not json' }, finish_reason: 'length' }] }),
   bad400: (res) => reply(res, 400, { error: { message: 'bad request' } }),
+  slowbody: (res) => { res.writeHead(200, { 'content-type': 'application/json' }); res.write('{"choices":'); setTimeout(() => res.end(`${JSON.stringify(OK.choices)},"usage":{}}`), 400); },
+  always500: (res) => reply(res, 503, { error: { message: 'overloaded' } }),
+  nullbody: (res) => { res.writeHead(200, { 'content-type': 'application/json' }); res.end('null'); },
+  html: (res) => { res.writeHead(200, { 'content-type': 'text/html' }); res.end('<html>gateway</html>'); },
 };
 const stub = createServer((req, res) => {
   const chunks = [];
@@ -38,7 +42,7 @@ const registry = (base) => Object.fromEntries(Object.keys(MODES).map((m) => [m, 
 before(async () => {
   await new Promise((r) => stub.listen(0, '127.0.0.1', r));
   const base = `http://127.0.0.1:${stub.address().port}`;
-  gw = createGateway({ registry: registry(base), env: { STUB_KEY: KEY }, traces: createTraceStore({ dir }), prices: PRICES, timeoutMs: 150, now: () => '2026-12-16T02:30:00.000Z' });
+  gw = createGateway({ registry: registry(base), env: { STUB_KEY: KEY }, traces: createTraceStore({ dir }), prices: PRICES, timeoutMs: 150, retryDelayMs: 0, now: () => '2026-12-16T02:30:00.000Z' });
 });
 after(() => new Promise((r) => stub.close(r)));
 
@@ -121,4 +125,67 @@ test('outcome and label updates fold onto the trace; parentId links a repair to 
   assert.deepEqual(all.map((t) => [t.job, t.parentId]), [['test.job', null], ['test.repair', first.id]]);
   assert.deepEqual(all[0].outcome, { validator: { violations: ['cap'] }, repairedBy: repair.id });
   assert.deepEqual(all[0].labels, ['cap-violation']);
+});
+
+test('timeout while the body is still streaming is a timeout, and is retried (T2 grade B1)', async () => {
+  const r = await ask('slowbody');
+  assert.equal(r.status, 'timeout');
+  assert.deepEqual((await tracesOf(r)).map((t) => [t.attempt, t.status]), [[1, 'timeout'], [2, 'timeout']]);
+});
+
+test('5xx on both attempts: two http_error traces (T2 grade S2)', async () => {
+  const r = await ask('always500');
+  assert.deepEqual((await tracesOf(r)).map((t) => [t.status, t.response.httpStatus]), [['http_error', 503], ['http_error', 503]]);
+  assert.match(r.error, /overloaded/);
+});
+
+test('a thrown network error is network_error, retried once, one trace each (T2 grade S2)', async () => {
+  const boom = createGateway({ registry: registry('http://127.0.0.1:9'), env: { STUB_KEY: KEY }, traces: createTraceStore({ dir }), prices: PRICES, timeoutMs: 150, retryDelayMs: 0,
+    fetchFn: async () => { throw new TypeError('fetch failed'); } });
+  const r = await boom.call({ job: 'test.job', model: 'ok', messages: [{ role: 'user', content: 'hi' }] });
+  assert.deepEqual((await tracesOf(r)).map((t) => t.status), ['network_error', 'network_error']);
+});
+
+test('a 200 with a null or non-JSON body is bad_response, not ok (T2 grade S3)', async () => {
+  assert.equal((await ask('nullbody')).status, 'bad_response');
+  assert.equal((await ask('html', { json: false })).status, 'bad_response');
+});
+
+test('params cannot override model, messages, stream or response_format (T2 grade S1)', async () => {
+  await ask('ok', { params: { model: 'other', messages: [], stream: true, response_format: { type: 'text' }, temperature: 0.1, max_tokens: 50 } });
+  const body = seen.at(-1).body;
+  assert.equal(body.model, 'ok');
+  assert.deepEqual(body.messages, [{ role: 'user', content: 'hi' }]);
+  assert.equal(body.stream, undefined);
+  assert.deepEqual(body.response_format, { type: 'json_object' });
+  assert.equal(body.temperature, 0.1);
+  assert.equal(body.max_tokens, 50);
+});
+
+test('trace time and price band come from when the call started, not when it ended (T2 grade N1)', async () => {
+  const clock = { t: '2026-12-16T03:59:59.900Z' };                     // 11:59:59.9 Beijing: peak
+  const slowFetch = async (...a) => { clock.t = '2026-12-16T04:00:00.500Z'; return fetch(...a); };  // ends 12:00:00.5: off-peak
+  const g = createGateway({ registry: registry(`http://127.0.0.1:${stub.address().port}`), env: { STUB_KEY: KEY }, traces: createTraceStore({ dir }), prices: PRICES, retryDelayMs: 0, fetchFn: slowFetch, now: () => clock.t });
+  const r = await g.call({ job: 'test.job', model: 'deepseek-flash', messages: [{ role: 'user', content: 'hi' }], json: true });
+  const [t] = await tracesOf(r);
+  assert.equal(t.ts, '2026-12-16T03:59:59.900Z');
+  assert.equal(t.cost.band, 'peak');
+});
+
+test('provider error text is redacted before it is stored (T2 grade N3)', async () => {
+  const leak = createGateway({ registry: registry('http://127.0.0.1:9'), env: { STUB_KEY: KEY }, traces: createTraceStore({ dir }), prices: PRICES, retryDelayMs: 0,
+    fetchFn: async () => new Response(JSON.stringify({ error: { message: 'Incorrect API key provided: sk-abc123XYZ and ****ab12' } }), { status: 401 }) });
+  const r = await leak.call({ job: 'test.job', model: 'ok', messages: [{ role: 'user', content: 'hi' }] });
+  const stored = JSON.stringify(await tracesOf(r));
+  assert.doesNotMatch(stored, /sk-abc123XYZ|\*{4}ab12/);
+  assert.match(r.error, /\[redacted\]/);
+});
+
+test('a failed trace write does not lose the answer; it is reported as traceError (T2 grade N5)', async () => {
+  const broken = { append: async () => { throw new Error('disk full'); } };
+  const g = createGateway({ registry: registry(`http://127.0.0.1:${stub.address().port}`), env: { STUB_KEY: KEY }, traces: broken, prices: PRICES, retryDelayMs: 0 });
+  const r = await g.call({ job: 'test.job', model: 'ok', messages: [{ role: 'user', content: 'hi' }], json: true });
+  assert.equal(r.ok, true);
+  assert.deepEqual(r.json, { a: 1 });
+  assert.equal(r.traceError, 'disk full');
 });

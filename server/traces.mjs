@@ -1,6 +1,9 @@
-// Trace store (I/O): append-only JSONL, one file per local day in data/traces/. Updates are appended, then folded on read.
+// Trace store (I/O): append-only JSONL, one file per local day in data/traces/.
+// Outcome/label updates go into the same day file as their trace, so date-range reads always see them.
+// Spans record the deterministic steps of a pipeline (validate, repair prompt, fallback, user review).
 import { appendFile, mkdir, readdir, readFile } from 'node:fs/promises';
 import { join } from 'node:path';
+import { randomUUID } from 'node:crypto';
 import { foldTraces, traceDay } from '../js/lib/traces.js';
 
 const parseLines = (text) => text.split('\n').filter(Boolean).flatMap((l) => { try { return [JSON.parse(l)]; } catch { return []; } });
@@ -18,11 +21,19 @@ export const createTraceStore = ({ dir, offsetHours = 8, now = () => new Date().
   };
   const files = async ({ from = '0000-00-00', to = '9999-99-99' } = {}) => (await readdir(root).catch(() => []))
     .filter((f) => f.endsWith('.jsonl') && f.slice(0, 10) >= from && f.slice(0, 10) <= to).sort();
-  const list = async (range) => {
+  const records = async (range) => {
     await tail.p.catch(() => {});
     const texts = await Promise.all((await files(range)).map((f) => readFile(join(root, f), 'utf8')));
-    return foldTraces(texts.flatMap(parseLines));
+    return texts.flatMap(parseLines);
   };
-  const update = (id, type, payload) => append(type === 'labels' ? { type, id, labels: payload } : { type: 'outcome', id, outcome: payload }, now());
-  return { append, list, update, files };
+  const list = async (range) => foldTraces(await records(range));
+  const update = async (id, type, payload) => {
+    const trace = (await records()).find((r) => r.type === 'trace' && r.id === id);
+    if (!trace) return false;
+    await append(type === 'labels' ? { type, id, labels: payload } : { type: 'outcome', id, outcome: payload }, trace.ts);
+    return true;
+  };
+  const span = ({ at = now(), ...s }) => append({ type: 'span', id: `sp_${randomUUID()}`, ts: at, ...s }, at);
+  const spans = async (traceId) => (await records()).filter((r) => r.type === 'span' && r.traceId === traceId);
+  return { append, list, update, span, spans, files };
 };

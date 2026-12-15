@@ -57,3 +57,14 @@ test('outcome PATCH and labels PUT are folded into the trace', async () => {
   assert.deepEqual(t.labels, ['tone']);
   assert.equal((await api('/api/traces/nope/labels', { method: 'PUT', body: '{"labels":"x"}' })).status, 400);
 });
+
+test('malformed percent-encoding is a 4xx, never a crash (T2 grade B2)', async () => {
+  assert.ok([400, 404].includes((await api('/api/llm/%E0')).status));
+  assert.ok([400, 404].includes((await api('/api/traces/%E0/labels', { method: 'PUT', body: '{"labels":[]}' })).status));
+  assert.ok([400, 404].includes((await api('/api/data/%E0')).status));
+  assert.equal((await api('/api/health')).status, 200, 'server still alive');
+});
+
+test('labels for an unknown trace id → 404', async () => {
+  assert.equal((await api('/api/traces/tr_nope/labels', { method: 'PUT', body: '{"labels":["x"]}' })).status, 404);
+});

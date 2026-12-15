@@ -86,3 +86,7 @@ test('foldTraces applies updates even when they were read before their trace (cl
   ]);
   assert.deepEqual(folded[0].labels, ['x']);
 });
+
+test('usage with more cached than input tokens is clamped (no negative cost lines)', () => {
+  assert.deepEqual(normalizeUsage({ prompt_tokens: 5, completion_tokens: 1, prompt_cache_hit_tokens: 9 }), { input: 5, inputCached: 5, output: 1, reasoning: 0 });
+});

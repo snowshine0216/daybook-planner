@@ -55,7 +55,7 @@ Daybook is a personal day/week/month planner and journal (vanilla ES modules, no
 | Module id | Responsibility | Depends on |
 |---|---|---|
 | `local-server` | Static files, `GET/PUT/DELETE /api/data/:collection/:id`, snapshots, `createServerStore` in the browser | — |
-| `llm-gateway` | `POST /api/llm/:job`: provider registry, JSON mode, 60s timeout, retry once, structured errors. **Every call goes through `traceCall`** | `local-server`, `traces` (store) |
+| `llm-gateway` | `POST /api/llm/:job`: provider registry (`server/providers.mjs`), JSON mode, 60s timeout, retry once after a 1s backoff, structured errors (`server/llm.mjs`). **Every attempt writes one trace**; deterministic pipeline steps write spans | `local-server`, `traces` (store) |
 | `traces` | Trace schema (pure), JSONL store (append-only, by day), cost calc from `config/prices.json`, span tree per pipeline (`traceId`, `spanId`, `parentId`), outcome updates (`PATCH /api/traces/:id/outcome`), labels, query API, JSONL export, "promote to eval case". Traces screen | `local-server` |
 | `pursuits` | `pursuits` collection (kind, title, effortHours, deadline, min/maxSession, resources[], prerequisites[], goalId?, milestoneId?, pinned). Intake parse (LLM) + edit. Progress = done hours of linked blocks | `local-server`, `llm-gateway` |
 | `scheduler` | Pure `validateSchedule(input, proposal, pins)` and `greedySchedule(input, pins)`. Propose → validate → repair → fallback. **Availability** = weekly template + per-date overrides (`availability` collection). Editable week grid with live checks. Accept → linked task items | `pursuits` |
@@ -89,7 +89,7 @@ One record per provider call. A pipeline (e.g. one "arrange" click) is a **trace
   "labels": ["cap-violation"] }
 ```
 
-- **Coverage is enforced.** `npm run check` fails if any file other than `server/llm.mjs` calls a provider URL or sends `Authorization` headers. A gateway test asserts that every response path writes exactly one trace, including timeouts and thrown errors.
+- **Coverage is enforced.** `npm run check` fails if any file other than the gateway (`server/llm.mjs`, `server/providers.mjs`) calls a provider URL or sends `Authorization` headers. A gateway test asserts that every response path writes exactly one trace, including timeouts and thrown errors.
 - **Deterministic spans** (validate, repair-prompt build, greedy fallback, apply) are recorded with `totalMs` and their result, so the time a user waits can be broken down end to end.
 - **User outcome is the implicit label.** Accepted as-is, accepted with N edits, regenerated or dismissed is written back to the trace. "Accepted with edits" and "dismissed" are the first places to look in error analysis.
 - **Error-analysis workflow** (Traces screen): filter by job / model / status / outcome / label / date → open a trace (span waterfall, messages, raw output, parsed output, violations, cost lines) → add free-text failure labels (open coding) → label counts by job×model (axial coding) → **Promote to eval case** copies the input into `evals/cases/from-traces/` *without* a gold answer (gold is written separately: builder ≠ grader).

@@ -1,10 +1,11 @@
 // Live smoke (T2 evidence): one tiny JSON call per model through the real gateway → one trace each.
-// Usage: node scripts/smoke-llm.mjs [model ...]   Env: provider keys (see FACTS.md). Writes verification/smoke/<day>-llm.json.
+// Usage: node scripts/smoke-llm.mjs [model ...]   Env: provider keys (see FACTS.md). Writes verification/smoke/<Beijing day>-llm.json.
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { createGateway } from '../server/llm.mjs';
 import { createRegistry } from '../server/providers.mjs';
 import { createTraceStore } from '../server/traces.mjs';
+import { traceDay } from '../js/lib/traces.js';
 
 const ROOT = new URL('..', import.meta.url).pathname;
 const dataDir = process.env.DAYBOOK_DATA_DIR ?? join(ROOT, 'data');
@@ -23,4 +24,4 @@ for (const model of models) {
 }
 const out = join(ROOT, 'verification/smoke');
 mkdirSync(out, { recursive: true });
-writeFileSync(join(out, `${new Date().toISOString().slice(0, 10)}-llm.json`), `${JSON.stringify(results, null, 2)}\n`);
+writeFileSync(join(out, `${traceDay(new Date().toISOString())}-llm.json`), `${JSON.stringify(results, null, 2)}\n`);

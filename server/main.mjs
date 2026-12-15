@@ -44,7 +44,7 @@ const router = (store, llm, port) => (req, res) => {
 export const startServer = ({ port = 4317, dataDir = join(ROOT, 'data'), today = localDay, llm } = {}) => new Promise((resolve) => {
   const box = {};
   const route = router(createFsStore({ dir: dataDir, today }), llmContext(dataDir, llm), () => box.server.address().port);
-  const server = createServer((req, res) => Promise.resolve(route(req, res)).catch((e) => sendJson(res, 500, { error: e.message })));
+  const server = createServer((req, res) => Promise.resolve().then(() => route(req, res)).catch((e) => sendJson(res, 500, { error: e.message })));
   box.server = server;
   server.listen(port, '127.0.0.1', () => resolve(server));
 });

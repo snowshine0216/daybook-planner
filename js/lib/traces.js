@@ -17,12 +17,13 @@ export const priceBand = (modelPrices, iso) => {
   return workday && inHours ? 'peak' : 'offpeak';
 };
 
-export const normalizeUsage = (raw = {}) => ({
-  input: raw?.prompt_tokens ?? 0,
-  inputCached: raw?.prompt_cache_hit_tokens ?? raw?.prompt_tokens_details?.cached_tokens ?? 0,
-  output: raw?.completion_tokens ?? 0,
-  reasoning: raw?.completion_tokens_details?.reasoning_tokens ?? 0,
-});
+// Cached tokens are a subset of input; clamp so a provider glitch can never yield a negative uncached line.
+export const normalizeUsage = (raw = {}) => {
+  const input = raw?.prompt_tokens ?? 0;
+  const cached = raw?.prompt_cache_hit_tokens ?? raw?.prompt_tokens_details?.cached_tokens ?? 0;
+  return { input, inputCached: Math.min(cached, input), output: raw?.completion_tokens ?? 0,
+    reasoning: raw?.completion_tokens_details?.reasoning_tokens ?? 0 };
+};
 
 const line = (kind, tokens, rate) => ({ kind, tokens, rate, amount: (tokens * rate) / 1e6 });
 
