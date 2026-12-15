@@ -38,7 +38,7 @@ test('a breakdown that breaks a check gets one repair round; still broken → sh
   assert.equal(box.state.roadmap.source, 'repair_failed', 'not "fixed in 1 repair round" when it was not fixed');
   rm.edit('pursuits', 'p4', 'effortHours', '36');
   assert.deepEqual(box.state.roadmap.violations, []);
-  assert.equal(box.state.roadmap.edited, true);
+  assert.equal(box.state.roadmap.edits, 1);
   rm.undo();
   assert.ok(box.state.roadmap.violations.length > 0);
 });
@@ -73,8 +73,76 @@ test('no text → a toast and no call; a failed call shows the error', async () 
   assert.deepEqual([box.state.roadmap.status, box.state.roadmap.error], ['error', 'timeout']);
 });
 
-test('a repair that fixes every check is labelled repaired', async () => {
-  const { box, rm } = harness([answer(OVER_BUDGET_JAN_MS, 'tr_1'), answer(GOOD, 'tr_2')]);
+// January's 52h, with 8h moved to March: same goals, dates, budgets and total effort (the repair may move work).
+const MOVED = { ...OVER_BUDGET_JAN_MS, milestones: OVER_BUDGET_JAN_MS.milestones.map((m) => (m.key === 'g1m2' ? { ...m, effortHours: 44 } : m.key === 'g1m4' ? { ...m, effortHours: 38 } : m)),
+  pursuits: OVER_BUDGET_JAN_MS.pursuits.map((p) => (p.key === 'p4' ? { ...p, effortHours: 44 } : p)) };
+
+test('a repair that fixes every check by moving work is labelled repaired; the breakdown record points at it', async () => {
+  const { box, rm } = harness([answer(OVER_BUDGET_JAN_MS, 'tr_1'), answer(MOVED, 'tr_2')]);
   await rm.breakdown('my roadmap', 'deepseek-flash');
   assert.deepEqual([box.state.roadmap.source, box.state.roadmap.violations.length], ['repaired', 0]);
+  assert.equal(box.calls[1][1].promptVersion, 'breakdown-repair@1');
+  assert.ok(box.outcomes.some(([id, o]) => id === 'tr_1' && o.repairedBy === 'tr_2'));
+  assert.ok(box.spans.some((s) => s.name === 'roadmap.repair' && s.kind === 'det'));
+});
+
+test('T7 grade B1: a repair that passes by cutting your effort is not used; the first answer stays, the change is named', async () => {
+  const { box, rm } = harness([answer(OVER_BUDGET_JAN_MS, 'tr_1'), answer(GOOD, 'tr_2')]);
+  await rm.breakdown('my roadmap', 'deepseek-flash');
+  const r = box.state.roadmap;
+  assert.equal(r.source, 'repair_rejected');
+  assert.deepEqual(r.changes, ['LLM evaluation engineer: effort 188h → 172h']);
+  assert.ok(r.violations.some((v) => v.code === 'month_over_budget'), 'the over-budget month is still shown');
+  assert.ok(box.spans.some((s) => s.name === 'roadmap.guard' && s.result.rejected));
+});
+
+test('T7 grade B1: a goal over its own budget is a shortfall for you: no repair call, the note is shown', async () => {
+  const short = { ...GOOD, goals: GOOD.goals.map((g) => (g.key === 'g2' ? { ...g, weeklyBudgetHours: 1 } : g)) };
+  const { box, rm } = harness([{ ...answer(short, 'tr_1'), json: { ...answer(short).json, notes: 'does not fit' } }]);
+  await rm.breakdown('my roadmap', 'deepseek-flash');
+  assert.equal(box.calls.length, 1);
+  assert.deepEqual([box.state.roadmap.source, box.state.roadmap.notes], ['llm', 'does not fit']);
+  assert.ok(box.state.roadmap.violations.some((v) => v.code === 'goal_over_budget'));
+});
+
+test('T7 grade S1: regenerate sends the pinned rows to the model and keeps them when its keys change', async () => {
+  const rekeyed = { ...GOOD, goals: GOOD.goals.map((g) => ({ ...g, key: `${g.key}x` })), milestones: GOOD.milestones.map((m) => ({ ...m, key: `${m.key}x`, goalKey: `${m.goalKey}x` })),
+    pursuits: GOOD.pursuits.map((p) => ({ ...p, key: `${p.key}x`, milestoneKey: `${p.milestoneKey}x`, ...(p.after ? { after: `${p.after}x` } : {}) })) };
+  const { box, rm } = harness([answer(GOOD, 'tr_1'), answer(rekeyed, 'tr_2')]);
+  await rm.breakdown('my roadmap', 'deepseek-flash');
+  rm.edit('pursuits', 'p2', 'effortHours', '5');
+  await rm.breakdown('my roadmap', 'deepseek-flash');
+  const sent = JSON.parse(box.calls[1][1].messages[1].content).keep;
+  assert.deepEqual(sent.pursuits.map((p) => [p.key, p.effortHours]), [['p2', 5]]);
+  const t = box.state.roadmap.tree;
+  assert.deepEqual([t.goals.length, t.pursuits.filter((p) => p.title === 'makemore 1-2').map((p) => [p.milestoneKey, p.effortHours])], [2, [['g1m1', 5]]]);
+  assert.equal(box.state.roadmap.kept, true);
+});
+
+test('T7 grade S3/S5/S7: add goal, month and pursuit rows; an incomplete row blocks accept; a milestone can be ticked', async () => {
+  const { box, rm } = harness([answer(GOOD, 'tr_1')]);
+  await rm.breakdown('my roadmap', 'deepseek-flash');
+  rm.addGoal();
+  rm.addPursuit('g1m2');
+  rm.addMilestone('g2');
+  const t = box.state.roadmap.tree;
+  assert.deepEqual([t.goals.length, t.pursuits.at(-1).milestoneKey, t.milestones.filter((m) => m.goalKey === 'g2').length], [3, 'g1m2', 6]);
+  rm.edit('goals', 'g1', 'weeklyBudgetHours', '0');
+  await rm.accept();
+  assert.equal(box.puts.length, 0);
+  assert.match(box.toasts.at(-1).m, /Complete the red rows/);
+  box.state = { ...box.state, milestones: [{ id: 'ms-1', status: 'open', title: 'M' }] };
+  await rm.tickMilestone('ms-1', true);
+  assert.deepEqual(box.puts.at(-1).slice(0, 1).concat(box.puts.at(-1)[1].status), ['milestones', 'done']);
+});
+
+test('T7 grade N9: accept reports the number of edits; undo of the accept is reported as undone', async () => {
+  const { box, rm } = harness([answer(GOOD, 'tr_1')]);
+  await rm.breakdown('my roadmap', 'deepseek-flash');
+  rm.edit('pursuits', 'p2', 'title', 'makemore 1-3');
+  rm.edit('pursuits', 'p3', 'title', 'SQL');
+  await rm.accept();
+  assert.deepEqual(box.outcomes.at(-1), ['tr_1', { user: { action: 'accepted', goals: 2, edits: 2, problems: 0 } }]);
+  await box.toasts.at(-1).undo();
+  assert.equal(box.outcomes.at(-1)[1].user.action, 'undone');
 });

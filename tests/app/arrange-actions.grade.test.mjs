@@ -8,7 +8,7 @@ const P = (id, extra = {}) => ({ id, title: id, status: 'active', kind: 'book', 
 const GOOD = { blocks: [{ pursuitId: 'p1', date: '2026-12-16', slot: 19, hours: 2 }], unscheduled: [] };
 
 const harness = (pursuits = [P('p1')]) => {
-  const box = { state: { today: '2026-12-16', nowHour: 10, pursuits, items: [], arrangement: null }, puts: [], removes: [], toasts: [], outcomes: [], spans: [], calls: [] };
+  const box = { state: { today: '2026-12-16', nowHour: 10, pursuits, items: [], arrangement: null, availability: [{ id: 'daily-cap', hours: 3 }] }, puts: [], removes: [], toasts: [], outcomes: [], spans: [], calls: [] };
   const n = { id: 0, t: Date.parse('2026-12-16T02:00:00.000Z') };
   const deps = {
     getState: () => box.state,

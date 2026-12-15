@@ -50,7 +50,7 @@ const freeTime = async (page, { shot, check }) => {
   await page.getByRole('button', { name: 'Keep for this week only' }).click();
   await expect(page.locator('#wp-free-save')).toHaveCount(0);
   const saved = await api(page, 'GET', '/api/data/availability');
-  const hours = saved[0]?.overrides?.[b.date] ?? [];
+  const hours = saved.find((d) => d.id === 'availability')?.overrides?.[b.date] ?? [];
   check('the one-week change is stored on disk as an override for that date', hours.length > 0 && !hours.some(([f, t]) => b.slot >= f && b.slot < t), saved);
   await page.getByRole('button', { name: 'Free time' }).click();
   await cell(page, b.date, b.slot).click({ force: true, position: { x: 2, y: 2 } });

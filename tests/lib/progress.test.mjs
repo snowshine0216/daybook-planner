@@ -43,3 +43,21 @@ test('a goal that starts today expects nothing yet: on track on day one (J12 gra
   const later = goalProgress(fresh, { ...data([]), weekTargets: [{ weekKey: '2026-W51', pursuitId: 'p1', hours: 5 }] }, { ...CTX, today: '2026-12-18' });
   assert.equal(later.expected, 2, '2 of the 5 days from Wed to Sun have passed');
 });
+
+test('T7 grade S7: a milestone rolls up the done hours of its pursuits\' blocks and its doneWhen box', async () => {
+  const { milestoneProgress } = await import('../../js/lib/progress.js');
+  const data = { pursuits: [{ id: 'pa', milestoneId: 'ms1' }, { id: 'pb', milestoneId: 'ms2' }],
+    items: [{ pursuitId: 'pa', status: 'done', hours: 2 }, { pursuitId: 'pa', status: 'open', hours: 1 }, { pursuitId: 'pb', status: 'done', hours: 5 }] };
+  assert.deepEqual(milestoneProgress({ id: 'ms1', effortHours: 8, status: 'open' }, data), { done: 2, effort: 8, checked: false });
+  assert.deepEqual(milestoneProgress({ id: 'ms2', effortHours: 4, status: 'done' }, data), { done: 5, effort: 4, checked: true });
+});
+
+test('T7 grade S4: hours accepted goals still hold, by month and by week; done or finished goals hold none', async () => {
+  const { committedOf } = await import('../../js/lib/roadmap-load.js');
+  const data = { goals: [{ id: 'a', kind: 'outcome', done: false }, { id: 'b', kind: 'outcome', done: true }, { id: 'c', title: 'period goal' }],
+    milestones: [{ id: 'm1', goalId: 'a', month: '2026-12', effortHours: 10, status: 'open' }, { id: 'm2', goalId: 'a', month: '2027-01', effortHours: 6, status: 'done' },
+      { id: 'm3', goalId: 'b', month: '2026-12', effortHours: 9, status: 'open' }],
+    pursuits: [{ id: 'p1', goalId: 'a', status: 'active' }, { id: 'p2', goalId: 'a', status: 'done' }, { id: 'p3', goalId: 'b', status: 'active' }],
+    weekTargets: [{ pursuitId: 'p1', weekKey: '2026-W52', hours: 3 }, { pursuitId: 'p1', weekKey: '2026-W52', hours: 1 }, { pursuitId: 'p2', weekKey: '2026-W52', hours: 5 }, { pursuitId: 'p3', weekKey: '2026-W52', hours: 7 }] };
+  assert.deepEqual(committedOf(data), { months: { '2026-12': 10 }, weeks: { '2026-W52': 4 } });
+});

@@ -60,3 +60,34 @@ test('roadmapChecks names the busiest month and week against free time', () => {
   const rows = roadmapChecks(withTargets(F.GOOD), F.CTX, []);
   assert.match(rows.find((r) => r.id === 'capacity').text, /busiest month: 2027-02, 52h of 84h free/);
 });
+
+test('T7 grade N5/N6: no budget maths on inverted dates; "over by" keeps one decimal; a pursuit due before its month starts is late', () => {
+  const v = validateRoadmap(withTargets(F.BAD_DATES), F.CTX).filter((x) => x.path.goal === 'g2');
+  assert.deepEqual([...new Set(v.map((x) => x.code))].filter((c) => /budget/.test(c)), []);
+  const tight = { ...F.GOOD, milestones: F.GOOD.milestones.map((m) => (m.key === 'g1m2' ? { ...m, effortHours: 44.5 } : m)),
+    pursuits: F.GOOD.pursuits.map((p) => (p.key === 'p4' ? { ...p, effortHours: 45 } : p)) };
+  const over = validateRoadmap(withTargets(tight), F.CTX).find((x) => x.code === 'month_over_budget');
+  assert.match(over.message, /over by 0\.8h/);
+  const early = { ...F.GOOD, pursuits: F.GOOD.pursuits.map((p) => (p.key === 'p4' ? { ...p, deadline: '2026-12-30' } : p)) };
+  const late = validateRoadmap(withTargets(early), F.CTX).find((x) => x.code === 'pursuit_late' && x.path.pursuit === 'p4');
+  assert.match(late.message, /Eval harness: due 2026-12-30, before its month \(2027-01\) starts/);
+});
+
+test('T7 grade S2: an unknown prerequisite is named in words, not by key', () => {
+  const unknown = { ...F.GOOD, pursuits: F.GOOD.pursuits.map((p) => (p.key === 'p4' ? { ...p, after: 'p-ghost' } : p)) };
+  const v = validateRoadmap(withTargets(unknown), F.CTX).find((x) => x.code === 'pursuit_after');
+  assert.equal(v.message, 'Eval harness: comes after a pursuit that is not in the plan');
+});
+
+test('T7 grade S4: hours other goals already hold in a week or month are not free for this roadmap', () => {
+  const ctx = { ...F.CTX, committed: { weeks: { '2026-W52': 10 }, months: { '2027-02': 40 } } };
+  const rows = roadmapChecks(withTargets(F.GOOD), ctx, validateRoadmap(withTargets(F.GOOD), ctx));
+  assert.match(rows.find((r) => r.id === 'capacity').text, /2027-02: 52h planned across goals > 44h free/);
+});
+
+test('T7 grade S2: while any row is incomplete, the other checks say "not checked yet" instead of ✓', () => {
+  const broken = { ...F.GOOD, goals: F.GOOD.goals.map((g) => (g.key === 'g2' ? { ...g, weeklyBudgetHours: 0 } : g)) };
+  const rows = roadmapChecks(broken, F.CTX, validateRoadmap(broken, F.CTX));
+  assert.equal(rows.find((r) => r.id === 'shape').ok, false);
+  assert.ok(rows.filter((r) => r.id !== 'shape').every((r) => r.ok === null && /not checked yet/i.test(r.text)));
+});

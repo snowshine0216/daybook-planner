@@ -1,6 +1,7 @@
 // Entry point: state container, painting, store subscriptions.
 import { todayKey } from './lib/dates.js';
 import { formatShort } from './lib/format.js';
+import { capOf } from './lib/free-time.js';
 import { renderApp } from './app/render.js';
 import { createActions } from './app/actions.js';
 import { createDialogs } from './app/dialogs.js';
@@ -113,7 +114,8 @@ const createToast = (el) => {
     COLLECTIONS.forEach((name) => store.subscribe(name, (docs, fromCache) => {
       const loaded = fromCache || state.loaded.includes(name) ? state.loaded : [...state.loaded, name];
       if (loaded.length === COLLECTIONS.length) clearTimeout(timer);
-      setState({ [name]: docs, loaded, store: { kind: store.kind, note } });
+      const cap = name === 'availability' ? capOf(docs) : null; // the saved "Max hours a day" (T7 grade S4)
+      setState({ [name]: docs, loaded, store: { kind: store.kind, note }, ...(cap ? { planCap: cap } : {}) });
     }, () => setState({ store: { kind: 'error', note: 'Lost the connection to your saved data. Reload to try again.' } })));
   };
 

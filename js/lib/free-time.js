@@ -39,3 +39,8 @@ export const saveAsTemplate = (free) => {
     byDay: { ...free.byDay, ...Object.fromEntries(dates.map((d) => [dow(d), free.edits[d]])) },
     overrides: Object.fromEntries(Object.entries(free.overrides).filter(([d]) => !dates.includes(d))) };
 };
+
+// "Max hours a day" is kept as {id: 'daily-cap', hours} next to the free-time template (T7 grade S4), so Goals and
+// Plan use the same cap after a reload. null = never set.
+export const CAP_ID = 'daily-cap';
+export const capOf = (records) => (records ?? []).find((x) => x.id === CAP_ID)?.hours ?? null;

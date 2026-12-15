@@ -62,3 +62,9 @@ export const burnup = (goal, data, ctx) => {
     done: month > ctx.today.slice(0, 7) ? null : one(sumHours(doneItems.filter((i) => i.date.slice(0, 7) <= month))),
   }));
 };
+
+// A milestone (T7 grade S7): done hours of blocks linked to its pursuits, its effort, and the user's doneWhen box.
+export const milestoneProgress = (m, data) => {
+  const ids = new Set(data.pursuits.filter((p) => p.milestoneId === m.id).map((p) => p.id));
+  return { done: one(sumHours(data.items.filter((i) => ids.has(i.pursuitId) && i.status === 'done'))), effort: m.effortHours, checked: m.status === 'done' };
+};

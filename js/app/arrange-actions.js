@@ -3,7 +3,7 @@
 import { arrange, proposalToItems, DEFAULT_TEMPLATE } from '../lib/plan-flow.js';
 import { pinsOf, markPins, pinIssues, dropPursuits, revalidate } from '../lib/plan-edit.js';
 import { checkSummary, validateSchedule } from '../lib/schedule.js';
-import { availabilityOf } from '../lib/free-time.js';
+import { availabilityOf, capOf, CAP_ID } from '../lib/free-time.js';
 import { overduePursuits } from '../lib/pursuits.js';
 import { inputFor } from './week-edit-actions.js';
 
@@ -31,6 +31,12 @@ const ready = (input, model, cap, free, overdue, result, pins, now) => {
   return { status: 'ready', mode: 'move', model, cap, free, input, overdue, history: [], baseline, result: { ...result, proposal }, readyAt: now };
 };
 
+// Running: a new "Max hours a day" is saved, so Goals and a reload use the same cap (T7 grade S4).
+const start = (deps, s, model, cap) => {
+  deps.setState({ arrangement: { status: 'running', model }, planModel: model, planCap: cap });
+  if ((capOf(s.availability) ?? 3) !== cap) deps.put('availability', { id: CAP_ID, hours: cap });
+};
+
 // Regenerate = arrange again with the open proposal's pins and free-time edits; the old call is reported "regenerated".
 const run = (deps) => async (model, rawCap) => {
   const s = deps.getState();
@@ -46,7 +52,7 @@ const run = (deps) => async (model, rawCap) => {
   if (!input.pursuits.length) { deps.toast(nothingToPlan(overdue)); return; }
   if (prev) report(deps, prev, 'regenerated', { pins: pins.length });
   const traceId = `pl_${deps.makeId('arrange')}`;
-  deps.setState({ arrangement: { status: 'running', model }, planModel: model, planCap: cap });
+  start(deps, s, model, cap);
   const result = await arrange({ input, model, call: deps.llm.call, clock: deps.clock, traceId });
   result.spans.forEach((span) => deps.llm.span({ traceId, ...span }));
   result.outcomes.forEach((o) => deps.llm.outcome(o.id, o.outcome));

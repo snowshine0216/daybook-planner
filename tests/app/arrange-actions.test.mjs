@@ -7,7 +7,7 @@ const PURSUITS = [{ id: 'p1', title: 'DDIA', status: 'active', kind: 'book', eff
 const GOOD = { blocks: [{ pursuitId: 'p1', date: '2026-12-16', slot: 19, hours: 2 }], unscheduled: [] };
 
 const harness = (reply = { ok: true, status: 'ok', json: GOOD, id: 'tr_1', ms: 800 }) => {
-  const box = { state: { today: '2026-12-16', nowHour: 10, pursuits: PURSUITS, items: [], arrangement: null }, puts: [], removes: [], toasts: [], calls: [], outcomes: [], spans: [] };
+  const box = { state: { today: '2026-12-16', nowHour: 10, pursuits: PURSUITS, items: [], arrangement: null, availability: [{ id: 'daily-cap', hours: 3 }] }, puts: [], removes: [], toasts: [], calls: [], outcomes: [], spans: [] };
   const t = { v: Date.parse('2026-12-16T02:00:00.000Z'), c: 0, id: 0 };
   const deps = {
     getState: () => box.state,
@@ -93,4 +93,17 @@ test('arrange reads the saved free time (per-day template + overrides)', async (
   assert.deepEqual(sent.availability, { byDay });
   assert.deepEqual(sent.overrides['2026-12-18'], [[8, 9]]);
   assert.equal(box.state.arrangement.mode, 'move');
+});
+
+test('T7 grade S4: a new "Max hours a day" is saved once, so Goals and a reload use the same cap', async () => {
+  const { box, a } = harness();
+  await a.arrange('deepseek-flash', 6);
+  assert.deepEqual(box.puts.filter(([c]) => c === 'availability'), [['availability', { id: 'daily-cap', hours: 6 }]]);
+  box.puts.length = 0;
+  box.state = { ...box.state, arrangement: null, availability: [{ id: 'daily-cap', hours: 6 }] };
+  await a.arrange('deepseek-flash', 6);
+  assert.deepEqual(box.puts.filter(([c]) => c === 'availability'), []);
+  box.state = { ...box.state, arrangement: null, availability: [] };
+  await a.arrange('deepseek-flash', 3);
+  assert.deepEqual(box.puts.filter(([c]) => c === 'availability'), [], 'the default 3h needs no record');
 });

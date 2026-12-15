@@ -19,7 +19,10 @@ const GROUPS = [
   ['targets', ['target_short'], (tree, ctx) => `Weekly targets cover every pursuit due by ${horizonEnd(ctx.today)}`],
 ];
 
+// While a row is incomplete the rules did not run: say so instead of a ✓ (T7 grade S2). ok: true | false | null (not run).
+const NOT_RUN = 'Not checked yet: complete the red rows first';
 export const roadmapChecks = (tree, ctx, violations) => GROUPS.map(([id, codes, okText]) => {
   const hits = violations.filter((x) => codes.includes(x.code));
-  return { id, ok: hits.length === 0, text: hits.length ? hits.map((x) => x.message).join('; ') : okText(tree, ctx) };
+  if (id !== 'shape' && violations.some((x) => x.code === 'shape')) return { id, ok: null, text: NOT_RUN };
+  return { id, ok: hits.length === 0, text: hits.length ? hits.map((x) => x.message.replace(/\.$/, '')).join('; ') : okText(tree, ctx) };
 });

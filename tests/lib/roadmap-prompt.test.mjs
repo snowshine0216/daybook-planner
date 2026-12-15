@@ -2,7 +2,7 @@
 // keeps only links that are in the user's text, and drops what does not link up, with a warning per drop.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { buildBreakdownMessages, buildBreakdownRepair, parseBreakdown, BREAKDOWN_VERSION } from '../../js/lib/roadmap-prompt.js';
+import { buildBreakdownMessages, buildBreakdownRepair, parseBreakdown, BREAKDOWN_VERSION, REPAIR_VERSION } from '../../js/lib/roadmap-prompt.js';
 import { validateRoadmap } from '../../js/lib/roadmap.js';
 import { planWeekTargets } from '../../js/lib/roadmap-weeks.js';
 import { GOOD, CTX, TODAY } from './roadmap.fixtures.mjs';
@@ -37,11 +37,36 @@ test('unlinked milestones and pursuits are dropped with warnings; invented links
   assert.equal(tree.goals[0].weeklyBudgetHours, 84);
   assert.deepEqual([tree.milestones.map((m) => m.key), tree.pursuits.map((p) => p.key)], [['m'], ['p']]);
   assert.deepEqual(tree.pursuits[0].resources, ['https://dataintensive.net/']);
-  assert.ok(warnings.some((w) => /X.*no goal/.test(w)) && warnings.some((w) => /Q.*no milestone/.test(w)) && warnings.some((w) => /made\.up/.test(w)));
+  assert.ok(warnings.some((w) => /X.*its goal/.test(w)) && warnings.some((w) => /Q.*its month/.test(w)) && warnings.some((w) => /made\.up/.test(w)));
 });
 
 test('not a breakdown → an empty tree and one warning; the repair prompt lists every violation', () => {
   assert.deepEqual(parseBreakdown({ nope: 1 }, { text: TEXT, today: TODAY }).tree, { goals: [], milestones: [], pursuits: [], weekTargets: [] });
   const msgs = buildBreakdownRepair(TEXT, CTX, { goals: [] }, [{ code: 'month_over_budget', message: 'Jan over by 8h' }]);
   assert.match(msgs.at(-1).content, /Jan over by 8h/);
+});
+
+test('T7 grade S1: regenerate sends the kept rows with their keys and says to return them unchanged', () => {
+  const keep = { goals: [GOOD.goals[1]], milestones: [], pursuits: [] };
+  const [system, user] = buildBreakdownMessages(TEXT, CTX, keep);
+  assert.match(system.content, /keep.*unchanged.*same keys/i);
+  assert.deepEqual(JSON.parse(user.content).keep.goals.map((g) => g.key), ['g2']);
+  assert.equal(JSON.parse(buildBreakdownMessages(TEXT, CTX)[1].content).keep, undefined);
+});
+
+test('T7 grade B1: the prompts forbid changing the user\'s dates, budgets and effort; repair has its own version', () => {
+  const [system] = buildBreakdownMessages(TEXT, CTX);
+  assert.match(system.content, /never change a date, a weekly budget or an effort the user wrote/i);
+  const last = buildBreakdownRepair(TEXT, CTX, { goals: [] }, [{ code: 'month_over_budget', message: 'Jan over' }]).at(-1).content;
+  assert.match(last, /keep every goal's startDate, targetDate and weeklyBudgetHours/i);
+  assert.match(last, /do not cut total effort/i);
+  assert.equal(REPAIR_VERSION, 'breakdown-repair@1');
+});
+
+test('T7 grade N8/N13: the model note is kept; a month whose goal is unknown says so', () => {
+  const json = { goals: [{ key: 'g', title: 'G', startDate: TODAY, targetDate: '2027-03-31', weeklyBudgetHours: 5 }],
+    milestones: [{ key: 'x', goalKey: 'nope', month: '2027-01', title: 'X', effortHours: 5 }, { key: 'y', goalKey: 'g', month: 'Jan', title: 'Y', effortHours: 5 }], pursuits: [], notes: '缺口由应用报告' };
+  const r = parseBreakdown(json, { text: TEXT, today: TODAY });
+  assert.equal(r.notes, '缺口由应用报告');
+  assert.deepEqual(r.warnings, ['X: its goal is not in the answer; dropped.', 'Y: no month; dropped.']);
 });

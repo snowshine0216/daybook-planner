@@ -2,10 +2,11 @@
 // Week targets are not asked for: code spreads the effort (roadmap-weeks.js), so the model has less to get wrong.
 import { KINDS } from './pursuits.js';
 import { honestLinks } from './intake-links.js';
-import { horizonEnd, weekCapacity, weekKeyOf } from './roadmap-weeks.js';
+import { horizonEnd, weekFree, weekKeyOf } from './roadmap-weeks.js';
 import { addDays } from './dates.js';
 
 export const BREAKDOWN_VERSION = 'breakdown@1';
+export const REPAIR_VERSION = 'breakdown-repair@1';
 
 const SYSTEM = `You turn a pasted roadmap (one or more goals, Markdown or text, English or Chinese) into a plan.
 Levels: goal → monthly milestones → pursuits (concrete things to do: books, courses, videos, skills, projects, practice).
@@ -16,20 +17,25 @@ Rules:
 - Create pursuits only for milestones in the current and next month (up to horizonEnd). Later months keep only the milestone and its effortHours.
 - Pursuit: key, milestoneKey, kind (${KINDS.join('/')}), title, effortHours, deadline (inside its milestone month), minSession, maxSession (hours, 1-12), resources (links), after (key of a pursuit that must finish first, optional).
 - Copy links exactly as written in the text, character for character. Never invent links.
-- Fit weeklyBudgetHours and weeklyFreeHours. If the roadmap cannot fit, still return the milestones: the app reports the shortfall.
+- Never change a date, a weekly budget or an effort the user wrote. Fit weeklyBudgetHours and weeklyFreeHours by spreading work over months; if it still cannot fit, return it as written: the app reports the shortfall and the user decides.
+- If "keep" is given, those rows are the user's own edits: return them unchanged, with the same keys, and plan the rest around them. Use other keys for new rows.
 Return JSON only: {"goals":[...],"milestones":[...],"pursuits":[...],"notes":"one sentence"}`;
 
 const nextWeek = (today) => weekKeyOf(addDays(today, 7));
 
-export const buildBreakdownMessages = (text, ctx) => [
+const hasRows = (keep) => Boolean(keep) && ['goals', 'milestones', 'pursuits'].some((k) => keep[k]?.length);
+export const buildBreakdownMessages = (text, ctx, keep = null) => [
   { role: 'system', content: SYSTEM },
-  { role: 'user', content: JSON.stringify({ today: ctx.today, weeklyFreeHours: weekCapacity(ctx, nextWeek(ctx.today)), horizonEnd: horizonEnd(ctx.today), roadmap: text }) },
+  { role: 'user', content: JSON.stringify({ today: ctx.today, weeklyFreeHours: weekFree(ctx, nextWeek(ctx.today)), horizonEnd: horizonEnd(ctx.today), roadmap: text,
+    ...(hasRows(keep) ? { keep } : {}) }) },
 ];
 
-export const buildBreakdownRepair = (text, ctx, previous, violations) => [
-  ...buildBreakdownMessages(text, ctx),
+// The repair may move work; the user's asks are theirs to change (T7 grade B1).
+const REPAIR_RULE = "Fix them by moving work between months or pursuits. Keep every goal's startDate, targetDate and weeklyBudgetHours as they are, and do not cut total effort: those are the user's to change. If a check cannot be fixed that way, leave it: the app shows it.";
+export const buildBreakdownRepair = (text, ctx, previous, violations, keep = null) => [
+  ...buildBreakdownMessages(text, ctx, keep),
   { role: 'assistant', content: typeof previous === 'string' ? previous : JSON.stringify(previous) },
-  { role: 'user', content: `The plan breaks these checks. Fix every one and return the whole plan again as JSON:\n${violations.map((x) => `- ${x.message}`).join('\n')}` },
+  { role: 'user', content: `The plan breaks these checks:\n${violations.map((x) => `- ${x.message}`).join('\n')}\n${REPAIR_RULE} Return the whole plan again as JSON.` },
 ];
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
@@ -48,7 +54,9 @@ const pursuit = (p) => {
 };
 
 // Keep only rows that link up; every dropped row is named in a warning.
-const linked = (rows, ok, why) => ({ kept: rows.filter(ok), warnings: rows.filter((r) => !ok(r)).map((r) => `${r.title || r.key}: ${why}; dropped.`) });
+const linked = (rows, why) => ({ kept: rows.filter((r) => !why(r)), warnings: rows.filter(why).map((r) => `${r.title || 'A row'}: ${why(r)}; dropped.`) });
+const msWhy = (goals) => (m) => (!goals.some((g) => g.key === m.goalKey) ? 'its goal is not in the answer' : !m.month ? 'no month' : !m.title ? 'no title' : '');
+const pWhy = (ms) => (p) => (!ms.some((m) => m.key === p.milestoneKey) ? 'its month is not in the answer' : !p.deadline ? 'no deadline' : !p.title ? 'no title' : '');
 
 const links = (p, source) => {
   const { kept, dropped } = honestLinks(p.resources, source);
@@ -57,11 +65,11 @@ const links = (p, source) => {
 
 export const parseBreakdown = (json, { text: source, today }) => {
   const empty = { goals: [], milestones: [], pursuits: [], weekTargets: [] };
-  if (!json || !Array.isArray(json.goals)) return { tree: empty, warnings: ['The answer is not a breakdown ({goals, milestones, pursuits}).'] };
+  if (!json || !Array.isArray(json.goals)) return { tree: empty, notes: '', warnings: ['The answer is not a breakdown (goals, months and pursuits).'] };
   const goals = keyed(json.goals, 'g').map((g) => goal(g, today)).filter((g) => g.title);
-  const ms = linked(keyed(json.milestones, 'm').map(milestone), (m) => goals.some((g) => g.key === m.goalKey) && m.month && m.title, 'no goal or month');
-  const ps = linked(keyed(json.pursuits, 'p').map(pursuit), (p) => ms.kept.some((m) => m.key === p.milestoneKey) && p.title && p.deadline, 'no milestone or deadline');
+  const ms = linked(keyed(json.milestones, 'm').map(milestone), msWhy(goals));
+  const ps = linked(keyed(json.pursuits, 'p').map(pursuit), pWhy(ms.kept));
   const checked = ps.kept.map((p) => links(p, source));
-  return { tree: { goals, milestones: ms.kept, pursuits: checked.map((c) => c.p), weekTargets: [] },
+  return { tree: { goals, milestones: ms.kept, pursuits: checked.map((c) => c.p), weekTargets: [] }, notes: text(json.notes),
     warnings: [...ms.warnings, ...ps.warnings, ...checked.flatMap((c) => c.warnings)] };
 };

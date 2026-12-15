@@ -2,7 +2,8 @@
 // regenerate keeps pinned rows; accept maps the tree to stored documents with consistent ids.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { editRow, addMilestone, removeRow, setWeekTarget, recompute, mergePins } from '../../js/lib/roadmap-edit.js';
+import { editRow, addMilestone, addPursuit, addGoal, freeMonth, removeRow, setWeekTarget, recompute } from '../../js/lib/roadmap-edit.js';
+import { mergePins } from '../../js/lib/roadmap-pins.js';
 import { treeToDocs } from '../../js/lib/roadmap-accept.js';
 import { validateRoadmap } from '../../js/lib/roadmap.js';
 import { GOOD, CTX, OVER_BUDGET_JAN_MS } from './roadmap.fixtures.mjs';
@@ -56,4 +57,28 @@ test('accept maps keys to ids: milestones → goals, pursuits → milestones and
   assert.deepEqual([ddia.goalId, ddia.milestoneId, harness.prerequisites], [goal.id, ms.id, [ddia.id]]);
   assert.ok(docs.weekTargets.every((w) => docs.pursuits.some((p) => p.id === w.pursuitId) && /^\d{4}-W\d\d$/.test(w.weekKey)));
   assert.equal(docs.weekTargets.reduce((a, w) => a + w.hours, 0), T.weekTargets.reduce((a, w) => a + w.hours, 0));
+});
+
+test('T7 grade S5: add a pursuit under a month (due at the month end, inside the goal, never past) and a new goal', () => {
+  const t = addPursuit(T, 'g1m2', CTX.today);
+  const p = t.pursuits.at(-1);
+  assert.deepEqual([p.milestoneKey, p.title, p.effortHours, p.deadline, p.pinned], ['g1m2', 'New pursuit', 1, '2027-01-31', true]);
+  assert.equal(addPursuit(T, 'g1m1', CTX.today).pursuits.at(-1).deadline, '2026-12-31');
+  const g = addGoal(T, CTX.today).goals.at(-1);
+  assert.deepEqual([g.title, g.startDate, g.targetDate, g.weeklyBudgetHours, g.pinned], ['New goal', '2026-12-16', '2027-03-16', 3, true]);
+  assert.ok(!T.goals.some((x) => x.key === g.key));
+});
+
+test('T7 grade S5: "+ Add month" picks the first month inside the goal with no milestone yet', () => {
+  const gap = { ...T, milestones: T.milestones.filter((m) => m.key !== 'g2m3') };
+  assert.equal(freeMonth(gap, 'g2', CTX.today), '2027-02');
+  assert.equal(freeMonth(T, 'g2', CTX.today), '2027-05', 'every month taken: the one after the last');
+  assert.equal(addMilestone(gap, 'g2', freeMonth(gap, 'g2', CTX.today)).milestones.at(-1).month, '2027-02');
+});
+
+test('T7 grade N7: hours are whole and never negative; what you see is what is stored', () => {
+  const t = editRow(T, 'pursuits', 'p2', { effortHours: '2.5' });
+  assert.equal(t.pursuits.find((p) => p.key === 'p2').effortHours, 3);
+  assert.equal(editRow(T, 'goals', 'g1', { weeklyBudgetHours: '-2' }).goals[0].weeklyBudgetHours, 0);
+  assert.equal(setWeekTarget(T, 'p1', '2026-W52', -3).weekTargets.at(-1).hours, 0);
 });
