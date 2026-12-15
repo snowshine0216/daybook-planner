@@ -1,0 +1,63 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { extractUrls, buildIntakeMessages, parseIntake, INTAKE_VERSION } from '../../js/lib/intake.js';
+import { TODAY, TEXT, URLS, GOOD } from './intake.fixtures.mjs';
+
+const parse = (json) => parseIntake(json, { text: TEXT, today: TODAY });
+const fields = (w) => w.map((x) => [x.index, x.field]);
+const withP = (i, patch) => ({ pursuits: GOOD.pursuits.map((p, j) => (j === i ? { ...p, ...patch } : p)) });
+
+test('extractUrls finds every URL verbatim, without trailing punctuation', () => {
+  assert.deepEqual(extractUrls(TEXT), URLS);
+  assert.deepEqual(extractUrls('see https://a.io/x。 and (https://b.io/y). https://en.wikipedia.org/wiki/Foo_(bar)'),
+    ['https://a.io/x', 'https://b.io/y', 'https://en.wikipedia.org/wiki/Foo_(bar)']);
+});
+
+test('the prompt fixes today, keeps the text verbatim and asks for JSON with exact URLs', () => {
+  const [sys, user] = buildIntakeMessages(TEXT, TODAY);
+  assert.equal(sys.role, 'system');
+  assert.match(sys.content, /JSON/);
+  assert.match(sys.content, /never invent/i);
+  assert.match(user.content, /2026-12-16 \(Wednesday\)/);
+  assert.ok(user.content.includes(TEXT));
+  assert.match(INTAKE_VERSION, /^intake@\d+$/);
+});
+
+test('good output → 3 drafts, URLs verbatim, prerequisite title mapped to a draft id, no warnings', () => {
+  const { drafts, warnings } = parse(GOOD);
+  assert.deepEqual(warnings, []);
+  assert.deepEqual(drafts.map((d) => [d.draftId, d.kind, d.effortHours, d.deadline, d.resources]), [
+    ['d1', 'book', 6, '2026-12-25', [URLS[0]]], ['d2', 'video', 4, '2026-12-21', [URLS[1]]], ['d3', 'course', 5, '2026-12-31', [URLS[2]]]]);
+  assert.deepEqual(drafts[2].prerequisites, ['d2']);
+  assert.equal(drafts[0].assumptions, '~20 pages/hour');
+});
+
+test('an invented or altered URL is dropped; the real URL is attached to the best-matching draft', () => {
+  const { drafts, warnings } = parse(withP(2, { resources: ['https://backtrader.com/quickstart', 'https://made.up/x'] }));
+  assert.deepEqual(drafts[2].resources, [URLS[2]]);
+  assert.deepEqual(fields(warnings), [[2, 'resources'], [2, 'resources'], [2, 'resources']]);
+  assert.match(warnings.at(-1).message, /attached/i);
+});
+
+test('a URL the model left out is attached by matching its line (CJK too)', () => {
+  const { drafts } = parse(withP(2, { resources: [] }));
+  assert.deepEqual(drafts[2].resources, [URLS[2]]);
+  assert.deepEqual(drafts[0].resources, [URLS[0]]);
+});
+
+test('missing or past deadlines and missing effort are flagged for the user, not guessed', () => {
+  const { drafts, warnings } = parse({ pursuits: [{ ...GOOD.pursuits[0], deadline: null }, { ...GOOD.pursuits[1], deadline: '2026-12-01' }, { ...GOOD.pursuits[2], effortHours: 'a lot' }] });
+  assert.deepEqual([drafts[0].deadline, drafts[1].deadline], [null, null]);
+  assert.deepEqual(fields(warnings), [[0, 'deadline'], [1, 'deadline'], [2, 'effortHours']]);
+});
+
+test('unknown prerequisites are dropped with a warning; entries without a title are dropped', () => {
+  const { drafts, warnings } = parse({ pursuits: [{ ...GOOD.pursuits[0], prerequisites: ['Ghost course'] }, { title: '  ' }] });
+  assert.equal(drafts.length, 1);
+  assert.deepEqual(drafts[0].prerequisites, []);
+  assert.deepEqual(fields(warnings), [[0, 'prerequisites'], [1, 'title'], [0, 'resources'], [0, 'resources']]);
+});
+
+test('output that is not {pursuits: [...]} gives no drafts and one shape warning', () => {
+  [null, 'x', {}, { pursuits: 'no' }].forEach((json) => assert.deepEqual(fields(parse(json).warnings), [[null, 'shape']]));
+});
