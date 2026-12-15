@@ -9,11 +9,11 @@ import * as F from './schedule.fixtures.mjs';
 const P = (id, extra) => ({ id, title: id, status: 'active', effortHours: 6, deadline: '2026-12-22', minSession: 1, maxSession: 2, prerequisites: [], ...extra });
 const linked = (id, date, slot, hours, extra = {}) => ({ id, title: 'x', pursuitId: 'p1', date, slot, hours, status: 'open', ...extra });
 
-test('open linked blocks in the horizon become planned hours per date; a block whose hour has passed does not count (B1, N6)', () => {
+test('linked blocks in the horizon become planned hours per date; today counts every block, done or passed (B1, N6, T5 NS2)', () => {
   const items = [linked('a', '2026-12-18', 19, 2), linked('b', '2026-12-16', 7, 1), linked('c', '2026-12-16', 19, 1), linked('d', '2026-12-17', 19, 1, { status: 'done' })];
   const input = buildScheduleInput({ today: '2026-12-16', nowHour: 10, pursuits: [P('p1')], items });
-  assert.deepEqual(input.planned, { '2026-12-18': 2, '2026-12-16': 1 });
-  assert.equal(input.pursuits[0].effortHours, 6 - 1 - 3);
+  assert.deepEqual(input.planned, { '2026-12-18': 2, '2026-12-16': 2 });
+  assert.equal(input.pursuits[0].effortHours, 6 - 1 - 3, 'a passed open block is still to do (N6)');
 });
 
 test('a pursuit due after the horizon asks for its even-pace share this week; the rest is laterHours (S2)', () => {
@@ -60,4 +60,28 @@ test('with week targets, a pursuit asks for this week’s target (minus hours al
   assert.deepEqual([fresh.effortHours, fresh.laterHours], [6, 2]);
   const after = buildScheduleInput({ ...base, items: [linked('x', '2026-12-15', 19, 1, { status: 'done' })] }).pursuits[0];
   assert.deepEqual([after.effortHours, after.laterHours], [5, 2]);
+});
+
+test('T5 NS2: pursuit hours already done today count toward today\'s cap', () => {
+  const items = [linked('m', '2026-12-16', 8, 2, { status: 'done' })];
+  const input = buildScheduleInput({ today: '2026-12-16', nowHour: 10, pursuits: [P('p1')], items });
+  assert.deepEqual(input.planned, { '2026-12-16': 2 });
+});
+
+test('T5 NS1: a second arrange in the same 7 days does not ask again for a share already planned', () => {
+  const far = P('p1', { effortHours: 40, deadline: '2027-02-28' });
+  const first = buildScheduleInput({ today: '2026-12-16', nowHour: 10, pursuits: [far], items: [] }).pursuits[0].effortHours;
+  const planned = [linked('a', '2026-12-17', 19, 2), linked('b', '2026-12-19', 9, first - 2)];
+  const again = buildScheduleInput({ today: '2026-12-16', nowHour: 10, pursuits: [far], items: planned });
+  assert.deepEqual(again.pursuits, [], 'nothing more to place this week');
+  const half = buildScheduleInput({ today: '2026-12-16', nowHour: 10, pursuits: [far], items: [planned[0]] });
+  assert.equal(half.pursuits[0].effortHours, first - 2);
+});
+
+test('T5 NS1: with week targets, hours already planned in the horizon count against the ask too', () => {
+  const p = P('p1', { effortHours: 40, deadline: '2027-02-28' });
+  const weekTargets = [{ pursuitId: 'p1', weekKey: '2026-W51', hours: 5 }, { pursuitId: 'p1', weekKey: '2026-W52', hours: 0 }];
+  const ask = (items) => buildScheduleInput({ today: '2026-12-16', nowHour: 10, pursuits: [p], items, weekTargets }).pursuits[0]?.effortHours ?? 0;
+  assert.equal(ask([]), 5);
+  assert.equal(ask([linked('a', '2026-12-18', 19, 2)]), 3);
 });

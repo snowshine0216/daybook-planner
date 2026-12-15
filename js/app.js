@@ -9,6 +9,7 @@ import { createLlmClient } from './app/llm.js';
 import { createPlanActions } from './app/plan-actions.js';
 import { createArrangeActions } from './app/arrange-actions.js';
 import { createWeekEditActions } from './app/week-edit-actions.js';
+import { enableGridKeys } from './io/grid-keys.js';
 import { bindEvents } from './app/events.js';
 import { enableDrag } from './io/drag.js';
 import { enableResize } from './io/resize.js';
@@ -79,7 +80,8 @@ const createToast = (el) => {
   const actions = createActions({ getState, setState, getStore: () => store, toast, makeId, now });
   const dialogs = createDialogs({ getState, actions });
   const planDeps = { getState, setState, put: actions.put, remove: actions.remove, toast, makeId, now, llm: createLlmClient(), clock: () => performance.now() };
-  const plan = { ...createPlanActions(planDeps), ...createArrangeActions(planDeps), week: createWeekEditActions(planDeps) };
+  const week = createWeekEditActions(planDeps);
+  const plan = { ...createPlanActions({ ...planDeps, forgetPursuit: week.forgetPursuit }), ...createArrangeActions(planDeps), week };
   const copyJson = async () => {
     const { items, notes, goals, reviews, pursuits, availability } = state;
     try {
@@ -117,7 +119,10 @@ const createToast = (el) => {
 
   bindEvents({ getState, setState, actions, dialogs, plan, ai: aiProxy, copyJson, targetDate });
   // Proposal blocks (data-item="wp:<index>") are edits to the proposed week, not task items.
-  enableDrag(document.body, { onDrop: (id, zone) => (id.startsWith('wp:') ? plan.week.move(Number(id.slice(3)), zone) : actions.drop(id, zone)) });
+  // A proposal block only lands on a grid cell (T6 grade S1); any other zone (the Inbox, a day card) is ignored.
+  const onDrop = (id, zone) => (id.startsWith('wp:') ? zone.kind === 'wp' && plan.week.move(Number(id.slice(3)), zone) : actions.drop(id, zone));
+  enableDrag(document.body, { onDrop });
+  enableGridKeys(document.body, plan.week);
   enableResize(document.body, { onResize: (id, hours) => actions.resize(id, hours) });
   setInterval(() => {
     const t = todayKey();

@@ -1,8 +1,12 @@
 // Week edit actions (T6): hand edits on the proposed week. Every edit pins the block and re-runs the checks
 // (pure, instant, no LLM). Free-time edits change the input; saving writes the `availability` record.
-import { moveBlock, resizeBlock, addBlock, removeBlock, pinsOf, applyEdit, undoEdit, revalidate } from '../lib/plan-edit.js';
+import { moveBlock, resizeBlock, addBlock, removeBlock, pinsOf, applyEdit, applyFree, undoEdit, dropPursuits } from '../lib/plan-edit.js';
 import { editFree, freeOverrides, keepForWeek, saveAsTemplate } from '../lib/free-time.js';
 import { buildScheduleInput } from '../lib/plan-flow.js';
+import { horizonDates } from '../lib/availability.js';
+import { addDays } from '../lib/dates.js';
+
+const GRID_FROM = 6;
 
 // Planner state → scheduler input for the current free time, cap and pins (also used by arrange).
 export const inputFor = (s, free, cap, pins) => buildScheduleInput({ today: s.today, nowHour: s.nowHour, pursuits: s.pursuits, items: s.items,
@@ -12,6 +16,27 @@ const ready = (deps) => { const a = deps.getState().arrangement; return a?.statu
 const edit = (deps, fn) => { const a = ready(deps); if (a) deps.setState({ arrangement: fn(a) }); };
 const editProposal = (deps, fn) => edit(deps, (a) => applyEdit(a, fn(a.input, a.result.proposal)));
 
+// A block may land on a grid hour inside the 7 days that has not started yet (T6 grade S3).
+const canLand = (deps, a, { date, slot }) => {
+  const s = deps.getState();
+  return horizonDates(a.input).includes(date) && Number.isInteger(slot) && slot >= GRID_FROM && slot <= 23 && !(date === s.today && slot <= s.nowHour);
+};
+
+const move = (deps) => (i, to) => {
+  const a = ready(deps);
+  const b = a?.result.proposal.blocks[i];
+  if (!b || !canLand(deps, a, to)) return;
+  editProposal(deps, (input, p) => moveBlock(input, p, i, to));
+  const now = deps.getState().arrangement.result.proposal.blocks[i];
+  if (now.hours < b.hours && now.slot === to.slot) deps.toast(`Shortened to ${now.hours}h: a block cannot run past midnight.`);
+};
+
+// Keyboard (T6 grade S5): arrows move the focused block by a day or an hour.
+const shift = (deps) => (i, days, hours) => {
+  const b = ready(deps)?.result.proposal.blocks[i];
+  if (b) move(deps)(i, { date: addDays(b.date, days), slot: b.slot + hours });
+};
+
 const add = (deps) => (pursuitId, date, slot) => editProposal(deps, (input, p) => {
   const pursuit = input.pursuits.find((x) => x.id === pursuitId) ?? input.pursuits[0];
   return pursuit ? addBlock(input, p, { pursuitId: pursuit.id, date, slot, hours: pursuit.minSession ?? 1 }) : p;
@@ -19,7 +44,19 @@ const add = (deps) => (pursuitId, date, slot) => editProposal(deps, (input, p) =
 
 const toggleFree = (deps) => (date, hour) => edit(deps, (a) => {
   const free = editFree(a.free, date, hour);
-  return revalidate({ ...a, free, edited: true }, inputFor(deps.getState(), free, a.cap, pinsOf(a.result.proposal)));
+  return applyFree(a, free, inputFor(deps.getState(), free, a.cap, pinsOf(a.result.proposal)));
+});
+
+// A pursuit deleted while the proposal is open: its blocks leave the proposal, and the checks re-run (T6 grade S4).
+const forgetPursuit = (deps) => (id, title) => edit(deps, (a) => {
+  const gone = a.result.proposal.blocks.filter((b) => b.pursuitId === id).length;
+  if (!gone) return a;
+  const s = deps.getState();
+  const keep = new Set(s.pursuits.filter((p) => p.id !== id).map((p) => p.id));
+  const proposal = dropPursuits(a.input, a.result.proposal, keep);
+  const input = inputFor({ ...s, pursuits: s.pursuits.filter((p) => p.id !== id) }, a.free, a.cap, pinsOf(proposal));
+  deps.toast(`Removed ${gone} block${gone === 1 ? '' : 's'} of “${title}” from the proposed week.`);
+  return applyFree({ ...a, result: { ...a.result, proposal } }, a.free, input);
 });
 
 const saveFree = (deps) => async (kind) => {
@@ -33,12 +70,14 @@ const saveFree = (deps) => async (kind) => {
 
 export const createWeekEditActions = (deps) => ({
   setMode: (mode) => edit(deps, (a) => ({ ...a, mode })),
-  move: (i, { date, slot }) => editProposal(deps, (input, p) => moveBlock(input, p, i, { date, slot })),
+  move: move(deps),
+  shift: shift(deps),
   resize: (i, hours) => editProposal(deps, (input, p) => resizeBlock(input, p, i, hours)),
   nudge: (i, delta) => editProposal(deps, (input, p) => (p.blocks[i] ? resizeBlock(input, p, i, p.blocks[i].hours + delta) : p)),
   remove: (i) => editProposal(deps, (input, p) => removeBlock(input, p, i)),
   add: add(deps),
   undo: () => edit(deps, undoEdit),
   toggleFree: toggleFree(deps),
+  forgetPursuit: forgetPursuit(deps),
   saveFree: saveFree(deps),
 });

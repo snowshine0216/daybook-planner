@@ -133,3 +133,12 @@ test('a retry after a partly failed save reuses the same ids, so no row is store
   assert.deepEqual(seen, first);
   assert.equal(new Set(first).size, 3);
 });
+
+test('deleting a pursuit tells the open proposal to drop its blocks (T6 grade S4)', () => {
+  const { box, plan } = harness();
+  const forgot = [];
+  DEPS.get(box).forgetPursuit = (id, title) => forgot.push([id, title]);
+  box.state = { ...box.state, pursuits: [{ id: 'p1', title: 'DDIA', kind: 'book', effortHours: 6, deadline: '2026-12-25', minSession: 1, maxSession: 2, resources: [], prerequisites: [] }] };
+  plan.deletePursuit('p1');
+  assert.deepEqual(forgot, [['p1', 'DDIA']]);
+});

@@ -24,3 +24,16 @@ test('while accepting, the accept button is disabled (B2); the wait text says a 
   assert.match(html(a({}, { status: 'accepting' })), /data-action="arrange-accept" disabled/);
   assert.match(html({ status: 'running', model: 'm' }), /up to 2 min/);
 });
+
+test('T5 NN5: check texts name pursuits by title, not internal id', () => {
+  const violations = [{ code: 'overlap', message: 'p1 2026-12-17 19:00+2h overlaps busy event', block: F.GOOD_A.blocks[0] }];
+  const out = html(a({ violations }));
+  assert.doesNotMatch(out, /\bp1 2026-12-17/);
+});
+
+test('T5 NN1: a check turned red by a change to the week (not an edit) says so', () => {
+  const violations = [{ code: 'overlap', message: 'x overlaps busy', block: F.GOOD_A.blocks[0] }];
+  const out = html(a({ violations }, { weekChanged: ['busy'] }));
+  assert.match(out, /data-check="busy">✗[^<]*<small class="muted">\(your week changed\)<\/small>/);
+  assert.doesNotMatch(out, /data-check="busy">[^]*?from your edit[^]*?<\/li>/);
+});

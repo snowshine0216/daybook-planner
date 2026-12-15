@@ -39,7 +39,7 @@ test('accept writes linked items, reports the outcome and an apply span; the toa
   const [, item] = box.puts[0];
   assert.deepEqual([item.pursuitId, item.date, item.slot, item.hours, item.title], ['p1', '2026-12-16', 19, 2, 'DDIA']);
   assert.match(item.planId, /^plan-/);
-  assert.deepEqual(box.outcomes.at(-1), ['tr_1', { user: { action: 'accepted', source: 'llm', blocks: 1, planId: item.planId, edited: false, warnings: 0 } }]);
+  assert.deepEqual(box.outcomes.at(-1), ['tr_1', { user: { action: 'accepted', source: 'llm', blocks: 1, planId: item.planId, edited: false, pins: 0, edits: 0, warnings: 0 } }]);
   assert.equal(box.spans.at(-1).name, 'schedule.apply');
   assert.equal(box.state.arrangement, null);
   box.toasts.at(-1).undo();

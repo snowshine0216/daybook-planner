@@ -15,6 +15,7 @@ Each journey drives the real UI against the real server with a temp data dir and
 | J8 | Behind-pace fixture | "behind 2h" in Goals, Overview, brief | T14 | planned |
 | J9 | Opt-in off → coach call; typed-DELETE wipe | no note text in any trace; wipe needs DELETE; trash file | T16 | planned |
 | J10 | Drag a block onto busy → back; remove + undo; free time kept for the week; accept | violation shown (marked "from your edit") → green; override in `availability.json`; moved block stored pinned | T6 | built (`j10-edit-week.spec.mjs`) |
+| J10b | At 1280 / 1024 / 390 px remove a 1 h block with its ✕; move a block with arrows; add with Enter; Delete; drop on the Inbox | ✕ is on top at every width and removes; focus kept; Inbox drop and past hours change nothing | T6 | built (`j10b-edit-week-narrow.spec.mjs`) |
 | J11 | Pin a block → regenerate → accept → drag in Week | pinned block unchanged in the proposal and in the request sent; stored pinned; still drags in Week | T6 | built (`j11-regenerate-keeps-pin.spec.mjs`) |
 | J12 | Paste 2-goal roadmap → fix over-budget month → accept | flagged → green; goals/milestones/weekTargets on disk | T7 | planned |
 | J13 | Export → import into empty → export; merge preview; replace gate | files equal except `exportedAt`; counts match; replace needs REPLACE | T8 | planned |

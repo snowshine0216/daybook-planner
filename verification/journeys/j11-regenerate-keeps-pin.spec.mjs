@@ -1,5 +1,5 @@
 // J11: move a block to a free hour (it becomes pinned) → Regenerate → the new proposal keeps that block exactly where I put
-// it (asserted on the proposal and on the request sent to the model), every hard rule holds, and accepting stores it pinned.
+// it (asserted on the model's answer, the grid and the request sent to the model; replay j11-regenerate), every hard rule holds, and accepting stores it pinned.
 // The accepted blocks are ordinary items: they still drag in the Week view.
 import { test, expect } from './evidence.mjs';
 import { api, seed, arrangeOnce, drag, cell, blocks, badChecks, freeSpot } from './plan-helpers.mjs';
@@ -25,6 +25,12 @@ const regenerate = async (page, { shot, check }, pin) => {
   const traces = (await api(page, 'GET', '/api/traces')).filter((t) => t.job === 'schedule.propose');
   const sent = JSON.parse(traces.at(-1).request.messages[1].content);
   check('the model was sent my pin', JSON.stringify(sent.pins) === JSON.stringify([pin]), sent.pins);
+  // On the model's own answer, not the grid: it kept the pin, and the plan was used as proposed (T6 grade N6).
+  const answer = JSON.parse(traces.at(-1).response?.text ?? '{}');
+  const same = (b) => b.pursuitId === pin.pursuitId && b.date === pin.date && b.slot === pin.slot && b.hours === pin.hours;
+  check('the model\'s answer (result.proposal) itself contains my pinned block', (answer.blocks ?? []).some(same), answer.blocks);
+  check('the regenerated plan was used as proposed (no repair, no fallback)', (await page.locator('#arrange-source').textContent()).includes('used as proposed'),
+    await page.locator('#arrange-source').textContent());
   check('the earlier proposal is recorded as "regenerated"', traces.some((t) => t.outcome?.user?.action === 'regenerated'));
 };
 

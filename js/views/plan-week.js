@@ -18,9 +18,13 @@ const sourceLine = (a) => {
 };
 
 // Red because of the user: caused only by pinned blocks, or green in the proposal as it came back (the baseline).
-const yours = (a, c) => !c.ok && (c.yours || !(a.baseline ?? []).includes(c.id));
+// Red because the week changed since (a task added elsewhere) says that instead (T5 re-grade NN1).
+const yours = (a, c) => !c.ok && !(a.weekChanged ?? []).includes(c.id) && (c.yours || !(a.baseline ?? []).includes(c.id));
+const why = (a, c) => (c.yours ? ' <small class="muted">(from your edit)</small>' : !c.ok && (a.weekChanged ?? []).includes(c.id) ? ' <small class="muted">(your week changed)</small>' : '');
+// Messages from the checks use pursuit ids; the panel shows titles (T5 re-grade NN5).
+const named = (a, text) => a.input.pursuits.reduce((t, p) => t.split(`${p.id} `).join(`${p.title} `), text);
 const checksList = (a) => `<ul class="checks" id="arrange-checks">${checkSummary({ ...a.input, pins: pinsOf(a.result.proposal) }, a.result.proposal, a.result.violations)
-  .map((c) => ({ ...c, yours: yours(a, c) })).map((c) => `<li class="${c.ok ? 'ok' : 'bad'}${c.yours ? ' yours' : ''}" data-check="${esc(c.id)}">${c.ok ? '✓' : '✗'} ${esc(c.text)}${c.yours ? ' <small class="muted">(from your edit)</small>' : ''}</li>`).join('')}</ul>`;
+  .map((c) => ({ ...c, yours: yours(a, c) })).map((c) => `<li class="${c.ok ? 'ok' : 'bad'}${c.yours ? ' yours' : ''}" data-check="${esc(c.id)}">${c.ok ? '✓' : '✗'} ${esc(named(a, c.text))}${why(a, c)}</li>`).join('')}</ul>`;
 
 const titleOf = (a, id) => a.input.pursuits.find((p) => p.id === id)?.title ?? id;
 
@@ -39,6 +43,9 @@ const notes = (a) => [
   ...a.input.pursuits.filter((p) => p.laterHours).map((p) => `${p.title}: ${p.laterHours}h left for later weeks (due ${p.deadline}).`),
 ].map((t) => `<li>${esc(t)}</li>`).join('');
 
+// Discard would also drop free-time edits not saved yet: it asks first (T6 grade N7).
+const unsavedFree = (a) => Object.keys(a.free?.edits ?? {}).length > 0;
+
 const proposalBlock = (a, ctx) => {
   const short = shortfall(a);
   const later = notes(a);
@@ -49,7 +56,7 @@ const proposalBlock = (a, ctx) => {
   ${short ? `<ul class="warnings" id="arrange-short">${short}</ul>` : ''}
   ${later ? `<ul class="muted" id="arrange-notes">${later}</ul>` : ''}
   <div class="row">${open ? `<button type="button" class="btn accent" data-action="arrange-accept"${busy ? ' disabled' : ''}>${esc(acceptLabel(a))}</button>` : ''}
-  <button type="button" class="btn" data-action="arrange-discard">Discard</button></div>`;
+  <button type="button" class="btn" data-action="arrange-discard"${unsavedFree(a) ? ' data-confirm="Discard the plan and your unsaved free time changes?"' : ''}>Discard</button></div>`;
 };
 
 const status = (a) => (a?.status === 'running' ? 'Asking the model (up to 2 min if it is slow), then checking every rule…' : a?.status === 'error' ? esc(a.error) : '');

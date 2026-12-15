@@ -17,30 +17,41 @@ const clip = (windows, from) => windows.map(([a, b]) => [Math.max(a, from), b]).
 
 const dayNo = (d) => Date.UTC(...d.split('-').map((n, i) => Number(n) - (i === 1 ? 1 : 0))) / 86400000;
 
-// Hours already planned for pursuits per date (open linked blocks still ahead): they count toward the cap (T5 grade B1).
-const plannedByDate = (items, today, nowHour, end) => items
-  .filter((i) => i.pursuitId && i.status !== 'done' && i.date <= end && Number.isInteger(i.slot) && stillAhead(i, today, nowHour))
+// Hours already planned for pursuits per date: they count toward the cap (T5 grade B1). Today counts every linked block, done or
+// passed (T5 re-grade NS2: the cap is pursuit hours on that day); later days count the open ones.
+const linkedIn = (items, today, end) => items.filter((i) => i.pursuitId && Number.isInteger(i.slot) && i.date >= today && i.date <= end);
+const plannedByDate = (items, today, end) => linkedIn(items, today, end)
+  .filter((i) => i.date === today || i.status !== 'done')
   .reduce((acc, i) => ({ ...acc, [i.date]: (acc[i.date] ?? 0) + itemHours(i) }), {});
 
-// Due after the horizon: ask for an even-pace share this week; the rest is laterHours (T5 grade S2; week targets come in T7).
-const share = (p, today, end, days) => {
+// Hours of a pursuit already placed in the 7 days (open ahead or done): no longer in its effort, and they use up its share.
+const placedIn = (p, items, today, nowHour, end) => linkedIn(items, today, end)
+  .filter((i) => i.pursuitId === p.id && (i.status === 'done' || stillAhead(i, today, nowHour))).reduce((a, i) => a + itemHours(i), 0);
+const ask = (p, hours) => (hours < p.effortHours ? { ...p, effortHours: hours, laterHours: p.effortHours - hours } : p);
+
+// Due after the horizon: ask for an even-pace share of the 7 days, less what is already placed in them (T5 grade S2, NS1).
+const share = (p, items, { today, nowHour, end, days }) => {
   if (p.deadline <= end) return p;
-  const hours = Math.min(p.effortHours, Math.max(p.minSession ?? 1, Math.ceil((p.effortHours * days) / (dayNo(p.deadline) - dayNo(today) + 1))));
-  return hours < p.effortHours ? { ...p, effortHours: hours, laterHours: p.effortHours - hours } : p;
+  const placed = placedIn(p, items, today, nowHour, end);
+  const pace = Math.max(p.minSession ?? 1, Math.ceil(((p.effortHours + placed) * days) / (dayNo(p.deadline) - dayNo(today) + 1)));
+  return ask(p, Math.max(0, Math.min(p.effortHours, pace - placed)));
 };
 
-// With week targets (T7): this week's target minus hours already in this week, plus the next week's target pro rata.
-const targetShare = (p, targets, items, today, end) => {
+// With week targets (T7): this week's target plus the next week's pro rata, less the hours this week already holds
+// (before today, or placed in the 7 days: T5 re-grade NS1).
+const targetShare = (p, targets, items, { today, nowHour, end }) => {
   const mine = targets.filter((t) => t.pursuitId === p.id);
   if (!mine.length) return null;
   const [w0, w1] = [weekKeyOf(today), weekKeyOf(end)];
   const hoursIn = (w) => mine.filter((t) => t.weekKey === w).reduce((a, t) => a + t.hours, 0);
   const daysNext = w1 === w0 ? 0 : weekday(end) + 1;
-  const already = items.filter((i) => i.pursuitId === p.id && i.date && i.date >= startOfWeek(today) && i.date < today).reduce((a, i) => a + itemHours(i), 0);
-  const ask = Math.max(0, Math.ceil(hoursIn(w0) + (hoursIn(w1) * daysNext) / 7) - already);
-  const hours = Math.min(p.effortHours, ask);
-  return hours < p.effortHours ? { ...p, effortHours: hours, laterHours: p.effortHours - hours } : p;
+  const before = items.filter((i) => i.pursuitId === p.id && i.date && i.date >= startOfWeek(today) && i.date < today).reduce((a, i) => a + itemHours(i), 0);
+  const want = Math.ceil(hoursIn(w0) + (hoursIn(w1) * daysNext) / 7) - before - placedIn(p, items, today, nowHour, end);
+  return ask(p, Math.max(0, Math.min(p.effortHours, want)));
 };
+
+const toAsk = (pursuits, items, weekTargets, w) => toScheduleInput(pursuits, items, w.today, w.nowHour)
+  .map((p) => targetShare(p, weekTargets, items, w) ?? share(p, items, w)).filter((p) => p.effortHours > 0);
 
 // Busy = every timed task in the horizon (linked blocks included); today starts after the current hour.
 export const buildScheduleInput = ({ today, nowHour = 0, pursuits, items, template = DEFAULT_TEMPLATE, overrides = {}, pins = [], days = HORIZON_DAYS, weekTargets = [] }) => {
@@ -49,8 +60,8 @@ export const buildScheduleInput = ({ today, nowHour = 0, pursuits, items, templa
   const end = lastDate(base);
   const busy = items.filter((i) => i.date && i.date >= today && i.date <= end && Number.isInteger(i.slot))
     .map((i) => ({ date: i.date, slot: i.slot, hours: itemHours(i), title: i.title }));
-  return { ...base, overrides: { ...overrides, [today]: clip(windowsFor(base, today), nowHour + 1) }, busy, planned: plannedByDate(items, today, nowHour, end),
-    pursuits: toScheduleInput(pursuits, items, today, nowHour).map((p) => targetShare(p, weekTargets, items, today, end) ?? share(p, today, end, days)), pins };
+  return { ...base, overrides: { ...overrides, [today]: clip(windowsFor(base, today), nowHour + 1) }, busy, planned: plannedByDate(items, today, end),
+    pursuits: toAsk(pursuits, items, weekTargets, { today, nowHour, end, days }), pins };
 };
 
 const codes = (vs) => vs.map((v) => v.code);
