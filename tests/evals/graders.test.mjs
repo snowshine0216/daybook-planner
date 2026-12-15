@@ -37,7 +37,7 @@ test('intake: kinds, effort ±25 %, deadlines and verbatim links pass; an invent
   assert.equal(gradeIntake(c, INTAKE_GOOD).pass, true);
   assert.equal(gradeIntake(c, withFirst({ effortHours: 2.4 })).pass, true, 'within 25 %');
   assert.equal(gradeIntake(c, withFirst({ effortHours: 4 })).pass, false);
-  assert.equal(gradeIntake(c, withFirst({ deadline: '2026-12-24' })).pass, false);
+  assert.equal(gradeIntake(c, withFirst({ deadline: '2026-12-23' })).pass, false);
   assert.equal(gradeIntake(c, withFirst({ resources: ['https://www.youtube.com/watch?v=kCc8FmEb1nY', 'https://made.up/x'] })).pass, false);
   assert.equal(gradeIntake(c, { pursuits: [...INTAKE_GOOD.pursuits, { kind: 'other', title: 'Extra', effortHours: 1 }] }).pass, false);
   assert.equal(gradeIntake(c, { nope: 1 }).json, false);
