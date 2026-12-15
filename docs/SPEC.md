@@ -1,0 +1,188 @@
+# Spec: Daybook — local LLM coach, goals, scheduler, notebook, traces
+
+Status: **DRAFT v2, awaiting approval** · Date: 2026-12-15 · Prototype: `prototype/ui/index.html` (screenshots in `prototype/ui/shots/`) · Spike: `prototype/spike/` · Tasks: `tasks/plan.md`
+
+v2 changes, at Snow's request (2026-12-15): (a) every LLM call is traced with timing and actual cost, for error analysis; (b) goals/roadmaps are broken down monthly → weekly → daily and tracked; (c) plans and progress can be exported and imported; (d) the user can edit the plan and the time slots by hand. These add modules `traces`, `roadmap`, `plan-io`, plus decisions D6–D10.
+
+## 1. Objective
+
+Daybook is a personal day/week/month planner and journal (vanilla ES modules, no build step, data today in the Claude artifact DB or localStorage). It becomes a **local-first planning coach** for one user (Snow):
+
+| # | Request | Capability | Module |
+|---|---|---|---|
+| 1 | Integrated with an LLM | Local gateway for `qwen3.8-flash` (DashScope) and `deepseek-flash` (DeepSeek-V4.1-Flash). Keys stay server-side | `llm-gateway` |
+| 2 | LLM helps with tasks and tracks progress | Coach chat over tasks, goals and progress. Changes happen only through approved proposals | `coach` |
+| 3 | Data saved locally | JSON files on disk via a local server, atomic writes, daily snapshots | `local-server` |
+| 4 | Write down thoughts and learnings | Notebook: thought / learning / question, each linkable to a goal, pursuit or task | `notebook` |
+| 5 | Oversee all tasks and notes | Overview: KPIs, goal progress, task table with filters, notes timeline, search | `overview` |
+| 6 | Proactive | Morning brief, evening summary, Sunday weekly check-in per goal + next-week plan (as a proposal) | `proactive` |
+| 7 | Goals in, intelligent schedule out | Free-text goals → pursuits → scheduled hour blocks | `pursuits`, `scheduler` |
+| 8 | Verification skills + evals, Rules 1–5 | Eval suites on both models, journeys, verify/grade skills, one-way-door policy, corrections → checks | `evals`, `verification` |
+| 9 | **Record all LLM calls, time and actual cost, for error analysis** | Every call traced: full request and response, token usage, latency per stage, cost from provider usage × price table, downstream outcome (validated / repaired / fallback / user edited). A Traces screen with filters, failure labels, "promote to eval case" and JSONL export | `traces` |
+| 10 | **Overall goal → monthly / weekly / daily breakdown, tracked** | Paste a roadmap (one or more goals) → LLM breakdown → deterministic capacity check → editable goal tree → rolling schedule. Progress rolls up block → pursuit → milestone → goal, compared with the expected pace | `roadmap` |
+| 11 | **Export plan + status / progress; import plans** | `daybook.plan/v1` JSON (lossless, round-trip tested) and a Markdown progress report. Import JSON (merge with diff preview, or replace = one-way door) or a pasted Markdown/text roadmap (goes through the breakdown) | `plan-io` |
+| 12 | **Modify the plan and time slots myself** | Edit the goal tree inline. On the proposed week: drag, add and remove blocks, and change free time per cell. Checks re-run live. Your edits are **pinned**: regenerate keeps them. Accepted blocks remain editable in Day/Week (existing drag/resize) | `roadmap`, `scheduler` |
+
+**Success:** Snow pastes a roadmap, gets a month → week → day plan that code has proven fits their time, adjusts it by hand, and accepts it. The app tracks progress against the expected pace and says without being asked when a goal falls behind. Snow can export the plan and progress and import them back. Every LLM call can be inspected afterwards, with its latency, its cost and what went wrong.
+
+## 2. Assumptions (correct any now)
+
+1. **Repo:** `daybook-planner` is its own git repo (`origin` = `snowshine0216/daybook-planner`, work branch `feat/llm-coach`). The parent `~/Documents/Repository` repo is never touched.
+2. **Local = this Mac.** A zero-dependency Node 24 server (`node:http`) on `127.0.0.1:4317` serves the UI, stores data in `data/` (gitignored, `DAYBOOK_DATA_DIR` override) and proxies the LLM. The artifact-DB and localStorage stores stay as fallbacks (no LLM, no traces there).
+3. **Models (verified live 2026-12-15):** `qwen3.8-flash` at `DASHSCOPE_BASE_URL`, `deepseek-flash` at `https://api.deepseek.com`. Both are OpenAI-compatible: one adapter. Keys come from env only.
+4. **Time grid stays whole hours.** Scheduler blocks are whole hours.
+5. **Single user, no auth, no sync, no mobile.** Proactive jobs run on app open, plus `npm run brief` (cron later if wanted). No daemon in v1.
+6. **One new dev dependency: Playwright.** Unit tests use `node:test`.
+7. **Costs are shown in CNY.** Both providers publish CNY prices for their China endpoints. Prices live in `config/prices.json` with a source URL and a date per row, and are verified in T2. Nothing in the app is priced until then.
+
+## 3. Key decisions (with evidence)
+
+| Decision | Choice | Alternative | Why / evidence | Reversal cost |
+|---|---|---|---|---|
+| D1 Scheduler | **Hybrid**: LLM proposes JSON → deterministic validator → 1 repair round with violations fed back → rule-based greedy fallback | Pure LLM | Spike: qwen3.8-flash broke a hard rule in 1 of 12 runs (3h on a 2h-cap day); deepseek passed 12/12. The user never sees an invalid *LLM* plan | Low |
+| D2 LLM write access | **Proposals only**: typed ops `add / move / done / defer / schedule`, validated against the schema and existing ids, applied on click, undoable. No `delete` op | Direct tool writes | Rule 4 | Low |
+| D3 Default model | **deepseek-flash interactive** (p50 5.6s vs 29.5s). Qwen selectable per job. The full eval also covers `qwen-nothink` | qwen default | Latency. Qwen's time goes into ~3.6k reasoning tokens | Trivial |
+| D4 Privacy | **Note text is sent to the LLM only after opt-in** (default OFF) | Always send | Text sent to a provider can't be recalled: a one-way door | Trivial |
+| D5 Storage | One JSON file per collection, tmp + rename writes, daily snapshot (keep 30) | SQLite | Zero deps, diffable, fits the existing store interface | Medium |
+| D6 Traces | **Trace every call in full, locally**: request messages, params, raw response incl. reasoning text, usage, latency per stage, retries, cost, downstream outcome, labels. Append-only `data/traces/YYYY-MM-DD.jsonl`. Kept forever by default (size shown in Settings) | Metadata-only log | Error analysis needs the exact input and output. The data stays on this Mac. Note text appears in traces only if D4 is opted in | Low |
+| D7 Cost | **Cost = provider-reported `usage` × versioned price table**, frozen into each trace with `priceVersion`, stored in CNY. Cached input, uncached input and output (incl. reasoning) are priced separately. Monthly total shown next to the provider console for manual reconciliation | Estimate from prompt length | "Actual cost" = what the provider billed for those tokens. Old traces keep the price that applied when they ran | Low |
+| D8 Goal hierarchy | **Goal → monthly milestones → pursuits → weekly targets → daily blocks**, with a **rolling horizon**: milestones for the whole roadmap, weekly targets for the current and next month, daily blocks only 7 days ahead, re-planned in the Sunday check-in (as a proposal) | Schedule every day up to the deadline | Far-future daily blocks go stale. The deterministic checks at month and week level prove feasibility without placing them | Medium |
+| D9 Plan file | **`daybook.plan/v1` JSON** (goals, milestones, pursuits, week targets, linked blocks with status, progress snapshot). Import = schema check → id remap → diff preview → **merge** (undoable, snapshot first). **Replace** = one-way door. Markdown/text roadmaps go through the LLM breakdown, not a parser | CSV / Markdown only | Lossless round trip, testable: export → import into empty → export gives an equal file except `exportedAt` | Medium (format is public once shared) |
+| D10 Manual edits | **The user's edits win.** Hand-edited blocks and tree rows are `pinned`. Regenerate passes pins to the LLM and greedy fallback, and the validator flags any moved pin. The user *may* accept a plan with rule warnings ("Add anyway"); only LLM output is held to the hard rules | LLM may rearrange everything | The user is the authority on their own time. The LLM is held to the rules because it is the untrusted party | Low |
+
+## 4. Capability map and build order
+
+| Module id | Responsibility | Depends on |
+|---|---|---|
+| `local-server` | Static files, `GET/PUT/DELETE /api/data/:collection/:id`, snapshots, `createServerStore` in the browser | — |
+| `llm-gateway` | `POST /api/llm/:job`: provider registry, JSON mode, 60s timeout, retry once, structured errors. **Every call goes through `traceCall`** | `local-server`, `traces` (store) |
+| `traces` | Trace schema (pure), JSONL store (append-only, by day), cost calc from `config/prices.json`, span tree per pipeline (`traceId`, `spanId`, `parentId`), outcome updates (`PATCH /api/traces/:id/outcome`), labels, query API, JSONL export, "promote to eval case". Traces screen | `local-server` |
+| `pursuits` | `pursuits` collection (kind, title, effortHours, deadline, min/maxSession, resources[], prerequisites[], goalId?, milestoneId?, pinned). Intake parse (LLM) + edit. Progress = done hours of linked blocks | `local-server`, `llm-gateway` |
+| `scheduler` | Pure `validateSchedule(input, proposal, pins)` and `greedySchedule(input, pins)`. Propose → validate → repair → fallback. **Availability** = weekly template + per-date overrides (`availability` collection). Editable week grid with live checks. Accept → linked task items | `pursuits` |
+| `roadmap` | `roadmaps` collection (pasted source text), `goals` gain additive fields (`kind:'outcome'`, why, metric, startDate, targetDate, weeklyBudgetHours), `milestones` (goalId, month, title, doneWhen, status, pinned), `weekTargets` (weekKey, pursuitId, hours). Breakdown job (LLM) → pure `validateRoadmap` (budget/capacity per month and week, milestone order, dates in range, prerequisites) → editable tree → accept. Progress rollup + pace status (`on track / behind Nh / at risk`) | `pursuits`, `scheduler` |
+| `plan-io` | Pure `exportPlan(state, now)`, `planReport(state, now)` (Markdown), `parsePlanFile`, `diffImport`, `mergePlan` (id remap). Server: replace path with snapshot + typed confirm | `roadmap` |
+| `notebook` | Notes gain `kind` (thought/learning/question) and `link` ({type: goal\|pursuit\|item, id}); Notebook view replaces Journal (same data) | `local-server` |
+| `coach` | Chat panel, pure context builder (respects D4), proposal cards, `chats` collection | `llm-gateway`, `roadmap` |
+| `overview` | KPIs, goal + pursuit progress, task table filters, notes timeline, search | `roadmap`, `notebook` |
+| `proactive` | `briefs` collection (morning / evening / weekly). The weekly check-in covers per-goal pace + next week's blocks as a proposal. Once-per-period guard. `npm run brief` | `scheduler`, `roadmap`, `coach` |
+| `evals` | Suites, graders, judge, runner, reports. Metrics come from the trace store | everything pure |
+| `verification` | Feature map, Playwright journeys, verify + grade skills, one-way-door policy, corrections + `npm run check` | built first as a skeleton |
+
+Build order: `verification` skeleton → `local-server` → `traces` store + `llm-gateway` → `scheduler` core → `pursuits` → Plan flow + manual editing → `roadmap` → `plan-io` → Traces screen → evals (schedule, intake, breakdown) → `notebook` → `coach` → `overview` → `proactive` → evals (summary, coach) → settings + one-way doors → final run.
+
+## 5. LLM traces (item 9)
+
+One record per provider call. A pipeline (e.g. one "arrange" click) is a **trace** made of **spans**: LLM calls plus the deterministic steps between them.
+
+```jsonc
+{ "id": "tr_…", "traceId": "pl_…", "parentId": null, "ts": "2026-12-16T09:12:03.118+08:00",
+  "job": "schedule.propose", "promptVersion": "schedule@3:sha256:ab12…", "appVersion": "git:d9ad335",
+  "provider": "dashscope", "model": "qwen3.8-flash", "params": { "temperature": 0.2, "response_format": "json_object", "enable_thinking": true },
+  "request": { "messages": [/* full system + user messages */] },
+  "response": { "text": "…", "reasoning": "…", "finishReason": "stop", "httpStatus": 200 },
+  "usage": { "input": 2110, "inputCached": 0, "output": 3578, "reasoning": 3102 },   // as reported by the provider
+  "timing": { "queuedMs": 2, "ttfbMs": 1480, "totalMs": 29512 }, "attempt": 1,
+  "cost": { "currency": "CNY", "amount": 0.0123, "priceVersion": "2026-12-xx", "lines": [/* per token class */] },
+  "status": "ok",            // ok | timeout | http_error | json_invalid | schema_invalid
+  "outcome": { "validator": { "violations": ["cap:2026-12-17"] }, "repairedBy": "tr_…", "fallback": false,
+               "user": { "action": "accepted", "edits": 2 } },   // updated later via PATCH
+  "labels": ["cap-violation"] }
+```
+
+- **Coverage is enforced.** `npm run check` fails if any file other than `server/llm.mjs` calls a provider URL or sends `Authorization` headers. A gateway test asserts that every response path writes exactly one trace, including timeouts and thrown errors.
+- **Deterministic spans** (validate, repair-prompt build, greedy fallback, apply) are recorded with `totalMs` and their result, so the time a user waits can be broken down end to end.
+- **User outcome is the implicit label.** Accepted as-is, accepted with N edits, regenerated or dismissed is written back to the trace. "Accepted with edits" and "dismissed" are the first places to look in error analysis.
+- **Error-analysis workflow** (Traces screen): filter by job / model / status / outcome / label / date → open a trace (span waterfall, messages, raw output, parsed output, violations, cost lines) → add free-text failure labels (open coding) → label counts by job×model (axial coding) → **Promote to eval case** copies the input into `evals/cases/from-traces/` *without* a gold answer (gold is written separately: builder ≠ grader).
+- **Export:** filtered traces as JSONL (`GET /api/traces/export?…`), plus `npm run traces -- --since 7d --report` for a cost and latency summary.
+- **Privacy:** traces stay in `data/` (gitignored). When D4 is off, the context builder never puts note text into prompts, so it never reaches a trace. A journey asserts this on the trace file.
+
+## 6. Goals, roadmap, breakdown and tracking (items 10–12)
+
+**Flow:** paste roadmap (Markdown or free text, may contain several goals) → `roadmap.breakdown` job (LLM, JSON) → `validateRoadmap` → 1 repair round → editable goal tree → **Accept** writes goals, milestones, pursuits and week targets → the scheduler places the next 7 days as blocks (Plan screen) → Sunday check-in re-plans the next week.
+
+**Levels and checks** (all deterministic, all shown live in the UI):
+
+| Level | What is stored | Hard checks (`validateRoadmap` / `validateSchedule`) |
+|---|---|---|
+| Goal | title, why, metric, start, target date, weekly budget (h) | target ≥ start; sum of milestone effort ≤ budget × weeks (else shortfall reported with options: extend date, cut scope, raise budget) |
+| Month (milestone) | month, title, doneWhen, effort (sum of its pursuits) | inside the goal's range; months in order; effort ≤ budget × weeks in month; total over all goals ≤ monthly free capacity |
+| Week (target) | hours per pursuit per ISO week | Σ targets ≤ weekly free capacity (availability × daily cap); a pursuit's weekly targets ≥ its effort before its deadline |
+| Day (block) | linked task items (existing model + `pursuitId`) | existing D1 rules: no overlap with busy, inside free time, daily cap, session min/max, before deadline, prerequisites in order, pins kept |
+
+**Tracking:** `progress(goal) = Σ done hours of linked blocks / planned effort`. `expected(today)` = cumulative week targets up to today. Status: **on track** (done ≥ 90% of expected), **behind N h**, **at risk** (remaining effort > remaining capacity before the target date). Milestones also have a manual `doneWhen` checkbox. A burn-up chart (planned vs done) per goal. Status changes feed the morning brief and the Sunday check-in.
+
+**Manual editing (D10):** every tree cell (title, month, effort, deadline, weekly hours) is editable inline. You can add or remove rows, and edited rows get `pinned:true`. Week grid modes: **Move** (drag a block), **Add / remove** (click a free cell / ✕), **Free time** (click cells to mark them free or unavailable for this week, or "save as my weekly template"). Every edit re-runs the checks instantly (pure functions, no LLM). Undo stack per screen. After accept, blocks are normal items: the existing Day/Week drag and resize still work, and moving a linked block updates week-target progress.
+
+**Plan file `daybook.plan/v1`:** `{schema, exportedAt, app, goals[], milestones[], pursuits[], weekTargets[], blocks[] (id, pursuitId, date, slot, hours, status, doneAt, defers), progress{goalId: {done, planned, expected, status}}, notes[]? (opt-in checkbox: linked learnings)}`. Exports: **Plan JSON** (round-trip), **Progress report .md** (per goal: status, burn-up numbers, milestones ✓/✗, this week, deferred reasons). Import: **JSON** → schema/version check → id remap → diff preview (+goals, +milestones, +pursuits, conflicts by title) → Merge. **Replace** is a one-way door (typed `REPLACE` + snapshot). **Markdown / text** → Goals screen textarea → breakdown.
+
+## 7. Evals
+
+Runner: `npm run eval -- --suite <name|all> --models qwen,deepseek[,qwen-nothink] --repeats 3`. Results go to `evals/results/<YYYY-MM-DD>/report.md` + `results.json` (committed). Eval calls are traced like app calls (`job: eval.*`), so cost and latency come from the trace store.
+
+| Suite | Cases | Deterministic graders (primary) | Judge (secondary) |
+|---|---|---|---|
+| `schedule` | 24: simple, tight, infeasible, busy-heavy, multi-week, 5+ pursuits, prerequisites, preferences, **with pins**, Chinese, mixed CN/EN | JSON shape · no overlap · inside free time · daily cap · session min/max · deadline · horizon · known ids · effort scheduled or shortfall exact · no giving up on feasible · order · **pins kept** | spacing, front-loading, preference fit |
+| `intake` | 12 free-text goal lists (EN/CN, vague, URLs) | kind, effort ±25 %, deadline vs fixed "today", URLs verbatim, nothing invented | rarely |
+| `breakdown` | 12 roadmaps: 1–3 goals, 1–12 months, overloaded, vague, CN/EN, pasted Markdown with dates | every month inside the goal range · budget/capacity checks · nothing invented or dropped (each roadmap line maps to ≥1 milestone/pursuit) · infeasible → shortfall reported, not hidden | sensible ordering, milestone quality |
+| `summary` | 10 day/week datasets | every number matches source stats · quoted titles exist · nothing open claimed done · word limit | usefulness |
+| `coach` | 10 chat turns | proposals schema-valid, existing ids, never `delete`, result still passes validators | helpfulness |
+
+Metrics per model: raw pass, pass after repair, fallback rate, infeasible honesty, JSON validity, latency p50/p95, tokens, **cost per case and per suite (CNY, from traces)**. Judge = the other model, plus 6 calibration cases labelled by Snow (judge–human agreement reported). Gold is locked by `evals/gold.lock` (sha256).
+
+## 8. Verification system (Rules 1–5)
+
+| Rule | Mechanism | Artifact |
+|---|---|---|
+| 1 Done = proven | Each task names its evidence. `npm run verify` writes `verification/runs/<ts>/` (screenshots, console errors, data-file diffs, `checks.json`) + `verdict.json` | `verification/runs/*` |
+| 2 Use it like a user | Journeys J1–J14 drive the real UI against the real server and a temp data dir, then check the files on disk. `--replay` (recorded LLM responses, taken from traces) or `--live` | `verification/journeys/*.spec.mjs` |
+| 3 Builder ≠ grader | `grade-daybook` skill: a fresh subagent gets SPEC + feature map + evidence only. Eval judge = the other model. Gold lock. Trace-promoted cases get gold from a separate pass | `verification/verdicts/*` |
+| 4 One-way doors | `docs/ONE-WAY-DOORS.md`: delete-all (typed `DELETE` + trash snapshot), import-replace (typed `REPLACE` + snapshot), notes-to-LLM opt-in, deleting traces; for agents: push / merge / publish / `rm data/`. Hard blocks in code + tests | tests + doc |
+| 5 Correction → check | `verification/corrections.md` → regression test or `scripts/check-rules.mjs` rule (incl. "provider call outside gateway") | `npm run check` |
+
+## 9. Commands
+
+```
+npm start                      # node server/main.mjs → http://127.0.0.1:4317
+npm test                       # node --test (unit, pure modules)
+npm run e2e [-- --live]        # Playwright journeys → verification/runs/
+npm run check                  # rules + gold lock + regressions + unit tests
+npm run verify                 # check + e2e → verdict.json
+npm run eval -- --suite all --models qwen,deepseek --repeats 3
+npm run brief -- --kind morning|evening|weekly
+npm run traces -- --since 7d --report [--export out.jsonl]
+```
+
+## 10. Project structure
+
+See `CLAUDE.md` § Folder structure (canonical). Additions in this spec: `js/lib/{pursuits,schedule,roadmap,progress,plan-io,traces,proposals,briefs,context}.js`, `js/views/{goals,plan,notebook,overview,coach,traces,settings}.js`, `server/{main,data,llm,traces,providers,snapshots}.mjs`, `config/prices.json`, `docs/ONE-WAY-DOORS.md`.
+
+## 11. Code style and testing
+
+Existing style holds (see `CLAUDE.md`). Unit (`node:test`) for every pure function, TDD. Validators (`validateSchedule`, `validateRoadmap`) get known-good / known-bad fixtures before any LLM code. Plan I/O gets a round-trip property test. Integration tests: server data API on a temp dir; gateway against a local stub provider (asserts one trace per call, incl. timeout/error). E2E with Playwright. Evals run on demand, separate from tests.
+
+## 12. Boundaries
+
+- **Always:** keys in env only; `npm run check` before each commit; scoped local commits on `feat/llm-coach`; every LLM call traced; corrections recorded.
+- **Ask first:** new dependencies beyond Playwright; schema changes to existing collections beyond additive fields (notes `kind`/`link`, goals `kind`/dates/budget, items `pursuitId`/`pinned`); changing gold data; note text to the LLM by default; publishing the `daybook.plan/v1` format outside this repo.
+- **Never:** commit `data/` (contains traces) or keys; push / PR / merge without go-ahead; let the LLM delete data or move pinned blocks; edit graders/gold in the same commit as the code they grade.
+
+## 13. Success criteria (each needs a PASS run id or eval report)
+
+1. Both models callable; Settings shows key detected/missing; gateway tests pass; live smoke recorded **as traces**.
+2. **Traces:** after a plan journey, `data/traces/<today>.jsonl` holds one record per provider call with usage, timing, cost and outcome; the Traces screen shows the same count and total cost as a script summing the file; a label added in the UI is on disk; promote creates a case file with no gold; JSONL export round-trips.
+3. Coach: "how am I doing on X" cites real done/total hours; an applied proposal is visible in the UI and in `data/items.json`; undo restores it.
+4. Restart server → data still there; daily snapshot exists.
+5. **Roadmap:** pasting the 2-goal sample roadmap → tree with milestones per month; an over-budget month is flagged; editing it by hand turns the check green; accept → goals/milestones/pursuits/weekTargets on disk and next-7-day blocks on the Week view.
+6. **Manual edit:** drag a block onto a busy cell → violation shown; drag it back → green; regenerate → the pinned block has not moved (asserted on the proposal JSON).
+7. **Export/import:** export → import into an empty data dir → export again = identical except `exportedAt`; merge-import shows a diff preview with correct counts; replace requires typed `REPLACE` and leaves a snapshot.
+8. **Tracking:** with fixture data 2h behind pace, the goal shows "behind 2h" in Goals, Overview and the morning brief (numbers match the summary grader).
+9. Notebook, overview, proactive as before (learning linked to a goal shows in both places; filters match the data file; one morning brief per day; weekly check-in arrives as a proposal).
+10. `evals/results/<date>/report.md` for all 5 suites × both models × 3 repeats, with cost per suite; skills exist and were used; `npm run check` green; corrections ledger ≥ 1 entry → check.
+
+## 14. Open questions (recommendation first)
+
+1. **Traces retention:** keep everything forever (recommended; ~10 KB per call, size shown in Settings) or auto-prune after N days?
+2. **Currency:** CNY (recommended; both providers price in CNY on their China endpoints) or USD?
+3. **Notes-to-LLM default OFF?** (recommended)
+4. **Rolling horizon = 7 days of daily blocks** (recommended), or schedule the whole current month day by day?
+5. **User may accept a plan with rule warnings ("Add anyway")?** (recommended yes. Only LLM output is held to the hard rules)
