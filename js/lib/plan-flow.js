@@ -1,6 +1,8 @@
 // Plan flow (pure, D1): planner state → scheduler input, then propose → validate → one repair → greedy fallback.
 // The LLM call and the clock are injected. Spans and per-call validator outcomes are returned for the caller to trace.
 import { lastDate, windowsFor } from './availability.js';
+import { weekKeyOf } from './roadmap-weeks.js';
+import { weekday, startOfWeek } from './dates.js';
 import { inputErrors } from './schedule-input.js';
 import { validateSchedule, llmViolations } from './schedule.js';
 import { greedySchedule } from './greedy.js';
@@ -27,15 +29,28 @@ const share = (p, today, end, days) => {
   return hours < p.effortHours ? { ...p, effortHours: hours, laterHours: p.effortHours - hours } : p;
 };
 
+// With week targets (T7): this week's target minus hours already in this week, plus the next week's target pro rata.
+const targetShare = (p, targets, items, today, end) => {
+  const mine = targets.filter((t) => t.pursuitId === p.id);
+  if (!mine.length) return null;
+  const [w0, w1] = [weekKeyOf(today), weekKeyOf(end)];
+  const hoursIn = (w) => mine.filter((t) => t.weekKey === w).reduce((a, t) => a + t.hours, 0);
+  const daysNext = w1 === w0 ? 0 : weekday(end) + 1;
+  const already = items.filter((i) => i.pursuitId === p.id && i.date && i.date >= startOfWeek(today) && i.date < today).reduce((a, i) => a + itemHours(i), 0);
+  const ask = Math.max(0, Math.ceil(hoursIn(w0) + (hoursIn(w1) * daysNext) / 7) - already);
+  const hours = Math.min(p.effortHours, ask);
+  return hours < p.effortHours ? { ...p, effortHours: hours, laterHours: p.effortHours - hours } : p;
+};
+
 // Busy = every timed task in the horizon (linked blocks included); today starts after the current hour.
-export const buildScheduleInput = ({ today, nowHour = 0, pursuits, items, template = DEFAULT_TEMPLATE, overrides = {}, pins = [], days = HORIZON_DAYS }) => {
+export const buildScheduleInput = ({ today, nowHour = 0, pursuits, items, template = DEFAULT_TEMPLATE, overrides = {}, pins = [], days = HORIZON_DAYS, weekTargets = [] }) => {
   const availability = template.byDay ? { byDay: template.byDay } : { weekday: template.weekday, weekend: template.weekend };
   const base = { start: today, days, availability, dailyCapHours: template.dailyCapHours, overrides };
   const end = lastDate(base);
   const busy = items.filter((i) => i.date && i.date >= today && i.date <= end && Number.isInteger(i.slot))
     .map((i) => ({ date: i.date, slot: i.slot, hours: itemHours(i), title: i.title }));
   return { ...base, overrides: { ...overrides, [today]: clip(windowsFor(base, today), nowHour + 1) }, busy, planned: plannedByDate(items, today, nowHour, end),
-    pursuits: toScheduleInput(pursuits, items, today, nowHour).map((p) => share(p, today, end, days)), pins };
+    pursuits: toScheduleInput(pursuits, items, today, nowHour).map((p) => targetShare(p, weekTargets, items, today, end) ?? share(p, today, end, days)), pins };
 };
 
 const codes = (vs) => vs.map((v) => v.code);

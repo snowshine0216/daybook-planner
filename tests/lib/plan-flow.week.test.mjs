@@ -52,3 +52,12 @@ test('when the model never answered, the fallback says so (S7); a failed call st
   assert.deepEqual([r.source, r.reason], ['fallback', 'no_answer']);
   assert.deepEqual(r.outcomes.find((o) => o.outcome.validator)?.outcome.validator, { ok: false, codes: ['timeout'] });
 });
+
+test('with week targets, a pursuit asks for this week’s target (minus hours already in this week) + next week pro rata (T7)', () => {
+  const targets = [{ weekKey: '2026-W51', pursuitId: 'p1', hours: 4 }, { weekKey: '2026-W52', pursuitId: 'p1', hours: 4 }];
+  const base = { today: '2026-12-16', nowHour: 10, pursuits: [P('p1', { effortHours: 8, deadline: '2026-12-25' })], weekTargets: targets };
+  const fresh = buildScheduleInput({ ...base, items: [] }).pursuits[0];
+  assert.deepEqual([fresh.effortHours, fresh.laterHours], [6, 2]);
+  const after = buildScheduleInput({ ...base, items: [linked('x', '2026-12-15', 19, 1, { status: 'done' })] }).pursuits[0];
+  assert.deepEqual([after.effortHours, after.laterHours], [5, 2]);
+});
