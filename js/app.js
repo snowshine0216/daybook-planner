@@ -7,6 +7,7 @@ import { createDialogs } from './app/dialogs.js';
 import { createAi } from './app/ai.js';
 import { createLlmClient } from './app/llm.js';
 import { createPlanActions } from './app/plan-actions.js';
+import { createArrangeActions } from './app/arrange-actions.js';
 import { bindEvents } from './app/events.js';
 import { enableDrag } from './io/drag.js';
 import { enableResize } from './io/resize.js';
@@ -26,6 +27,7 @@ const initialState = () => ({
   reviewKind: 'week',
   items: [], notes: [], goals: [], reviews: [], pursuits: [],
   intake: null, intakeModel: 'deepseek-flash', editingPursuit: null,
+  arrangement: null, planModel: 'deepseek-flash', planCap: 3,
   loaded: [],
   store: { kind: 'connecting', note: 'Opening your planner…' },
   journalQuery: '', journalTag: '', recallQuery: '',
@@ -75,7 +77,8 @@ const createToast = (el) => {
   const toast = createToast($('#toast'));
   const actions = createActions({ getState, setState, getStore: () => store, toast, makeId, now });
   const dialogs = createDialogs({ getState, actions });
-  const plan = createPlanActions({ getState, setState, put: actions.put, remove: actions.remove, toast, makeId, now, llm: createLlmClient() });
+  const planDeps = { getState, setState, put: actions.put, remove: actions.remove, toast, makeId, now, llm: createLlmClient(), clock: () => performance.now() };
+  const plan = { ...createPlanActions(planDeps), ...createArrangeActions(planDeps) };
   const copyJson = async () => {
     const { items, notes, goals, reviews, pursuits } = state;
     try {

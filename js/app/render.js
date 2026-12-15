@@ -48,7 +48,8 @@ const mainView = (s) => {
   if (s.view === 'month') return monthView(common);
   if (s.view === 'journal') return journalView({ notes: s.notes, query: s.journalQuery, tag: s.journalTag, editingNote: s.editingNote });
   if (s.view === 'review') return reviewView(reviewModel(s));
-  if (s.view === 'plan') return planView({ pursuits: s.pursuits, items: s.items, intake: s.intake, intakeModel: s.intakeModel, editingPursuit: s.editingPursuit });
+  if (s.view === 'plan') return planView({ pursuits: s.pursuits, items: s.items, intake: s.intake, intakeModel: s.intakeModel, editingPursuit: s.editingPursuit,
+    arrangement: s.arrangement, planModel: s.planModel, planCap: s.planCap });
   const isEmpty = ['items', 'notes'].every((n) => s.loaded.includes(n)) && s.items.length === 0 && s.notes.length === 0;
   return dayView({ ...common, notes: s.notes, nowHour: s.nowHour, isEmpty, editingNote: s.editingNote });
 };

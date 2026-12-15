@@ -8,6 +8,8 @@ import { join } from 'node:path';
 const PORT = Number(process.env.E2E_PORT ?? 4318);
 const DATA_DIR = process.env.DAYBOOK_DATA_DIR ?? mkdtempSync(join(tmpdir(), 'daybook-e2e-'));
 process.env.DAYBOOK_DATA_DIR = DATA_DIR;
+// E2E_LIVE=1 (keys loaded): journeys call the live models instead of the recordings.
+const REPLAY = process.env.E2E_LIVE === '1' ? {} : { DAYBOOK_LLM_REPLAY: join(import.meta.dirname, 'verification/journeys/replay') };
 
 export default defineConfig({
   testDir: 'verification/journeys',
@@ -16,5 +18,5 @@ export default defineConfig({
   timeout: 60_000,
   reporter: [['list'], ['json', { outputFile: `${process.env.RUN_DIR ?? 'test-results'}/playwright.json` }]],
   use: { baseURL: `http://127.0.0.1:${PORT}`, channel: 'chrome', headless: true, viewport: { width: 1440, height: 1000 }, timezoneId: 'Asia/Shanghai' },
-  webServer: { command: 'node server/main.mjs', url: `http://127.0.0.1:${PORT}/`, reuseExistingServer: false, env: { DAYBOOK_PORT: String(PORT), DAYBOOK_DATA_DIR: DATA_DIR, DAYBOOK_LLM_REPLAY: join(import.meta.dirname, 'verification/journeys/replay') } },
+  webServer: { command: 'node server/main.mjs', url: `http://127.0.0.1:${PORT}/`, reuseExistingServer: false, env: { DAYBOOK_PORT: String(PORT), DAYBOOK_DATA_DIR: DATA_DIR, ...REPLAY } },
 });

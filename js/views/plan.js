@@ -1,8 +1,8 @@
 // Plan view: goals in (LLM intake → drafts you check and edit), pursuits out, each with progress from linked tasks.
 import { esc } from '../lib/html.js';
 import { KINDS, pursuitProgress } from '../lib/pursuits.js';
-
-export const MODELS = [['deepseek-flash', 'DeepSeek Flash'], ['qwen3.8-flash', 'Qwen 3.8 Flash'], ['qwen-nothink', 'Qwen 3.8 Flash, no thinking']];
+import { MODELS } from './plan-models.js';
+import { planWeekPanel } from './plan-week.js';
 const options = (list, current) => list.map(([v, label]) => `<option value="${esc(v)}"${v === current ? ' selected' : ''}>${esc(label)}</option>`).join('');
 const kindOptions = (current) => options(KINDS.map((k) => [k, k]), current);
 const isHttp = (u) => /^https?:\/\//i.test(u);
@@ -81,8 +81,8 @@ const pursuitTable = (pursuits, items) => `<section class="panel">
   ${pursuits.length ? '' : '<div class="row"><button type="button" class="btn" data-action="draft-add">Add a pursuit by hand</button></div>'}
 </section>`;
 
-export const planView = ({ pursuits, items, intake, intakeModel, editingPursuit }) => {
+export const planView = ({ pursuits, items, intake, intakeModel, editingPursuit, arrangement, planModel, planCap }) => {
   const active = [...pursuits].sort((a, b) => (a.deadline ?? '9999').localeCompare(b.deadline ?? '9999') || a.title.localeCompare(b.title));
   const editing = pursuits.find((p) => p.id === editingPursuit);
-  return `<div class="plan">${intakePanel(intake, intakeModel)}${intake?.drafts ? draftForm(intake) : ''}${editing ? editForm(editing) : ''}${pursuitTable(active, items)}</div>`;
+  return `<div class="plan">${intakePanel(intake, intakeModel)}${intake?.drafts ? draftForm(intake) : ''}${editing ? editForm(editing) : ''}${pursuitTable(active, items)}${pursuits.length ? planWeekPanel({ arrangement, planModel, planCap }) : ''}</div>`;
 };

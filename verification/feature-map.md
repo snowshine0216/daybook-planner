@@ -7,7 +7,7 @@ Each journey drives the real UI against the real server with a temp data dir and
 | J0 | Add a task @14 → drag to 16:00 → defer "Low energy" | stored (server API) slot 14 → 16; date = next day, `defers[0].reason`; card leaves today | T0 | built |
 | J1 | Add task → restart server → reload | footer "Saved on this Mac"; task still listed; `items.json` on disk has it; daily snapshot exists | T1 | built |
 | J2 | Type 3 goals → Understand (replayed answer) → edit a draft → Save → reload | 3 pursuits with kind/effort/deadline, every URL verbatim in exactly one pursuit, my edit saved, review written to the trace outcome + a user span | T4 | built (`j2-goals-to-pursuits.spec.mjs`) |
-| J3 | Plan: arrange → checks green → accept | linked blocks on Week view and in `items.json`; trace `outcome.user` set | T5 | planned |
+| J3 | Plan: arrange → checks green → accept | linked blocks on Week view and in `items.json`; trace `outcome.user` set | T5 | built (`j3-arrange-week.spec.mjs`; replay by default, `E2E_LIVE=1` live) |
 | J4 | Save a learning linked to a goal | visible in Notebook, Goals and Overview | T11 | planned |
 | J5 | Coach: "how am I doing on X" → apply proposal → undo | cites real hours; disk diff applied then reverted | T12 | planned |
 | J6 | Overview filters + search | counts equal counts from data files | T13 | planned |

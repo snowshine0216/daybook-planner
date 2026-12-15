@@ -16,6 +16,9 @@ export const planHandlers = ({ getState, setState, plan }) => ({
   'pursuit-edit': (d) => setState({ editingPursuit: d.id }),
   'pursuit-cancel': () => setState({ editingPursuit: null }),
   'pursuit-del': (d) => plan.deletePursuit(d.id),
+  'arrange-run': () => plan.arrange(document.getElementById('plan-model')?.value ?? getState().planModel, Number(document.getElementById('plan-cap')?.value) || getState().planCap),
+  'arrange-accept': () => plan.accept(),
+  'arrange-discard': () => plan.discard(),
 });
 
 export const planForms = ({ getState, plan }) => ({

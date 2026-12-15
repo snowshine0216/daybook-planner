@@ -1,0 +1,37 @@
+{
+  "entries": [
+    {
+      "match": "Watch makemore 1-2 (J3)",
+      "job": "schedule.propose",
+      "model": "deepseek-flash",
+      "promptVersion": "schedule@1",
+      "recordedAt": "2026-12-15T10:09:54.478Z",
+      "traceId": "pl_2199161c-299d-4c7f-ad36-efc2af18c977",
+      "callId": "tr_1bd7996b-281d-4d2f-9ac9-d6594cfbd378",
+      "ms": 6986,
+      "body": {
+        "choices": [
+          {
+            "message": {
+              "content": "{\"blocks\":[{\"pursuitId\":\"j3-ddia\",\"date\":\"2026-12-16\",\"slot\":19,\"hours\":2},{\"pursuitId\":\"j3-makemore\",\"date\":\"2026-12-17\",\"slot\":7,\"hours\":1},{\"pursuitId\":\"j3-ddia\",\"date\":\"2026-12-17\",\"slot\":21,\"hours\":1},{\"pursuitId\":\"j3-makemore\",\"date\":\"2026-12-18\",\"slot\":19,\"hours\":2},{\"pursuitId\":\"j3-ddia\",\"date\":\"2026-12-19\",\"slot\":9,\"hours\":2},{\"pursuitId\":\"j3-makemore\",\"date\":\"2026-12-20\",\"slot\":9,\"hours\":1},{\"pursuitId\":\"j3-ddia\",\"date\":\"2026-12-21\",\"slot\":19,\"hours\":1}],\"unscheduled\":[],\"notes\":\"Scheduled all 10 effort hours across Dec 16-21 within availability and daily caps.\"}"
+            },
+            "finish_reason": "stop"
+          }
+        ],
+        "usage": {
+          "prompt_tokens": 594,
+          "completion_tokens": 1667,
+          "total_tokens": 2261,
+          "prompt_tokens_details": {
+            "cached_tokens": 0
+          },
+          "completion_tokens_details": {
+            "reasoning_tokens": 1439
+          },
+          "prompt_cache_hit_tokens": 0,
+          "prompt_cache_miss_tokens": 594
+        }
+      }
+    }
+  ]
+}

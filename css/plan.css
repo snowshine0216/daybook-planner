@@ -18,3 +18,10 @@
 .prog { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
 .prog .bar { width: 64px; height: 6px; border-radius: 3px; background: var(--line); overflow: hidden; display: inline-block; }
 .prog .bar span { display: block; height: 100%; background: var(--accent); }
+.checks { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; font-size: 14px; }
+.checks li.ok { color: var(--ink); }
+.checks li.bad { color: var(--accent); font-weight: 600; }
+.week-proposal { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; }
+.wp-day { display: grid; gap: 4px; align-content: start; border: 1px solid var(--line); border-radius: 8px; padding: 6px; font-size: 13px; min-height: 64px; }
+.wp-block { display: block; background: color-mix(in srgb, var(--growth, var(--accent)) 14%, var(--panel)); border-radius: 6px; padding: 3px 6px; }
+.plan .row input.num { width: 5em; flex: none; min-height: 36px; }
