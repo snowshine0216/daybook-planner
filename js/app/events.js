@@ -1,0 +1,101 @@
+// Delegated DOM events -> actions / state changes.
+import { shiftPeriod, todayKey } from '../lib/dates.js';
+import { reviewRange } from './render.js';
+
+const VIEW_UNIT = { day: 'day', week: 'week', month: 'month' };
+
+const arm = (btn) => {
+  const text = btn.textContent;
+  btn.dataset.armed = '1';
+  btn.textContent = 'Confirm?';
+  setTimeout(() => { if (btn.isConnected) { btn.dataset.armed = ''; btn.textContent = text; } }, 3000);
+};
+
+const value = (form, name) => form.elements.namedItem(name)?.value ?? '';
+
+export const bindEvents = ({ getState, setState, actions, dialogs, ai, copyJson, targetDate }) => {
+  const go = (view, patch = {}) => {
+    setState({ view, editingNote: null, ...patch });
+    if (location.hash.slice(1) !== view) history.replaceState(null, '', `#${view}`);
+  };
+
+  const navigate = (dir) => {
+    const s = getState();
+    if (dir === 0) { setState({ cursor: todayKey() }); return; }
+    const unit = s.view === 'review' ? s.reviewKind : VIEW_UNIT[s.view] ?? 'day';
+    setState({ cursor: shiftPeriod(unit, s.cursor, dir) });
+  };
+
+  const handlers = {
+    toggle: (d) => actions.toggle(d.id),
+    edit: (d) => dialogs.openEdit(d.id),
+    defer: (d) => dialogs.openDefer(d.id),
+    'open-day': (d) => d.date && go('day', { cursor: d.date }),
+    'review-kind': (d) => setState({ reviewKind: d.kind }),
+    tag: (d) => { const s = getState(); go('journal', { journalTag: s.view === 'journal' && s.journalTag === d.tag ? '' : d.tag }); },
+    'goal-toggle': (d) => actions.toggleGoal(d.id),
+    'goal-del': (d) => actions.deleteGoal(d.id),
+    'note-del': (d) => actions.deleteNote(d.id),
+    'note-edit': (d) => setState({ editingNote: d.id }),
+    'note-cancel': () => setState({ editingNote: null }),
+    'ai-run': () => ai.run(),
+    'ai-stop': () => ai.stop(),
+    'ai-save': () => { const s = getState(); if (s.ai?.text) actions.saveReview(reviewRange(s), { summary: s.ai.text }); },
+    'load-examples': () => actions.loadExamples(),
+    'clear-examples': () => actions.clearExamples(),
+    'copy-json': () => copyJson(),
+  };
+
+  document.addEventListener('click', (e) => {
+    const tab = e.target.closest('[data-view]');
+    if (tab) { go(tab.dataset.view); return; }
+    const nav = e.target.closest('[data-nav]');
+    if (nav) { navigate(Number(nav.dataset.nav)); return; }
+    const btn = e.target.closest('[data-action]');
+    if (!btn || btn.disabled) return;
+    if (btn.hasAttribute('data-confirm') && btn.dataset.armed !== '1') { arm(btn); return; }
+    handlers[btn.dataset.action]?.(btn.dataset);
+  });
+
+  const forms = {
+    'quick-add': (f) => {
+      const input = f.elements.namedItem('title');
+      actions.quickAdd(input.value, value(f, 'target') === 'inbox' ? null : targetDate());
+      input.value = '';
+    },
+    capture: (f) => {
+      const input = f.elements.namedItem('text');
+      const mood = Number(value(f, 'mood')) || null;
+      actions.capture(input.value, targetDate(), mood);
+      input.value = '';
+      f.querySelectorAll('input[name=mood]').forEach((r) => { r.checked = false; });
+    },
+    goal: (f) => {
+      const input = f.elements.namedItem('title');
+      actions.addGoal(f.dataset.period, f.dataset.key, input.value);
+      input.value = '';
+    },
+    reflect: (f) => actions.saveReview(reviewRange(getState()), {
+      wins: value(f, 'wins'), blockers: value(f, 'blockers'), focus: value(f, 'focus'),
+    }),
+    'note-edit': (f) => { actions.saveNote(f.dataset.id, value(f, 'text')); setState({ editingNote: null }); },
+  };
+
+  document.addEventListener('submit', (e) => {
+    const f = e.target;
+    const handler = forms[f.id] ?? forms[f.dataset.form];
+    if (!handler) return;
+    e.preventDefault();
+    handler(f);
+  });
+
+  document.addEventListener('input', (e) => {
+    const key = e.target.dataset?.bind;
+    if (key) setState({ [key]: e.target.value });
+  });
+
+  window.addEventListener('hashchange', () => {
+    const v = location.hash.slice(1);
+    if (['day', 'week', 'month', 'journal', 'review'].includes(v) && v !== getState().view) go(v);
+  });
+};

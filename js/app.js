@@ -1,0 +1,119 @@
+// Entry point: state container, painting, store subscriptions.
+import { todayKey } from './lib/dates.js';
+import { formatShort } from './lib/format.js';
+import { renderApp } from './app/render.js';
+import { createActions } from './app/actions.js';
+import { createDialogs } from './app/dialogs.js';
+import { createAi } from './app/ai.js';
+import { bindEvents } from './app/events.js';
+import { enableDrag } from './io/drag.js';
+import { enableResize } from './io/resize.js';
+import { openStore, openSample, COLLECTIONS } from './io/store.js';
+import { captureDrafts, restoreDrafts } from './io/preserve.js';
+
+const VIEWS = ['day', 'week', 'month', 'journal', 'review'];
+const $ = (sel) => document.querySelector(sel);
+const makeId = (prefix) => `${prefix}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
+const now = () => new Date().toISOString();
+
+const initialState = () => ({
+  view: VIEWS.includes(location.hash.slice(1)) ? location.hash.slice(1) : 'day',
+  cursor: todayKey(),
+  today: todayKey(),
+  nowHour: new Date().getHours(),
+  reviewKind: 'week',
+  items: [], notes: [], goals: [], reviews: [],
+  loaded: [],
+  store: { kind: 'connecting', note: 'Opening your planner…' },
+  journalQuery: '', journalTag: '', recallQuery: '',
+  editingNote: null, ai: null, aiAvailable: false, readOnly: false,
+});
+
+const createToast = (el) => {
+  let timer = 0;
+  return (message, undo) => {
+    clearTimeout(timer);
+    el.querySelector('.toast-msg').textContent = message;
+    const btn = el.querySelector('.toast-undo');
+    btn.hidden = !undo;
+    btn.onclick = undo ? () => { undo(); el.hidden = true; } : null;
+    el.hidden = false;
+    timer = setTimeout(() => { el.hidden = true; }, undo ? 7000 : 4000);
+  };
+};
+
+{
+  let state = initialState();
+  let store = null;
+  const getState = () => state;
+  const viewEl = $('#view');
+
+  const paint = () => {
+    const out = renderApp(state);
+    const drafts = captureDrafts(viewEl);
+    viewEl.innerHTML = out.view;
+    restoreDrafts(viewEl, drafts);
+    $('#side-lists').innerHTML = out.side;
+    $('#foot').innerHTML = out.foot;
+    $('#period-label').textContent = out.label;
+    document.querySelectorAll('[data-view]').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.view === state.view)));
+    const target = targetDate();
+    $('#qa-day-opt').textContent = `To ${formatShort(target)}`;
+    $('#cap-target').textContent = formatShort(target);
+    $('.nav-dates').hidden = state.view === 'journal';
+  };
+  const setState = (patch) => {
+    state = { ...state, ...(typeof patch === 'function' ? patch(state) : patch) };
+    paint();
+  };
+  // New tasks and thoughts go to the selected day in Day view, otherwise today.
+  const targetDate = () => (state.view === 'day' ? state.cursor : state.today);
+
+  const toast = createToast($('#toast'));
+  const actions = createActions({ getState, setState, getStore: () => store, toast, makeId, now });
+  const dialogs = createDialogs({ getState, actions });
+  const copyJson = async () => {
+    const { items, notes, goals, reviews } = state;
+    try {
+      await navigator.clipboard.writeText(JSON.stringify({ exportedAt: now(), items, notes, goals, reviews }, null, 2));
+      toast('All data copied as JSON.');
+    } catch { toast('Copy was blocked by the browser.'); }
+  };
+
+  const subscribe = (note) => {
+    const timer = setTimeout(() => {
+      if (state.loaded.length < COLLECTIONS.length) setState({ store: { ...state.store, note: 'Still reaching your saved data… changes may not show yet.' } });
+    }, 10000);
+    COLLECTIONS.forEach((name) => store.subscribe(name, (docs, fromCache) => {
+      const loaded = fromCache || state.loaded.includes(name) ? state.loaded : [...state.loaded, name];
+      if (loaded.length === COLLECTIONS.length) clearTimeout(timer);
+      setState({ [name]: docs, loaded, store: { kind: store.kind, note } });
+    }, () => setState({ store: { kind: 'error', note: 'Lost the connection to your saved data. Reload to try again.' } })));
+  };
+
+  let ai = null;
+  const aiProxy = { run: () => ai?.run(), stop: () => ai?.stop() };
+
+  const boot = async () => {
+    paint();
+    openSample().then((sample) => {
+      if (!sample) return;
+      ai = createAi({ getState, setState, sample });
+      setState({ aiAvailable: true });
+    });
+    const opened = await openStore();
+    store = opened.store;
+    setState({ store: { kind: store.kind, note: opened.note } });
+    subscribe(opened.note);
+  };
+
+  bindEvents({ getState, setState, actions, dialogs, ai: aiProxy, copyJson, targetDate });
+  enableDrag(document.body, { onDrop: (id, zone) => actions.drop(id, zone) });
+  enableResize(document.body, { onResize: (id, hours) => actions.resize(id, hours) });
+  setInterval(() => {
+    const t = todayKey();
+    const h = new Date().getHours();
+    if (t !== state.today || h !== state.nowHour) setState({ today: t, nowHour: h });
+  }, 60000);
+  boot();
+}

@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Daybook Planner</title>
+<meta name="claude:search" content="A personal day, week and month planner with a journal. Drag tasks between hours, days and an inbox, check them off or defer them with a reason, capture thoughts with tags and mood, and review each period with completion figures, deferral reasons and an optional summary from Claude. Looks like a ruled planning sheet on stone paper with brick-red accents; similar to a bullet journal, time-blocking planner or weekly review template.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;600;700;800&display=swap">
+<link rel="stylesheet" href="css/base.css">
+<link rel="stylesheet" href="css/cards.css">
+<link rel="stylesheet" href="css/views.css">
+<link rel="stylesheet" href="css/review.css">
+</head>
+<body>
+<div class="app">
+  <header class="top band">
+    <div class="brand">
+      <h1>Daybook</h1>
+      <p id="period-label" class="period">&nbsp;</p>
+    </div>
+    <nav class="tabs" aria-label="Views">
+      <button type="button" data-view="day" aria-selected="true">Day</button>
+      <button type="button" data-view="week" aria-selected="false">Week</button>
+      <button type="button" data-view="month" aria-selected="false">Month</button>
+      <button type="button" data-view="journal" aria-selected="false">Journal</button>
+      <button type="button" data-view="review" aria-selected="false">Review</button>
+    </nav>
+    <div class="nav-dates" role="group" aria-label="Change date">
+      <button type="button" class="icon-btn" data-nav="-1" aria-label="Previous"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+      <button type="button" class="today-btn" data-nav="0">Today</button>
+      <button type="button" class="icon-btn" data-nav="1" aria-label="Next"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+    </div>
+  </header>
+
+  <div class="layout band">
+    <aside class="side" aria-label="Capture and inbox">
+      <form id="quick-add" class="panel" autocomplete="off">
+        <label for="qa-title" class="plabel">Add a task</label>
+        <input id="qa-title" name="title" maxlength="200" placeholder="Draft Q1 plan @14 #growth" required>
+        <div class="row">
+          <label class="sr" for="qa-target">Where</label>
+          <select id="qa-target" name="target">
+            <option value="day" id="qa-day-opt">To selected day</option>
+            <option value="inbox">To inbox</option>
+          </select>
+          <button class="btn primary" type="submit">Add</button>
+        </div>
+        <p class="hint">Add @14 for 14:00 and #work, #growth, #health or #life for an area.</p>
+      </form>
+
+      <form id="capture" class="panel">
+        <label for="cap-text" class="plabel">Capture a thought <span class="for">for <span id="cap-target"></span></span></label>
+        <textarea id="cap-text" name="text" rows="3" maxlength="4000" placeholder="What's on your mind? Use #tags to group thoughts." required></textarea>
+        <fieldset class="moods">
+          <legend class="sr">Mood (optional)</legend>
+          <label><input type="radio" name="mood" value="1"><span>Low</span></label>
+          <label><input type="radio" name="mood" value="2"><span>Meh</span></label>
+          <label><input type="radio" name="mood" value="3"><span>OK</span></label>
+          <label><input type="radio" name="mood" value="4"><span>Good</span></label>
+          <label><input type="radio" name="mood" value="5"><span>Great</span></label>
+        </fieldset>
+        <button class="btn" type="submit">Save thought</button>
+      </form>
+
+      <div id="side-lists"></div>
+    </aside>
+
+    <main id="view" class="view" aria-live="polite"></main>
+  </div>
+
+  <footer id="foot" class="foot band"></footer>
+</div>
+
+<div id="toast" class="toast" role="status" hidden><span class="toast-msg"></span><button type="button" class="toast-undo" hidden>Undo</button></div>
+
+<dialog id="edit-dialog" aria-labelledby="ed-heading">
+  <form id="edit-form" class="dlg">
+    <h2 id="ed-heading">Edit task</h2>
+    <label for="ed-title">Task</label>
+    <input id="ed-title" maxlength="200" required>
+    <div class="two three">
+      <div><label for="ed-date">Date</label><input id="ed-date" type="date"></div>
+      <div><label for="ed-slot">Time</label><select id="ed-slot"></select></div>
+      <div><label for="ed-hours">Length</label><select id="ed-hours"></select></div>
+    </div>
+    <label for="ed-cat">Area</label>
+    <select id="ed-cat"></select>
+    <label for="ed-notes">Notes</label>
+    <textarea id="ed-notes" rows="3" maxlength="4000"></textarea>
+    <p class="hint">Clear the date to move the task to the inbox.</p>
+    <div id="ed-history" class="history"></div>
+    <div class="dlg-actions">
+      <button type="button" class="btn danger" id="ed-delete">Delete</button>
+      <span class="spacer"></span>
+      <button type="button" class="btn" id="ed-defer">Defer…</button>
+      <button type="button" class="btn" id="ed-cancel">Cancel</button>
+      <button type="submit" class="btn primary">Save</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="defer-dialog" aria-labelledby="df-heading">
+  <form id="defer-form" class="dlg">
+    <h2 id="df-heading">Defer task</h2>
+    <p id="df-title" class="df-title"></p>
+    <fieldset>
+      <legend>Why are you deferring it?</legend>
+      <div class="chips" id="df-chips"></div>
+      <label for="df-reason" class="sr">Reason</label>
+      <textarea id="df-reason" rows="2" maxlength="300" placeholder="A short, honest reason"></textarea>
+      <p id="df-error" class="error" hidden>Add a reason. One or two words is enough.</p>
+    </fieldset>
+    <fieldset>
+      <legend>Move it to</legend>
+      <div class="dest">
+        <label><input type="radio" name="dest" id="df-next-day" value=""><span>Next day <b id="df-next-day-l"></b></span></label>
+        <label><input type="radio" name="dest" id="df-next-week" value=""><span>Next week <b id="df-next-week-l"></b></span></label>
+        <label><input type="radio" name="dest" id="df-pick" value="pick"><span>Pick a date</span></label>
+        <label><input type="radio" name="dest" value="inbox"><span>Inbox, no date</span></label>
+      </div>
+      <label for="df-date" class="sr">Date</label>
+      <input id="df-date" type="date">
+    </fieldset>
+    <div class="dlg-actions">
+      <span class="spacer"></span>
+      <button type="button" class="btn" id="df-cancel">Cancel</button>
+      <button type="submit" class="btn accent">Defer</button>
+    </div>
+  </form>
+</dialog>
+
+<script type="module" src="js/app.js"></script>
+</body>
+</html>

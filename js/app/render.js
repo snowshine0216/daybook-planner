@@ -1,0 +1,58 @@
+// Pure composition: app state -> strings for each region of the page.
+import { periodRange } from '../lib/dates.js';
+import { formatLong, formatRange } from '../lib/format.js';
+import { overdueItems, inboxItems } from '../lib/model.js';
+import { notesBetween, onThisDay, recall } from '../lib/notes.js';
+import { periodStats, dailySeries } from '../lib/stats.js';
+import { dayView } from '../views/day.js';
+import { weekView } from '../views/week.js';
+import { monthView } from '../views/month.js';
+import { journalView } from '../views/journal.js';
+import { reviewView } from '../views/review.js';
+import { sideLists, footView, loadingView } from '../views/chrome.js';
+
+export const reviewRange = (s) => periodRange(s.reviewKind, s.cursor);
+
+export const reviewModel = (s) => {
+  const range = reviewRange(s);
+  return {
+    range,
+    today: s.today,
+    stats: periodStats(s.items, range),
+    series: dailySeries(s.items, range),
+    notes: notesBetween(s.notes, range),
+    review: s.reviews.find((r) => r.id === range.id) ?? null,
+    ai: s.ai?.rangeId === range.id ? s.ai : null,
+    aiAvailable: s.aiAvailable,
+    editingNote: s.editingNote,
+    recallQuery: s.recallQuery,
+    recallResults: recall(s.recallQuery, s),
+    past: onThisDay(s.notes, s.today),
+  };
+};
+
+export const periodLabel = (s) => {
+  if (s.view === 'week') return formatRange(periodRange('week', s.cursor));
+  if (s.view === 'month') return formatRange(periodRange('month', s.cursor));
+  if (s.view === 'journal') return 'All thoughts';
+  if (s.view === 'review') return `Review of ${formatRange(reviewRange(s))}`;
+  return formatLong(s.cursor);
+};
+
+const mainView = (s) => {
+  if (s.store.kind === 'connecting') return loadingView(s.store.note);
+  const common = { key: s.cursor, items: s.items, goals: s.goals, today: s.today };
+  if (s.view === 'week') return weekView(common);
+  if (s.view === 'month') return monthView(common);
+  if (s.view === 'journal') return journalView({ notes: s.notes, query: s.journalQuery, tag: s.journalTag, editingNote: s.editingNote });
+  if (s.view === 'review') return reviewView(reviewModel(s));
+  const isEmpty = s.loaded.length === 4 && s.items.length === 0 && s.notes.length === 0;
+  return dayView({ ...common, notes: s.notes, nowHour: s.nowHour, isEmpty, editingNote: s.editingNote });
+};
+
+export const renderApp = (s) => ({
+  label: periodLabel(s),
+  view: mainView(s),
+  side: s.store.kind === 'connecting' ? '' : sideLists({ overdue: overdueItems(s.items, s.today), inbox: inboxItems(s.items) }),
+  foot: footView({ store: s.store, readOnly: s.readOnly, hasSamples: s.items.some((i) => i.sample) || s.notes.some((n) => n.sample) }),
+});
