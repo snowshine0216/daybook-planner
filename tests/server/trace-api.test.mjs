@@ -52,3 +52,15 @@ test('promote writes an eval case with the input and no gold; again is a no-op; 
   assert.equal(readdirSync(cases).length, 1);
   assert.equal((await api('/api/traces/tr_nope/promote', { method: 'POST', body: '{}' })).status, 404);
 });
+
+test('T9 grade N2: the labels API trims, drops blanks and duplicates, like the screen', async () => {
+  const a = await call('schedule.propose', 'labels please');
+  await api(`/api/traces/${a.id}/labels`, { method: 'PUT', body: JSON.stringify({ labels: ['', ' a ', 'a', '  ', 'b'] }) });
+  const t = (await (await api('/api/traces')).json()).find((x) => x.id === a.id);
+  assert.deepEqual(t.labels, ['a', 'b']);
+});
+
+test('T9 grade N11: a promoted case file name keeps only safe characters, inside the cases folder', async () => {
+  const { caseFile } = await import('../../server/trace-api.mjs');
+  assert.equal(caseFile('/c', { job: '../../etc/x', id: 'tr_1' }), join('/c', '.._.._etc_x--tr_1.json'));
+});

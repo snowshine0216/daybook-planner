@@ -3,8 +3,10 @@ import { esc } from '../lib/html.js';
 import { kpis, filterTraces, costByJobModel, labelCounts, outcomeOf, OUTCOMES } from '../lib/trace-stats.js';
 import { traceDetail } from './trace-detail.js';
 
-const yuan = (n) => (n == null ? '—' : `¥${Number(n).toFixed(4)}`);
-const secs = (ms) => (ms == null ? '—' : `${(ms / 1000).toFixed(1)}s`);
+// Trace files are kept forever and may be hand-edited: odd values show as "—", never NaN or a crash (T9 grade S3, N6).
+const finite = (x) => x !== null && x !== '' && Number.isFinite(Number(x));
+const yuan = (n) => (finite(n) ? `¥${Number(n).toFixed(4)}` : '—');
+const secs = (ms) => (finite(ms) ? `${(Number(ms) / 1000).toFixed(1)}s` : '—');
 export const localTime = (iso) => new Date(Date.parse(iso) + 8 * 3_600_000).toISOString().slice(5, 16).replace('T', ' ');
 const distinct = (list, key) => [...new Set(list.map(key).filter(Boolean))].sort();
 
@@ -23,13 +25,14 @@ const filterBar = (all, f) => `<div class="row trace-filters">
   <a class="btn small" id="trace-export" href="/api/traces/export?${esc(new URLSearchParams(Object.entries(f).filter(([, v]) => v)).toString())}" download>Export JSONL</a></div>`;
 
 const table = (id, heads, rows) => `<table class="ptable" id="${id}"><thead><tr>${heads.map((h) => `<th>${h}</th>`).join('')}</tr></thead><tbody>${rows.join('')}</tbody></table>`;
-const byJob = (list) => table('trace-cost', ['Job', 'Model', 'Calls', 'Cost', 'p50'], costByJobModel(list)
-  .map((r) => `<tr><td>${esc(r.job)}</td><td>${esc(r.model)}</td><td>${r.calls}</td><td>${yuan(r.cost)}</td><td>${secs(r.p50)}</td></tr>`));
-const labels = (list) => { const rows = labelCounts(list); return rows.length ? table('trace-labels', ['Label', 'Count', 'Job', 'Model'], rows
-  .map((r) => `<tr><td>${esc(r.label)}</td><td>${r.count}</td><td>${esc(r.job)}</td><td>${esc(r.model)}</td></tr>`)) : '<p class="muted">No labels yet. Open a call and name what went wrong.</p>'; };
+const wrap = (html) => `<div class="table-wrap">${html}</div>`;
+const byJob = (list) => wrap(table('trace-cost', ['Job', 'Model', 'Calls', 'Cost', 'p50'], costByJobModel(list)
+  .map((r) => `<tr><td>${esc(r.job)}</td><td>${esc(r.model)}</td><td>${r.calls}</td><td>${yuan(r.cost)}</td><td>${secs(r.p50)}</td></tr>`)));
+const labels = (list) => { const rows = labelCounts(list); return rows.length ? wrap(table('trace-labels', ['Label', 'Count', 'Job', 'Model'], rows
+  .map((r) => `<tr><td>${esc(r.label)}</td><td>${r.count}</td><td>${esc(r.job)}</td><td>${esc(r.model)}</td></tr>`))) : '<p class="muted">No labels yet. Open a call and name what went wrong.</p>'; };
 
 const row = (open) => (t) => `<tr class="trace-row${open?.id === t.id ? ' open' : ''}${t.status === 'ok' ? '' : ' bad'}" data-action="trace-open" data-id="${esc(t.id)}">
-  <td>${esc(localTime(t.ts))}</td><td>${esc(t.job)}</td><td>${esc(t.model)}</td><td>${esc(t.status)}</td><td>${secs(t.timing?.totalMs)}</td><td>${yuan(t.cost?.amount)}</td>
+  <td><button type="button" class="link-btn" data-action="trace-open" data-id="${esc(t.id)}" aria-label="Open ${esc(t.job)} call at ${esc(localTime(t.ts))}">${esc(localTime(t.ts))}</button></td><td>${esc(t.job)}</td><td>${esc(t.model)}</td><td>${esc(t.status)}</td><td>${secs(t.timing?.totalMs)}</td><td>${yuan(t.cost?.amount)}</td>
   <td>${esc(outcomeOf(t))}</td><td>${(t.labels ?? []).map((l) => `<span class="t-label">${esc(l)}</span>`).join(' ')}</td></tr>`;
 const callList = (list, open) => table('trace-list', ['Time', 'Job', 'Model', 'Status', 'Latency', 'Cost', 'Outcome', 'Labels'], [...list].reverse().map(row(open)));
 

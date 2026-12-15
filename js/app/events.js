@@ -14,6 +14,8 @@ const arm = (btn) => {
 };
 
 const value = (form, name) => form.elements.namedItem(name)?.value ?? '';
+// After a label is added or removed the detail re-renders: keep the keyboard in the label box (T9 grade N1).
+const focusLabel = () => requestAnimationFrame(() => document.getElementById('trace-label-input')?.focus());
 
 export const bindEvents = ({ getState, setState, actions, dialogs, plan, ai, copyJson, targetDate }) => {
   const go = (view, patch = {}) => {
@@ -51,7 +53,7 @@ export const bindEvents = ({ getState, setState, actions, dialogs, plan, ai, cop
     ...goalsHandlers({ getState, setState, roadmap: plan.roadmap, io: plan.io }),
     'trace-open': (d) => plan.traces.open(d.id),
     'trace-close': () => plan.traces.close(),
-    'trace-label-del': (d) => plan.traces.removeLabel(d.id, d.label),
+    'trace-label-del': (d) => plan.traces.removeLabel(d.id, d.label).then(focusLabel),
     'trace-promote': (d) => plan.traces.promote(d.id),
   };
 
@@ -89,7 +91,7 @@ export const bindEvents = ({ getState, setState, actions, dialogs, plan, ai, cop
     }),
     'note-edit': (f) => { actions.saveNote(f.dataset.id, value(f, 'text')); setState({ editingNote: null }); },
     ...planForms({ getState, plan }),
-    'trace-label-form': (f) => { plan.traces.addLabel(f.dataset.id, value(f, 'label')); f.reset(); },
+    'trace-label-form': (f) => { plan.traces.addLabel(f.dataset.id, value(f, 'label')).then(focusLabel); f.reset(); },
   };
 
   document.addEventListener('submit', (e) => {

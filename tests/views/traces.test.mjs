@@ -23,7 +23,7 @@ test('KPIs, cost by job × model and label counts', () => {
 test('filters are selects of the values present; the list shows filtered rows; export carries the filters', () => {
   const html = view({ filters: { job: 'roadmap.breakdown' } });
   assert.match(html, /<select data-trace-filter="job"[^>]*>[^]*<option value="roadmap\.breakdown" selected>/);
-  assert.equal((html.match(/data-action="trace-open"/g) ?? []).length, 1);
+  assert.equal(html.split('<tr class="trace-row').length - 1, 1);
   assert.match(html, /href="\/api\/traces\/export\?job=roadmap\.breakdown"/);
   assert.match(html, /data-kpi="calls">1</, 'KPIs follow the filters');
 });
@@ -46,4 +46,21 @@ test('detail: waterfall, messages, raw and parsed answer, violations, cost lines
 test('loading and empty states', () => {
   assert.match(tracesView({ traces: [], filters: {}, open: null, status: 'loading', today: '2026-12-16' }), /Loading traces/);
   assert.match(tracesView({ traces: [], filters: {}, open: null, status: 'ready', today: '2026-12-16' }), /No LLM calls yet/);
+});
+
+test('T9 grade S1/S2: each call has a focusable open button; the summary tables scroll inside their panel', () => {
+  const html = view();
+  assert.match(html, /<button type="button" class="link-btn" data-action="trace-open" data-id="a" aria-label="Open schedule\.propose call at [\d :-]+">/);
+  assert.match(html, /<div class="table-wrap"><table class="ptable" id="trace-cost">/);
+  assert.match(html, /<div class="table-wrap"><table class="ptable" id="trace-labels">/);
+});
+
+test('T9 grade S3/N6/N10: odd values never throw: string cost, string latency, missing fields, empty answer', () => {
+  const odd = T('c', { cost: { amount: '0.03', lines: [{ kind: 'input', tokens: 5, rate: 2, amount: '0.00001' }] }, timing: { totalMs: 'slow' }, response: { text: '' }, appVersion: '', promptVersion: null });
+  const html = view({ traces: [odd], open: { id: 'c', calls: [odd], spans: [] } });
+  assert.match(html, /Total ¥0\.030000/);
+  assert.match(html, /<td>0\.000010<\/td>/);
+  assert.doesNotMatch(html, /NaN/);
+  assert.doesNotMatch(html, /· ·/);
+  assert.match(html, /<pre class="raw">\(no answer\)<\/pre>/);
 });

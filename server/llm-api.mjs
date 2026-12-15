@@ -21,12 +21,15 @@ const callLlm = async (req, res, ctx, job) => {
   return sendJson(res, 200, await ctx.gateway.call({ job, model, messages, params, json, traceId, parentId, promptVersion }));
 };
 
+// Labels as the screen keeps them: trimmed, no blanks, no duplicates (T9 grade N2).
+const cleanLabels = (labels) => [...new Set(labels.map((l) => l.trim()).filter(Boolean))];
+
 const updateTrace = async (req, res, ctx, id, kind) => {
   const { value, error } = parseJson(await readBody(req));
   const bad = error ?? (kind === 'labels' && !(Array.isArray(value?.labels) && value.labels.every((l) => typeof l === 'string')) ? 'labels must be a list of strings' : null)
     ?? (kind === 'outcome' && (!value || typeof value !== 'object' || Array.isArray(value)) ? 'outcome must be an object' : null);
   if (bad) return sendJson(res, 400, { error: bad });
-  const found = await ctx.traces.update(id, kind, kind === 'labels' ? value.labels : value);
+  const found = await ctx.traces.update(id, kind, kind === 'labels' ? cleanLabels(value.labels) : value);
   return found ? sendJson(res, 200, { ok: true }) : sendJson(res, 404, { error: `unknown trace ${id}` });
 };
 
