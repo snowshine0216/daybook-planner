@@ -75,3 +75,12 @@ test('intake gold may list several accepted readings (kind family, deadline), an
   const g = gradeIntake(c, withFirst({ deadline: '2026-12-23' }));
   assert.ok(g.checks.some(([name, ok]) => name === 'watch: deadline 2026-12-24 or 2026-12-25' && !ok));
 });
+
+// T10 grade S1: the locked gold is read, so the grade does not rest on the app's run-time rule-based plan alone.
+test('schedule: never more hours left unscheduled than the locked gold shortfall (gave_up_gold)', () => {
+  const c = load('schedule', 's07-infeasible-total');
+  const honest = greedySchedule(c.input);
+  assert.equal(gradeSchedule(c, honest).pass, true);
+  const tighter = { ...c, expect: { feasible: true, greedyShortHours: 0 } };
+  assert.ok(gradeSchedule(tighter, honest).codes.includes('gave_up_gold'), 'the gold says everything fits, so a shortfall fails');
+});
