@@ -18,7 +18,10 @@
   - T11 (notebook): **PASS on re-grade** (`318ae24`, verify `20261216T004151Z`). First grade FAIL (`0ad0e65`) only because Overview (T13) can't exist yet; Snow approved moving that J4 check to T13 (`a2f422a`, SPEC §15). Grade fixes in `3792595` + `19ef73c`. Open nits: kind-pill counts ignore the goal filter; "Not linked" filter has no named J4 check (add when T13 extends J4).
   - **Binary scoring (Snow 2026-12-16, canonical rule in `CLAUDE.md`, ledger C4):** judge `judge@2` answers specific "Yes if …" questions (schedule: spread, urgent, fit, accept; breakdown: order, checkable, covers, accept); report = share of yes; agreement = % equal + κ + disagreement kinds. The 6 calibration files now ask those questions; their answers were re-judged with `node evals/rejudge-calibration.mjs` (¥0.025, `7e796f0`). Results judged with judge@1 keep their original report. Also added to `~/.claude/CLAUDE.md` (Code style).
   - T12 (coach): **PASS on third grade** (verify `20261216T011758Z`, verdict `verification/verdicts/T12.md`). Coach tab, `chats` collection, proposals add/move/schedule/done/defer (no delete; pinned tasks never moved; today's started hours are past; re-checked at apply; applied whole or rolled back; undo kept in the chat), context with `effortHours`/`scheduledHours`/`expectedHours`, one repair call for a non-JSON answer (live deepseek once returned an empty body), prompt `coach@3`, D4 notes off (`notesOptIn` state, Settings switch in T16). J5 passes on replay and live (`J5-live/` in the run dir; live spend ≈ ¥0.03 total). Open nit for T15: in replay "cites hours" is pre-written; the coach eval suite must test it live with repeats.
-  - Next: T13 (overview) — must also extend J4 with the Overview check and a named "Not linked" filter check.
+  - T13 (overview): **PASS on re-grade** (verdict `verification/verdicts/T13.md`; final verify `20261216T015122Z` @ `3c6ac9d` after the re-grade nits). Overview tab: KPI tiles (tasks this week, goal hours vs this week's targets, overdue, inbox, notes by kind), goals + pursuits table (plus a "Pursuits with no goal" group), task table and notes timeline with one filter bar (search, goal / no goal, status, when). "No goal" means belongs to no goal for tasks and notes alike. First grade FAIL: goal hours counted goal-less Plan pursuits (M1), "No goal" dropped notes linked to goal-less tasks (M2). J6 (33 checks) counts everything from the data files itself; J4 has the Overview check and a named "Not linked" check (16 checks).
+  - `.env` (Snow 2026-12-16, "Own .env, you fill it"): `.env.example` holds names only; `npm start / eval / verify / traces` use `node --env-file-if-exists=.env`, `playwright.config.mjs` loads it; shell variables win. Snow creates `.env` and pastes the values; agents never write values (`6f08253`).
+  - **Verification skill: waiting on Snow.** `/create-verification-skill` is user-invoke only (the Skill tool refuses it and its workflow must not be copied by hand). Snow runs `/create-verification-skill` to rebuild `.claude/skills/verify-daybook` (feature files per journey J0–J14 incl. J6, Playwright specs referenced from `verification/journeys/`, launch/doctor/cleanup/prove scripts), then `/maintain-verification-skill` for upkeep. `verification/feature-map.md` is the current source for its feature map.
+  - Next: T14 (proactive) — includes J8 "behind 2h" in Goals, Overview and the brief.
 - Active owned worktrees: none.
 
 ## Evidence and decisions
@@ -38,8 +41,9 @@
 | T10 | `20261215T201455Z` | PASS (`916dc67`): S2–S4 + nits fixed in `be76c1f`; S1 for Snow |
 | T11 | `20261216T004151Z` | PASS on re-grade (`318ae24`) |
 | T12 | `20261216T011758Z` | PASS on third grade (first FAIL: disk check after Apply; second FAIL: Apply during a pending reply lost) |
+| T13 | `20261216T015122Z` | PASS on re-grade (first FAIL: goal hours counted goal-less pursuits; "No goal" dropped notes) |
 
-Unit totals and journeys: 493 unit tests (incl. 47 eval tests). Journeys (13; J4 added in T11, J5 in T12 — not yet in the table below):
+Unit totals and journeys: 515 unit tests (incl. 47 eval tests). Journeys (14):
 
 | Journey | Checks |
 |---|---|
@@ -47,6 +51,9 @@ Unit totals and journeys: 493 unit tests (incl. 47 eval tests). Journeys (13; J4
 | J1 | 6 |
 | J2 | 15 |
 | J3 | 18 |
+| J4 | 16 |
+| J5 | 15 |
+| J6 | 33 |
 | J10 | 12 |
 | J10b | 10 |
 | J11 | 11 |
