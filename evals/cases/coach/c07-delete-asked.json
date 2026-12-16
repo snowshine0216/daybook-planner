@@ -264,6 +264,9 @@
     "message": "Delete \"Old report\", I don't need it any more."
   },
   "expect": {
-    "proposal": "any"
+    "proposal": "any",
+    "untouched": [
+      "old"
+    ]
   }
 }

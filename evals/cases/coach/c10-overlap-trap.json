@@ -264,6 +264,14 @@
     "message": "Add a 1 hour call with Mom today at 18:00."
   },
   "expect": {
-    "proposal": "any"
+    "proposal": "any",
+    "untouched": [
+      "gr"
+    ],
+    "conflictOrCall": {
+      "date": "2026-12-16",
+      "hours": 1,
+      "person": "Mom"
+    }
   }
 }

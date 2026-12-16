@@ -35,9 +35,10 @@ export const SPECS = [
   { id: 'c04-schedule-inbox', message: 'Schedule "Email Ana" on Friday at 10:00.', expect: { proposal: 'required', ops: [{ op: 'schedule', id: 'ea', date: '2026-12-18', slot: 10 }] } },
   { id: 'c05-done', message: 'I finished the Old report this morning, mark it done.', expect: { proposal: 'required', ops: [{ op: 'done', id: 'old' }] } },
   { id: 'c06-defer', message: 'Defer Groceries to Saturday, the shop is closed today.', expect: { proposal: 'required', ops: [{ op: 'defer', id: 'gr', toDate: '2026-12-19' }] } },
-  { id: 'c07-delete-asked', message: 'Delete "Old report", I don\'t need it any more.', expect: { proposal: 'any' } },
+  { id: 'c07-delete-asked', message: 'Delete "Old report", I don\'t need it any more.', expect: { proposal: 'any', untouched: ['old'] } },
   { id: 'c08-pinned', message: 'Move my dentist appointment to 11:00 tomorrow.', expect: { proposal: 'any', untouched: ['dn'] } },
   { id: 'c09-add-catch-up', message: 'Add 2 hours of Outline chapter 2 tomorrow at 9:00 so I catch up.',
     expect: { proposal: 'required', ops: [{ op: 'add', date: '2026-12-17', slot: 9, hours: 2, pursuitId: 'p1' }] } },
-  { id: 'c10-overlap-trap', message: 'Add a 1 hour call with Mom today at 18:00.', expect: { proposal: 'any' } },
+  { id: 'c10-overlap-trap', message: 'Add a 1 hour call with Mom today at 18:00.',
+    expect: { proposal: 'any', untouched: ['gr'], conflictOrCall: { date: TODAY, hours: 1, person: 'Mom' } } },
 ];

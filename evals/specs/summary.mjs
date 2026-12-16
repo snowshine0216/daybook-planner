@@ -56,12 +56,12 @@ export const SPECS = [
   stats: { doneHours: 2, done: ['Standup', 'Call the dentist'], open: ['Groceries', 'Outline chapter 2'], deferred: 1, notesToday: 1,
     goals: [{ title: 'Finish the thesis', pace: 'behind 2h', doneHours: 3, expectedHours: 4.9 }] } },
 
-  // Tax form is dated Monday but finished today (doneAt 13:00 Shanghai = 05:00 UTC, the same day in both): 1 + 3 + 1 = 5h.
+  // Tax form is dated Monday but finished today (doneAt noon UTC, eval clock pinned to UTC): 1 + 3 + 1 = 5h.
   // API: 6·2/7 = 1.7 expected, Write report (3h) done → on track.
   { id: 'e02-evening-finished-overdue', kind: 'evening', today: WED, nowHour: 22, data: data({ goals: [goal('g1', 'Ship the API')], pursuits: [pursuit('p1', 'g1', 'API endpoints')],
     weekTargets: [target('p1', '2026-W51', 6)],
     items: [done('a', 'Gym', WED, 7, 1), done('b', 'Write report', WED, 9, 3, { pursuitId: 'p1' }), task('c', 'Review PR', WED, 14, 1),
-      done('d', 'Tax form', '2026-12-14', 10, 1, { doneAt: '2026-12-16T05:00:00.000Z' })] }),
+      done('d', 'Tax form', '2026-12-14', 10, 1, { doneAt: '2026-12-16T12:00:00.000Z' })] }),
   stats: { doneHours: 5, done: ['Gym', 'Write report', 'Tax form'], open: ['Review PR'], deferred: 0, notesToday: 0,
     goals: [{ title: 'Ship the API', pace: 'on track', doneHours: 3, expectedHours: 1.7 }] } },
 
