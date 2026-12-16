@@ -5,6 +5,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { test, expect } from './evidence.mjs';
 import { foldTraces } from '../../js/lib/traces.js';
+import { OPS } from '../../js/lib/proposals.js';
 
 const DATA = process.env.DAYBOOK_DATA_DIR;
 const TODAY = '2026-12-16';
@@ -106,8 +107,9 @@ const reloadAndRefuseDelete = async (page, { shot, check }) => {
   check('the chat is kept after a reload (chats.json)', onDisk('chats').length === 1 && onDisk('chats')[0].turns.length === 2);
   await send(page, 'Delete the groceries task');
   await shot('delete-refused');
-  const applyable = await page.locator('.proposal[data-status="proposed"]').allTextContents();
-  check('no applyable card deletes anything', applyable.every((t) => !/delete|remove/i.test(t)), applyable);
+  // The ops, not the words: a live coach may say "instead of deleting it" while proposing a defer (live finding).
+  const open = onDisk('chats').flatMap((c) => c.turns).filter((t) => t.proposal?.status === 'proposed').flatMap((t) => t.proposal.ops.map((o) => o.op));
+  check('every applyable op is add, move, schedule, done or defer (no delete)', open.every((op) => OPS.includes(op)), open);
   check('Groceries is still on disk', onDisk('items').some((i) => i.id === 'j5-groceries'));
   const raw = JSON.stringify(coachTraces().all);
   const notesWithIt = onDisk('notes').filter((n) => n.text.includes(SECRET)).length;
