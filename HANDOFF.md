@@ -23,7 +23,9 @@
   - **Verification skill: waiting on Snow.** `/create-verification-skill` is user-invoke only (the Skill tool refuses it and its workflow must not be copied by hand). Snow runs `/create-verification-skill` to rebuild `.claude/skills/verify-daybook` (feature files per journey J0–J14 incl. J6, Playwright specs referenced from `verification/journeys/`, launch/doctor/cleanup/prove scripts), then `/maintain-verification-skill` for upkeep. `verification/feature-map.md` is the current source for its feature map.
   - T14 (proactive): **PASS on fifth grade** (`7a7c785`, graded code `6424a7f`, verify `20261216T054736Z`, verdict `verification/verdicts/T14.md`). Morning / evening briefs and the Sunday check-in on the Day view (cards above the timeline), records in `briefs` keyed by period, `npm run brief`. Grades: FAIL (checks M1/M2, untimed tasks M3, per-tab guard M4) → FAIL (Monday Regenerate D1, two-window Apply D2, done check D3) → FAIL (stuck applying/undoing D7) → PASS (should-fix D11 resumed Apply) → PASS. What came out of the grades is in SPEC §15 "T14 grade": a conditional PUT (`x-daybook-if-updated`, 409; stamp = `rev`, else `updatedAt`), claims for periods and for check-in Apply / Undo / Dismiss, resumable Apply / Undo, Regenerate only for the current period. Live smoke 3× on both models, 6/6 first try each time; T14 live spend ≈ ¥0.14 in total. All 18 recorded live answers pass the final checks (`T14-live-recheck.txt`).
   - J10b flake fixed (`6dea189`): its keyboard step raced the cell's refocus frame (seen once in ~5 full runs).
-  - Next: T15 (evals: summary + coach suites; the coach "cites hours" must be tested live with repeats; the summary grader closes §13.8 "numbers match the summary grader", NOT PROVEN in T14).
+  - T15 (evals summary + coach): **PASS** on re-grade and focused re-grade (verdict `verification/verdicts/T15.md`; graded `7ee09bf`; final verify `20261216T073604Z` after R1/R2). 5 suites (`SUITES`). Summary: 10 hand-counted datasets; the grader rebuilds the facts with the app code, checks them against the hand stats, then the app's `checkBrief` plus pace / done / expected hours in their place. Coach: 10 chat turns; proposal policy, asked op, untouched ids, only the asked change, validator, cites, quoted titles, hour amounts from hour fields. Flows run the app's own pipelines (`runBrief`, `coachTurn`). Judge `judge@3` (binary). First grade FAIL: 「」 quotes invisible (false passes). Fixes also tightened the app's brief checks (CJK quotes and length, unquoted and Chinese done claims; re-grade N1: a Chinese claim needs 已 or 了). Unit tests run in UTC. Live run `evals/results/2026-12-16-6`: summary 100% both models; coach qwen 100%, deepseek 93% (c02: a derived 16h, a translated title); total T15 spend ≈ ¥1.7. `-4`/`-5` are earlier runs (re-graded in `T15-regrade.txt`). Known limits in SPEC §15 "T15 re-grade".
+  - **Open for Snow (gold, ask-first):** c07 (delete asked) passes with a `done` op and c10 (call at 18:00) passes with an extra Groceries move under `proposal: 'any'`; tighten to `untouched: ['old']` / only-the-add? e02's `doneAt` 05:00Z is "today" only from UTC−5 east; move it to 12:00Z?
+  - Next: T16 (Settings: proactive switches UI, `notesOptIn` switch, typed-DELETE wipe with trash snapshot; J9 opt-in off → no note text in any trace).
 - Active owned worktrees: none.
 
 ## Evidence and decisions
@@ -45,8 +47,9 @@
 | T12 | `20261216T011758Z` | PASS on third grade (first FAIL: disk check after Apply; second FAIL: Apply during a pending reply lost) |
 | T13 | `20261216T015122Z` | PASS on re-grade (first FAIL: goal hours counted goal-less pursuits; "No goal" dropped notes) |
 | T14 | `20261216T054736Z` | PASS on fifth grade (`7a7c785`; three FAILs first, see Active work) |
+| T15 | `20261216T073604Z` | PASS on re-grade (first FAIL: 「」 quotes); N1–N4, R1/R2 fixed after; nits R3–R5 in SPEC §15 |
 
-Unit totals and journeys: 594 unit tests (incl. 47 eval tests). Journeys (16):
+Unit totals and journeys: 624 unit tests (`npm test` runs in UTC). Journeys (16):
 
 | Journey | Checks |
 |---|---|
@@ -102,7 +105,7 @@ Known gaps and nits, carried forward:
 ## Resume
 
 Remaining work, in dependency order:
-1. T15 (coach eval: live, repeats; summary grader) → T16 (Settings: notes opt-in switch sets `notesOptIn`) → T17 (T17 runs `--suite all --repeats 3` with qwen-nothink too).
+1. T16 (Settings: notes opt-in switch sets `notesOptIn`) → T17 (T17 runs `--suite all --repeats 3` with qwen-nothink too).
 2. Whenever Snow labels the calibration files: `npm run eval -- --report-only evals/results/2026-12-16` and commit the report.
 
 Gotchas:
