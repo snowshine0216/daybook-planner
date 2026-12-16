@@ -9,8 +9,8 @@
 | Playwright | `@playwright/test` 1.66.0 dev dep, system Chrome (`channel: 'chrome'`), install with `PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1` |
 | Qwen model | `qwen3.8-flash` on DashScope, OpenAI-compatible, base `DASHSCOPE_BASE_URL` (= `https://dashscope.aliyuncs.com/compatible-mode/v1`), key `DASHSCOPE_API_KEY`. Thinking on by default; `enable_thinking:false` turns it off |
 | DeepSeek model | `deepseek-flash` (DeepSeek-V4.1-Flash, 1M ctx, effort low/high/max), base `https://api.deepseek.com`, key `DEEPSEEK_API_KEY` |
-| Where keys live | `DEEPSEEK_API_KEY` in `~/.zshrc`; `DASHSCOPE_API_KEY` and `DASHSCOPE_BASE_URL` in `../agent-eval-lab/.env` (checked 2026-12-15) |
-| Load env | `source ~/.zshrc; set -a; source ../agent-eval-lab/.env; set +a` |
+| Where keys live | Your own `.env` in this repo (gitignored; Snow fills it from `.env.example`, chosen 2026-12-16). Fallback: `DEEPSEEK_API_KEY` in `~/.zshrc`, `DASHSCOPE_*` in `../agent-eval-lab/.env` |
+| Load env | Automatic: `npm start` / `eval` / `verify` / `traces` use `node --env-file-if-exists=.env`; `playwright.config.mjs` loads `.env`. Shell variables win. Without a `.env`: `source ~/.zshrc; set -a; source ../agent-eval-lab/.env; set +a` |
 | Model ids verified | 2026-12-15 via `GET /models` + JSON-mode call on both |
 | Prices | `config/prices.json`, checked 2026-12-15 from the official pages (URLs inside). deepseek-flash has peak/off-peak (Beijing Mon-Fri 09-12, 14-18 = 2×). qwen3.8-flash cached-input price unpublished → billed at input price (upper bound). Both providers count reasoning tokens inside `completion_tokens` (verified on live usage) |
 | LLM replay | `DAYBOOK_LLM_REPLAY=<file or folder>` answers from recordings through the real gateway (traces written, `appVersion: replay:…`). Journeys use `verification/journeys/replay/` |

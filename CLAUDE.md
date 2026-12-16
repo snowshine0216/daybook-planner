@@ -76,4 +76,4 @@ Node: `source ~/.nvm/nvm.sh` first (v24.14.1).
 ## Boundaries
 
 - Ask first: a new dependency (Playwright is the only one approved in the draft), schema changes to existing collections beyond additive fields, changes to eval gold data, sending note text to an LLM by default.
-- Never: commit `data/` or keys; put keys in files or CLI args; edit graders or gold in the same commit as the code they grade; touch the parent `~/Documents/Repository` repo.
+- Never: commit `data/` or keys; write key values into any file or CLI arg (Snow fills the gitignored `.env` from `.env.example` herself; agents only read it through the npm scripts); edit graders or gold in the same commit as the code they grade; touch the parent `~/Documents/Repository` repo.

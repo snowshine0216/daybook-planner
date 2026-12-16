@@ -8,13 +8,13 @@
     "node": ">=24"
   },
   "scripts": {
-    "start": "node server/main.mjs",
+    "start": "node --env-file-if-exists=.env server/main.mjs",
     "test": "node --test \"tests/**/*.test.mjs\"",
     "check": "node scripts/check-rules.mjs && npm test",
     "e2e": "playwright test",
-    "verify": "node scripts/verify.mjs",
-    "traces": "node scripts/traces.mjs",
-    "eval": "node evals/runner.mjs"
+    "verify": "node --env-file-if-exists=.env scripts/verify.mjs",
+    "traces": "node --env-file-if-exists=.env scripts/traces.mjs",
+    "eval": "node --env-file-if-exists=.env evals/runner.mjs"
   },
   "devDependencies": {
     "@playwright/test": "^1.66.0"
