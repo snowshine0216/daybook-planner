@@ -2,18 +2,12 @@
 // all or nothing, then the 7-day arrange takes over. Rows can be added (goal, month, pursuit) or removed; milestones are ticked.
 import { recompute, editRow, addMilestone, addPursuit, addGoal, freeMonth, removeRow, setWeekTarget } from '../lib/roadmap-edit.js';
 import { validateRoadmap } from '../lib/roadmap.js';
-import { committedOf } from '../lib/roadmap-load.js';
 import { treeToDocs } from '../lib/roadmap-accept.js';
-import { availabilityOf, freeOverrides, capOf } from '../lib/free-time.js';
-import { DEFAULT_TEMPLATE } from '../lib/plan-flow.js';
 import { runBreakdown, keepOf } from './roadmap-run.js';
+import { roadmapCtx } from '../lib/plan-ctx.js';
 
-// Free time, daily cap and what accepted goals already hold, as the scheduler sees them (T7 grade S4, N12).
-export const roadmapCtx = (s) => {
-  const free = availabilityOf(s.availability, DEFAULT_TEMPLATE);
-  return { today: s.today, nowHour: s.nowHour, availability: { byDay: free.byDay }, overrides: freeOverrides(free),
-    dailyCapHours: s.planCap ?? capOf(s.availability) ?? 3, committed: committedOf(s) };
-};
+// roadmapCtx moved to js/lib/plan-ctx.js (pure; the CLI and evals use it too).
+export { roadmapCtx } from '../lib/plan-ctx.js';
 
 const breakdown = (deps) => async (text, model) => {
   if (!text.trim()) { deps.toast('Paste a roadmap first.'); return; }

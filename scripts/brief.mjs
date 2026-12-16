@@ -10,12 +10,12 @@ import { createTraceStore } from '../server/traces.mjs';
 import { createGateway } from '../server/llm.mjs';
 import { createRegistry, replayEnv } from '../server/providers.mjs';
 import { loadReplay, replayFetch } from '../server/replay.mjs';
-import { KINDS, briefId, STALE_MS } from '../js/lib/briefs.js';
+import { KINDS, briefId, briefRefusal, pendingBrief } from '../js/lib/briefs.js';
 import { runBrief } from '../js/lib/brief-run.js';
-import { roadmapCtx } from '../js/app/roadmap-actions.js';
+import { roadmapCtx } from '../js/lib/plan-ctx.js';
 
 const ROOT = new URL('..', import.meta.url).pathname;
-const NAMES = ['items', 'notes', 'goals', 'pursuits', 'milestones', 'weekTargets', 'availability', 'briefs'];
+const NAMES = ['items', 'notes', 'goals', 'pursuits', 'milestones', 'weekTargets', 'availability', 'briefs', 'settings'];
 const TITLE = { morning: 'Morning brief', evening: 'Evening summary', weekly: 'Sunday check-in' };
 const args = process.argv.slice(2);
 const flag = (name) => { const i = args.indexOf(name); return i < 0 ? undefined : args[i + 1]; };
@@ -29,25 +29,34 @@ const gatewayFor = (dir) => {
   return { traces, gateway: createGateway({ registry, traces, prices: JSON.parse(readFileSync(join(ROOT, 'config/prices.json'), 'utf8')), ...mode }) };
 };
 
-const taken = (b, nowMs) => Boolean(b) && !(b.status === 'pending' && nowMs - Date.parse(b.startedAt) > STALE_MS);
 const report = (r) => [`${TITLE[r.kind]} for ${r.period} (${r.model}, trace ${r.traceId})`, ...r.facts.goals.map((g) => `  ${g.title}: ${g.pace}`),
   r.text ? `\n${r.text}` : `\nThe written part was left out: ${r.checks.problems[0]}`, ...(r.proposal ? [`\nProposal: ${r.proposal.summary} (apply it on the Day view)`] : [])].join('\n');
+
+const stamp = (doc) => (doc ? String(doc.updatedAt ?? '') : 'none');
+// Claim the period like a tab does (a conditional write), then write the brief only if nobody changed it since.
+const claimAndRun = async (store, s, kind, now) => {
+  const model = flag('--model') ?? 'deepseek-flash';
+  const pending = pendingBrief(kind, s.today, now, model);
+  const claimed = await store.put('briefs', pending, { ifUpdated: stamp(s.briefs.find((b) => b.id === pending.id)) }).then(() => true, (e) => { if (e.code === 'CONFLICT') return false; throw e; });
+  if (!claimed) return null;
+  const { traces, gateway } = gatewayFor(store.dir);
+  const record = await runBrief({ kind, data: s, ctx: roadmapCtx(s), model, now, startedAt: now, traceId: `pl_brief-cli-${randomUUID().slice(0, 8)}`,
+    call: (job, body) => gateway.call({ job, ...body }), outcome: (id, o) => traces.update(id, 'outcome', o) });
+  return store.put('briefs', record, { ifUpdated: pending.updatedAt }).then(() => record, (e) => { if (e.code === 'CONFLICT') return null; throw e; });
+};
 
 const main = async () => {
   const kind = flag('--kind');
   if (!KINDS.includes(kind)) { console.error('usage: npm run brief -- --kind morning|evening|weekly [--force] [--model <id>] [--at <ISO time>]'); return 2; }
   const at = flag('--at') ? new Date(flag('--at')) : new Date();
-  const [today, nowHour, now] = [at.toLocaleDateString('sv-SE'), at.getHours(), at.toISOString()];
+  const s = { today: at.toLocaleDateString('sv-SE'), nowHour: at.getHours() };
   const dir = process.env.DAYBOOK_DATA_DIR ?? join(ROOT, 'data');
-  const store = createFsStore({ dir, today: () => today });
-  const data = Object.fromEntries(await Promise.all(NAMES.map(async (n) => [n, await store.list(n)])));
-  const existing = data.briefs.find((b) => b.id === briefId(kind, today));
-  if (taken(existing, at.getTime()) && !args.includes('--force')) { console.log(`${TITLE[kind]} for ${existing.period} is already written (${existing.status}). Use --force to write it again.`); return 0; }
-  const { traces, gateway } = gatewayFor(dir);
-  const s = { ...data, today, nowHour };
-  const record = await runBrief({ kind, data: s, ctx: roadmapCtx(s), model: flag('--model') ?? 'deepseek-flash', now, startedAt: now, traceId: `pl_brief-cli-${randomUUID().slice(0, 8)}`,
-    call: (job, body) => gateway.call({ job, ...body }), outcome: (id, o) => traces.update(id, 'outcome', o) });
-  await store.put('briefs', record);
+  const store = { ...createFsStore({ dir, today: () => s.today }), dir };
+  const data = { ...s, ...Object.fromEntries(await Promise.all(NAMES.map(async (n) => [n, await store.list(n)]))) };
+  const refusal = briefRefusal(kind, data.briefs, { ...s, nowMs: at.getTime() }, data.settings);
+  if (refusal && !args.includes('--force')) { console.log(`${TITLE[kind]} for ${briefId(kind, s.today).split(':')[1]}: ${refusal}. Use --force to write it anyway.`); return 0; }
+  const record = await claimAndRun(store, data, kind, at.toISOString());
+  if (!record) { console.log(`${TITLE[kind]}: another tab or run is writing it right now; nothing written.`); return 0; }
   console.log(report(record));
   return record.text ? 0 : 1;
 };

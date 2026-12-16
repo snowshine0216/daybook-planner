@@ -1,7 +1,7 @@
 // Proactive briefs (T14): once-per-period guard and the facts a brief is written from.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { KINDS, briefId, dueBriefs, briefsFor, pendingBrief, proactiveOf, isTaken } from '../../js/lib/briefs.js';
+import { KINDS, briefId, dueBriefs, briefsFor, pendingBrief, proactiveOf, isTaken, briefRefusal } from '../../js/lib/briefs.js';
 import { briefFacts } from '../../js/lib/brief-facts.js';
 
 const WED = '2026-12-16';
@@ -138,4 +138,16 @@ test('isTaken: the guard the app and the CLI share', () => {
   assert.equal(isTaken(undefined, 0), false);
   assert.equal(isTaken(rec('morning', WED), 0), true);
   assert.equal(isTaken(rec('morning', WED, 'pending', '2026-12-16T00:00:00Z'), Date.parse('2026-12-16T00:04:00Z')), false);
+});
+
+// T14 grade N1/N6: `npm run brief` applies the same rules as the app unless --force.
+test('briefRefusal: taken, switched off, or outside its hours (the check-in only on Sundays); null when it may run', () => {
+  const at = (today, nowHour) => ({ today, nowHour, nowMs: Date.parse(`${today}T0${Math.min(nowHour, 9)}:00:00+08:00`) });
+  assert.equal(briefRefusal('weekly', [], at('2026-12-20', 9), []), null);
+  assert.match(briefRefusal('weekly', [], at('2026-12-16', 9), []), /runs on Sundays from 06:00/);
+  assert.match(briefRefusal('morning', [], at('2026-12-16', 5), []), /runs from 06:00 to 21:00/);
+  assert.match(briefRefusal('evening', [], at('2026-12-16', 9), []), /runs from 21:00/);
+  assert.match(briefRefusal('morning', [], at('2026-12-16', 9), [{ id: 'proactive', morning: false }]), /switched off in Settings/);
+  const ready = { id: 'morning:2026-12-16', status: 'ready', startedAt: '2026-12-16T00:00:00.000Z' };
+  assert.match(briefRefusal('morning', [ready], at('2026-12-16', 9), []), /already written \(ready\)/);
 });

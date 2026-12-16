@@ -50,3 +50,18 @@ test('an unknown kind is a usage error', () => {
   assert.equal(r.status, 2);
   assert.match(r.stderr, /usage: npm run brief -- --kind morning\|evening\|weekly/);
 });
+
+test('N1/N6: the CLI keeps the app rules (check-in only on Sundays, the Settings switches) unless --force', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'daybook-brief-'));
+  try {
+    seed(dir);
+    const weekday = run(dir, '--kind', 'weekly', '--at', '2026-12-16T09:00:00+08:00');
+    assert.equal(weekday.status, 0, weekday.stderr);
+    assert.match(weekday.stdout, /runs on Sundays from 06:00.*--force/s);
+    writeFileSync(join(dir, 'settings.json'), JSON.stringify([{ id: 'proactive', morning: false }]));
+    assert.match(run(dir, '--kind', 'morning', '--at', '2026-12-16T07:30:00+08:00').stdout, /switched off in Settings/);
+    assert.deepEqual(readdirSync(dir).filter((f) => f === 'briefs.json' || f === 'traces'), [], 'nothing written, nothing called');
+    assert.equal(run(dir, '--kind', 'morning', '--force', '--at', '2026-12-16T07:30:00+08:00').status, 0);
+    assert.equal(morningCalls(dir).length, 1);
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});
