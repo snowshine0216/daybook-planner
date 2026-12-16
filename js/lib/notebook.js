@@ -36,7 +36,7 @@ export const linkLabels = ({ goals, pursuits, items }) => Object.fromEntries([
   ...items.map((i) => [`item:${i.id}`, `Task · ${i.title}`]),
 ]);
 
-const newestFirst = (a, b) => String(b.date).localeCompare(String(a.date)) || String(b.createdAt).localeCompare(String(a.createdAt));
+export const newestFirst = (a, b) => String(b.date).localeCompare(String(a.date)) || String(b.createdAt).localeCompare(String(a.createdAt));
 
 // Does this note belong to the goal: linked to it, to one of its pursuits, or to a task of one of them.
 const belongsTo = (goal, { pursuits, items }) => {
