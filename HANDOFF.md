@@ -21,7 +21,9 @@
   - T13 (overview): **PASS on re-grade** (verdict `verification/verdicts/T13.md`; final verify `20261216T015122Z` @ `3c6ac9d` after the re-grade nits). Overview tab: KPI tiles (tasks this week, goal hours vs this week's targets, overdue, inbox, notes by kind), goals + pursuits table (plus a "Pursuits with no goal" group), task table and notes timeline with one filter bar (search, goal / no goal, status, when). "No goal" means belongs to no goal for tasks and notes alike. First grade FAIL: goal hours counted goal-less Plan pursuits (M1), "No goal" dropped notes linked to goal-less tasks (M2). J6 (33 checks) counts everything from the data files itself; J4 has the Overview check and a named "Not linked" check (16 checks).
   - `.env` (Snow 2026-12-16, "Own .env, you fill it"): `.env.example` holds names only; `npm start / eval / verify / traces` use `node --env-file-if-exists=.env`, `playwright.config.mjs` loads it; shell variables win. Snow creates `.env` and pastes the values; agents never write values (`6f08253`).
   - **Verification skill: waiting on Snow.** `/create-verification-skill` is user-invoke only (the Skill tool refuses it and its workflow must not be copied by hand). Snow runs `/create-verification-skill` to rebuild `.claude/skills/verify-daybook` (feature files per journey J0–J14 incl. J6, Playwright specs referenced from `verification/journeys/`, launch/doctor/cleanup/prove scripts), then `/maintain-verification-skill` for upkeep. `verification/feature-map.md` is the current source for its feature map.
-  - Next: T14 (proactive) — includes J8 "behind 2h" in Goals, Overview and the brief.
+  - T14 (proactive): **PASS on fifth grade** (`7a7c785`, graded code `6424a7f`, verify `20261216T054736Z`, verdict `verification/verdicts/T14.md`). Morning / evening briefs and the Sunday check-in on the Day view (cards above the timeline), records in `briefs` keyed by period, `npm run brief`. Grades: FAIL (checks M1/M2, untimed tasks M3, per-tab guard M4) → FAIL (Monday Regenerate D1, two-window Apply D2, done check D3) → FAIL (stuck applying/undoing D7) → PASS (should-fix D11 resumed Apply) → PASS. What came out of the grades is in SPEC §15 "T14 grade": a conditional PUT (`x-daybook-if-updated`, 409; stamp = `rev`, else `updatedAt`), claims for periods and for check-in Apply / Undo / Dismiss, resumable Apply / Undo, Regenerate only for the current period. Live smoke 3× on both models, 6/6 first try each time; T14 live spend ≈ ¥0.14 in total. All 18 recorded live answers pass the final checks (`T14-live-recheck.txt`).
+  - J10b flake fixed (`6dea189`): its keyboard step raced the cell's refocus frame (seen once in ~5 full runs).
+  - Next: T15 (evals: summary + coach suites; the coach "cites hours" must be tested live with repeats; the summary grader closes §13.8 "numbers match the summary grader", NOT PROVEN in T14).
 - Active owned worktrees: none.
 
 ## Evidence and decisions
@@ -42,8 +44,9 @@
 | T11 | `20261216T004151Z` | PASS on re-grade (`318ae24`) |
 | T12 | `20261216T011758Z` | PASS on third grade (first FAIL: disk check after Apply; second FAIL: Apply during a pending reply lost) |
 | T13 | `20261216T015122Z` | PASS on re-grade (first FAIL: goal hours counted goal-less pursuits; "No goal" dropped notes) |
+| T14 | `20261216T054736Z` | PASS on fifth grade (`7a7c785`; three FAILs first, see Active work) |
 
-Unit totals and journeys: 515 unit tests (incl. 47 eval tests). Journeys (14):
+Unit totals and journeys: 594 unit tests (incl. 47 eval tests). Journeys (16):
 
 | Journey | Checks |
 |---|---|
@@ -54,6 +57,8 @@ Unit totals and journeys: 515 unit tests (incl. 47 eval tests). Journeys (14):
 | J4 | 16 |
 | J5 | 15 |
 | J6 | 33 |
+| J7 | 23 |
+| J8 | 7 |
 | J10 | 12 |
 | J10b | 10 |
 | J11 | 11 |
@@ -80,7 +85,8 @@ Decisions already made (earlier ones are in git history of this file and in SPEC
 - **T9:** cases go to `DAYBOOK_CASES_DIR` (default `evals/cases/from-traces/`, gitignored). The labels API trims and dedupes.
 
 Known gaps and nits, carried forward:
-- T1 D6/D7/D9: fsync, cross-process lock, snapshot race. Revisit at T14.
+- T1 D6/D7/D9: fsync, cross-process lock, snapshot race. T14 added compare-and-swap inside one process (the server's write queue); `npm run brief` and the server are two processes, so their compare-then-write is not atomic across them (a CLI run racing a tab in the same second). Still open.
+- T14 nits (verdict `T14.md`): D4 the cloud store's `putIf` has no compare-and-swap; D6 at 390px the brief cards come after four side panels (app-wide mobile order); D12 done-check heuristics (e.g. `After lunch you finished "X", so …` not flagged); D14 / D19 two-window races only reachable with held requests; D16 a resumed Apply puts back a saved block the user deleted; D17 an interrupted check-in left a week+ (disappears the Monday after; sits under the new one on Sunday; a passed date keeps Apply offered); D18 Undo later in the week also removes past / done blocks.
 - T2 N2: trace shape vs spec. N9: two processes appending to the same day file.
 - T3 D5: greedy is not optimal on about 5% of tiny inputs.
 - T5 NN4: shortfall reason wording for a far deadline.
@@ -96,7 +102,7 @@ Known gaps and nits, carried forward:
 ## Resume
 
 Remaining work, in dependency order:
-1. T13 (overview; must extend J4 with the Overview check) → T14 → T15 (coach eval: live, repeats) → T16 (Settings: notes opt-in switch sets `notesOptIn`) → T17 (T17 runs `--suite all --repeats 3` with qwen-nothink too).
+1. T15 (coach eval: live, repeats; summary grader) → T16 (Settings: notes opt-in switch sets `notesOptIn`) → T17 (T17 runs `--suite all --repeats 3` with qwen-nothink too).
 2. Whenever Snow labels the calibration files: `npm run eval -- --report-only evals/results/2026-12-16` and commit the report.
 
 Gotchas:
