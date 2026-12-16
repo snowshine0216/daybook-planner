@@ -13,7 +13,7 @@ const OLD = { id: 'breakdown-b01-one-goal-qwen3.8-flash', suite: 'breakdown', ca
   rubric: { ordering: 'old' }, task: { roadmap: 'r' }, answer: { goals: [] }, human: null };
 const DONE = { ...OLD, id: 'breakdown-b02-x-deepseek-flash', caseId: 'b02-x', human: { answers: { order: true } } };
 
-test('re-judge rewrites unlabelled files to the yes/no questions, writes judge@2 answers with cost, leaves labelled files alone', () => {
+test('re-judge rewrites unlabelled files to the yes/no questions, writes current-judge answers with cost, leaves labelled files alone', () => {
   const dir = mkdtempSync(join(tmpdir(), 'daybook-rejudge-'));
   const cal = join(dir, 'cal');
   mkdirSync(cal);
@@ -28,7 +28,7 @@ test('re-judge rewrites unlabelled files to the yes/no questions, writes judge@2
   assert.deepEqual([label.human, label.answer, label.task], [null, OLD.answer, OLD.task]);
   assert.match(label.howTo, /true \(yes\) or false \(no\)/);
   const judge = JSON.parse(readFileSync(join(cal, 'judge', `${OLD.id}.json`), 'utf8'));
-  assert.deepEqual([judge.model, judge.promptVersion, judge.ok, judge.answers], ['deepseek-flash', 'judge@2', true, { order: true, checkable: false, covers: true, accept: false }]);
+  assert.deepEqual([judge.model, judge.promptVersion, judge.ok, judge.answers], ['deepseek-flash', 'judge@3', true, { order: true, checkable: false, covers: true, accept: false }]);
   assert.ok(judge.cost > 0, 'cost comes from the trace');
   assert.deepEqual(JSON.parse(readFileSync(join(cal, `${DONE.id}.json`), 'utf8')), DONE);
   assert.equal(existsSync(join(cal, 'judge', `${DONE.id}.json`)), false);

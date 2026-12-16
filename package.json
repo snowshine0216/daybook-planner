@@ -9,7 +9,7 @@
   },
   "scripts": {
     "start": "node --env-file-if-exists=.env server/main.mjs",
-    "test": "node --test \"tests/**/*.test.mjs\"",
+    "test": "TZ=UTC node --test \"tests/**/*.test.mjs\"",
     "check": "node scripts/check-rules.mjs && npm test",
     "e2e": "playwright test",
     "verify": "node --env-file-if-exists=.env scripts/verify.mjs",

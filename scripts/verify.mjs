@@ -17,13 +17,13 @@ const task = arg('task');
 const required = task ? journeysForTask(readFileSync(join(ROOT, 'verification/feature-map.md'), 'utf8'), task) : [];
 const STEPS = [
   ['rules', 'node', ['scripts/check-rules.mjs']],
-  ['unit', 'node', ['--test', 'tests/**/*.test.mjs']],
+  ['unit', 'node', ['--test', 'tests/**/*.test.mjs'], { TZ: 'UTC' }], // same zone as `npm test` (T15 grade D9)
   ['e2e', 'npx', ['playwright', 'test', ...(grep ? ['--grep', grep] : [])]],
 ];
 
-const runStep = ([name, cmd, args]) => {
+const runStep = ([name, cmd, args, env = {}]) => {
   const t0 = Date.now();
-  const r = spawnSync(cmd, args, { cwd: ROOT, encoding: 'utf8', env: { ...process.env, RUN_DIR: runDir } });
+  const r = spawnSync(cmd, args, { cwd: ROOT, encoding: 'utf8', env: { ...process.env, RUN_DIR: runDir, ...env } });
   writeFileSync(join(runDir, `${name}.log`), `${r.stdout ?? ''}${r.stderr ?? ''}`);
   console.log(`${r.status === 0 ? 'ok  ' : 'FAIL'} ${name} (${Date.now() - t0}ms)`);
   return { name, ok: r.status === 0, ms: Date.now() - t0 };

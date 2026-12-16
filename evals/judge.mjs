@@ -4,7 +4,9 @@
 import { briefPlan } from '../js/lib/brief-run.js';
 import { buildCoachContext } from '../js/lib/context.js';
 
-export const JUDGE_VERSION = 'judge@2';
+// judge@3 (T15 grade D6): + summary and coach questions, summary `grounded` narrowed to stated facts after run 2026-12-16-4.
+// The schedule and breakdown questions are unchanged since judge@2.
+export const JUDGE_VERSION = 'judge@3';
 
 export const RUBRIC = {
   schedule: {
