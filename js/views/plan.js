@@ -51,9 +51,9 @@ const effortCell = (d) => {
   const sm = d.recurrence?.sessionMinutes ?? 30;
   const tpw = d.recurrence?.timesPerWeek ?? 3;
   return `<select id="dr-${esc(d.draftId)}-schedule" name="${esc(d.draftId)}.schedule" data-keep data-pursuit-sched aria-label="Schedule">${options(SCHED_OPTS, schedValue(d))}</select>`
-    + `<span data-sched-oneoff${rec ? ' hidden' : ''}>${field(d, 'effortHours', `type="number" min="1" max="1000" value="${d.effortHours}" aria-label="Effort in hours" class="num"`)}h</span>`
-    + `<span data-sched-rec${rec ? '' : ' hidden'}><select id="dr-${esc(d.draftId)}-sessionMinutes" name="${esc(d.draftId)}.sessionMinutes" data-keep aria-label="Session length">${options(SESS_MINS, sm)}</select>`
-    + `<input id="dr-${esc(d.draftId)}-timesPerWeek" name="${esc(d.draftId)}.timesPerWeek" data-keep type="number" min="1" max="7" value="${tpw}" aria-label="Times per week" class="num" data-sched-weekly${schedValue(d) === 'weekly' ? '' : ' hidden'}></span>`;
+    + `<span data-sched-oneoff${rec ? ' hidden' : ''}>${field(d, 'effortHours', `type="number" min="1" max="1000" value="${Math.max(1, Math.round(d.effortHours || 1))}" aria-label="Effort in hours" class="num"${rec ? ' disabled' : ''}`)}h</span>`
+    + `<span data-sched-rec${rec ? '' : ' hidden'}><select id="dr-${esc(d.draftId)}-sessionMinutes" name="${esc(d.draftId)}.sessionMinutes" data-keep aria-label="Session length"${rec ? '' : ' disabled'}>${options(SESS_MINS, sm)}</select>`
+    + `<input id="dr-${esc(d.draftId)}-timesPerWeek" name="${esc(d.draftId)}.timesPerWeek" data-keep type="number" min="1" max="7" value="${tpw}" aria-label="Times per week" class="num" data-sched-weekly${schedValue(d) === 'weekly' ? '' : ' hidden disabled'}></span>`;
 };
 
 const draftRow = (d, titles, removable = true, existing = new Set()) => `<tr data-draft="${esc(d.draftId)}">

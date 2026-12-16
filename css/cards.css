@@ -72,9 +72,10 @@ body.is-dragging, body.is-dragging * { cursor: grabbing !important; user-select:
 
 /* Bottom-edge handle for changing a task's length in Day view */
 .resize {
-  position: absolute; left: 25%; right: 25%; bottom: -1px; height: 16px; cursor: ns-resize; touch-action: none;
+  position: absolute; left: 25%; right: 25%; bottom: -1px; height: 12px; cursor: ns-resize; touch-action: none;
   display: flex; align-items: center; justify-content: center;
 }
+.tl-item.short .resize { height: 6px; bottom: -3px; }
 .resize::before { content: ""; width: 32px; height: 4px; border-radius: 2px; background: var(--rule); opacity: 0; transition: opacity .15s; }
 .card:hover .resize::before, .resizing .resize::before { opacity: 1; }
 @media (hover: none) { .resize::before { opacity: .7; } }

@@ -1,0 +1,96 @@
+// J16: configure Free Time (HH:MM + date range + visible hours) in Settings & Plan BEFORE Arrange, then intake + arrange
+// Snow's mixed deadline video + daily 30m/15m habits and verify every matching day is scheduled inside the saved windows.
+import { test, expect } from './evidence.mjs';
+
+const api = (page, method, url, body, headers = {}) => page.evaluate(([m, u, b, h]) => fetch(u, { method: m, headers: { 'content-type': 'application/json', ...h }, body: b ? JSON.stringify(b) : undefined })
+  .then((r) => (m === 'GET' ? r.json() : r.status)), [method, url, body, headers]);
+
+const reset = async (page) => {
+  await page.goto('/');
+  await page.request.put('/api/data/settings/proactive', { data: { id: 'proactive', morning: false, evening: false, weekly: false } });
+  for (const col of ['items', 'pursuits', 'availability', 'recurrences']) {
+    await api(page, 'DELETE', `/api/data/${col}`, null, { 'x-daybook-confirm': 'DELETE' });
+  }
+  await api(page, 'DELETE', '/api/data/settings/display', null);
+};
+
+const saveDefaultFreeTime = async (page, { shot }) => {
+  await page.goto('/#settings');
+  await page.reload();
+  const form = page.locator('[data-form="free-time-save"]');
+  await form.locator('[name="day.1"]').fill('07:30-08:30, 19:00-22:00');
+  await form.locator('[data-action="ft-copy-weekdays"]').click();
+  await form.locator('[name="day.6"]').fill('09:00-12:00');
+  await form.locator('[data-action="ft-copy-weekend"]').click();
+  await form.locator('[name="cap"]').fill('4');
+  await form.locator('[name="dayStartHour"]').selectOption('7');
+  await form.locator('[name="dayEndHour"]').selectOption('23');
+  await form.locator('button[type="submit"]').click();
+  await expect.poll(async () => (await api(page, 'GET', '/api/data/availability')).find((d) => d.id === 'availability')?.byDay?.[1]?.[0]?.[0]).toBe('07:30');
+  await shot('settings-freetime-saved');
+};
+
+const saveHolidayRangeAndCheckDay = async (page, { check }) => {
+  const form = page.locator('[data-form="free-time-save"]');
+  await form.locator('[name="scope"]').selectOption('range');
+  await form.locator('[name="from"]').fill('2026-12-21');
+  await form.locator('[name="to"]').fill('2026-12-22');
+  await form.locator('[name="label"]').fill('Holiday');
+  await form.locator('[name="day.1"]').fill('10:00-12:00');
+  await form.locator('[data-action="ft-copy-weekdays"]').click();
+  await form.locator('button[type="submit"]').click();
+  await expect.poll(async () => (await api(page, 'GET', '/api/data/availability')).find((d) => d.id === 'availability')?.ranges?.length).toBe(1);
+  const avail = (await api(page, 'GET', '/api/data/availability')).find((d) => d.id === 'availability');
+  const display = (await api(page, 'GET', '/api/data/settings')).find((d) => d.id === 'display');
+  check('Settings saved HH:MM weekly template and Holiday date range', avail?.byDay?.[1]?.[0]?.[0] === '07:30' && avail?.ranges?.[0]?.label === 'Holiday', avail);
+  check('Settings saved visible timeline hours 07:00-23:00', display?.dayStartHour === 7 && display?.dayEndHour === 23, display);
+  await page.goto('/#day');
+  const firstHour = await page.locator('.timeline .hour').first().textContent();
+  check('Day view respects configured visible start hour 07:00', firstHour === '07:00', firstHour);
+};
+
+const intakeRecurring = async (page, { shot, check }) => {
+  await page.goto('/#plan');
+  await page.locator('[data-intake-text]').fill('1. Finish watching https://www.youtube.com/watch?v=7_kbBlaCQ9k by Dec 18\n2. Every day read 《万万没想到》 30 min\n3. 每日百词斩');
+  await page.locator('#intake-model').selectOption('deepseek-flash');
+  await page.getByRole('button', { name: 'Understand' }).click();
+  await page.locator('#intake-drafts').waitFor();
+  const warnings = await page.locator('#intake-drafts .warnings li').count();
+  check('recurring daily habits produce zero deadline warnings in intake', warnings === 0, { warnings });
+  await shot('intake-recurring-drafts');
+  await page.getByRole('button', { name: 'Save 3 pursuits' }).click();
+  await page.locator('#plan-free-summary').waitFor();
+  const summary = await page.locator('#plan-free-summary').textContent();
+  check('Plan shows saved Free Time summary before Arrange', summary.includes('07:30–08:30'), summary);
+  await page.locator('[data-action="plan-free-toggle"]').click();
+  check('Plan Edit free time opens editor pre-arrange', await page.locator('#arrange [data-form="free-time-save"]').isVisible());
+  await page.locator('[data-action="plan-free-toggle"]').click();
+};
+
+const arrangeAndVerifyDisk = async (page, { shot, check }) => {
+  await page.locator('#plan-model').selectOption('deepseek-flash');
+  await page.getByRole('button', { name: 'Arrange my week' }).click();
+  await page.locator('#arrange-checks').waitFor();
+  const bad = await page.locator('#arrange-checks li.bad').allTextContents();
+  check('arranged week with recurring 30m/15m habits passes all checks', bad.length === 0, bad);
+  await shot('arranged-recurring-week', { fullPage: true });
+  await page.getByRole('button', { name: /^Add \d+ blocks? to my week$/ }).click();
+  await expect.poll(async () => (await api(page, 'GET', '/api/data/items')).length).toBeGreaterThanOrEqual(13);
+  const items = await api(page, 'GET', '/api/data/items');
+  const reads = items.filter((i) => i.title.includes('万万没想到'));
+  const vocab = items.filter((i) => i.title.includes('百词斩'));
+  const video = items.filter((i) => i.title.includes('7_kbBlaCQ9k'));
+  check('daily reading placed on every matching day (6-7 days) at 30m each', reads.length >= 6 && new Set(reads.map((i) => i.date)).size === reads.length && reads.every((i) => i.durationMin === 30), reads.map((i) => [i.date, i.startMin, i.durationMin]));
+  check('daily vocab placed on every matching day (6-7 days) at 15m each', vocab.length >= 6 && new Set(vocab.map((i) => i.date)).size === vocab.length && vocab.every((i) => i.durationMin === 15), vocab.map((i) => [i.date, i.startMin, i.durationMin]));
+  check('one-off video scheduled for full 2h total', video.reduce((a, i) => a + i.hours, 0) === 2, video);
+  const hol = items.filter((i) => i.date === '2026-12-21' || i.date === '2026-12-22');
+  check('Holiday date range (10:00-12:00) respected on Dec 21-22', hol.length > 0 && hol.every((i) => i.startMin >= 600 && i.startMin + i.durationMin <= 720), hol.map((i) => [i.date, i.startMin, i.durationMin]));
+};
+
+test('J16 Settings & Plan free time + date range + visible hours + recurring daily pursuits', async ({ page, evidence }) => {
+  await reset(page);
+  await saveDefaultFreeTime(page, evidence);
+  await saveHolidayRangeAndCheckDay(page, evidence);
+  await intakeRecurring(page, evidence);
+  await arrangeAndVerifyDisk(page, evidence);
+});

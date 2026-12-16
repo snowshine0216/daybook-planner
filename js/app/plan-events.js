@@ -56,9 +56,15 @@ const toggleSchedRow = (el) => {
   const tr = el.closest('tr');
   if (!tr) return;
   const rec = el.value !== 'one_off';
-  tr.querySelector('[data-sched-oneoff]')?.toggleAttribute('hidden', rec);
-  tr.querySelector('[data-sched-rec]')?.toggleAttribute('hidden', !rec);
-  tr.querySelector('[data-sched-weekly]')?.toggleAttribute('hidden', el.value !== 'weekly');
+  const oneOff = tr.querySelector('[data-sched-oneoff]');
+  const recBox = tr.querySelector('[data-sched-rec]');
+  const wk = tr.querySelector('[data-sched-weekly]');
+  oneOff?.toggleAttribute('hidden', rec);
+  oneOff?.querySelectorAll('input,select').forEach((n) => { n.disabled = rec; });
+  recBox?.toggleAttribute('hidden', !rec);
+  recBox?.querySelectorAll('select').forEach((n) => { n.disabled = !rec; });
+  wk?.toggleAttribute('hidden', el.value !== 'weekly');
+  if (wk) wk.disabled = el.value !== 'weekly';
 };
 
 export const planChange = (plan) => (el) => {
