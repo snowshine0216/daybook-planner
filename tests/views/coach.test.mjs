@@ -46,3 +46,13 @@ test('empty chat invites a first question; older chats can be reopened', () => {
   assert.match(html, /Ask how you are doing on a goal/);
   assert.match(html, /<option value="c0">Last week<\/option>/);
 });
+
+test('interrupted proposal states keep recovery controls visible', () => {
+  assert.match(view({ chat: chat([turn('applying')]) }), /Apply was interrupted/);
+  assert.match(view({ chat: chat([turn('applying')]) }), /data-action="coach-apply"/);
+  assert.match(view({ chat: chat([turn('applying')]) }), /data-action="coach-undo"/);
+  const undoing = view({ chat: chat([turn('undoing')]) });
+  assert.match(undoing, /Undo was interrupted/);
+  assert.match(undoing, /data-action="coach-undo"/);
+  assert.doesNotMatch(undoing, /data-action="coach-apply"/);
+});

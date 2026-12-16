@@ -123,4 +123,54 @@ test('J5 coach: progress with real hours → apply → undo → delete refused',
   await applyAndUndo(page, evidence, onDisk('items'));
   await traced(evidence);
   await reloadAndRefuseDelete(page, evidence);
+  await raceApply(page, evidence.check);
+  await failedUndo(page, evidence);
 });
+
+// A synthetic add card exercises idempotence and recovery without another provider call.
+const raceCard = async (page) => {
+  const chat = onDisk('chats')[0];
+  const turn = { id: 'j5-race', role: 'coach', text: 'Add a walk?', proposal: { status: 'proposed', summary: 'Walk',
+    ops: [{ op: 'add', title: 'J5 recovery walk', date: null, slot: null, hours: 1, category: 'health' }], errors: [] } };
+  await api(page, 'PUT', '/api/data/chats/' + chat.id, { ...chat, turns: [...chat.turns, turn] });
+  await page.reload();
+};
+
+const raceApply = async (page, check) => {
+  await raceCard(page);
+  const other = await page.context().newPage();
+  await other.goto('/#coach');
+  const card = (p) => p.locator('[data-proposal="j5-race"]');
+  await expect(card(other).getByRole('button', { name: 'Apply', exact: true })).toBeVisible();
+  // Hold the second window's stale claim until the first finishes. Its expected 409 is confined to that window.
+  let release;
+  const gate = new Promise((resolve) => { release = resolve; });
+  await other.route('**/api/data/chats/**', async (r) => { if (r.request().method() === 'PUT') await gate; await r.continue(); });
+  const second = card(other).getByRole('button', { name: 'Apply', exact: true }).click();
+  await card(page).getByRole('button', { name: 'Apply', exact: true }).click();
+  await expect.poll(() => onDisk('chats')[0].turns.find((t) => t.id === 'j5-race').proposal.status).toBe('applied');
+  const rejected = other.waitForResponse((r) => r.url().includes('/api/data/chats/') && r.status() === 409);
+  release();
+  await second;
+  await rejected;
+  await expect.poll(() => onDisk('chats')[0].turns.find((t) => t.id === 'j5-race').proposal.status).toBe('applied');
+  check('two Coach windows create only one added task', onDisk('items').filter((i) => i.title === 'J5 recovery walk').length === 1);
+  await other.close();
+  await page.reload();
+};
+
+const failedUndo = async (page, { shot, check }) => {
+  const card = page.locator('[data-proposal="j5-race"]');
+  await page.route('**/api/data/items/**', (r) => r.request().method() === 'DELETE' ? r.abort() : r.continue());
+  await card.getByRole('button', { name: 'Undo', exact: true }).click();
+  await expect(card.locator('.pstate')).toHaveText('Undo was interrupted');
+  await page.reload();
+  await expect(card.locator('.pstate')).toHaveText('Undo was interrupted');
+  check('failed Coach Undo survives reload and retains recovery', onDisk('chats')[0].turns.find((t) => t.id === 'j5-race').proposal.undo.length === 1
+    && onDisk('items').some((i) => i.title === 'J5 recovery walk'));
+  await shot('coach-undo-interrupted');
+  await page.unroute('**/api/data/items/**');
+  await card.getByRole('button', { name: 'Undo', exact: true }).click();
+  await expect(card.locator('.pstate')).toHaveText('Undone');
+  check('retry removes every task created by the raced Apply', !onDisk('items').some((i) => i.title === 'J5 recovery walk'));
+};

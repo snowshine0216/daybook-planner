@@ -3,8 +3,9 @@
 import { buildCoachContext } from '../lib/context.js';
 import { buildCoachMessages, parseCoach, COACH_VERSION, coachTurn } from '../lib/coach-prompt.js';
 import { validateProposal } from '../lib/proposals.js';
-import { applyOps, undoOps } from './proposal-apply.js';
-import { newChat, addTurns, updateTurn, latestChat, historyOf } from '../lib/chats.js';
+import { saveChat } from './coach-store.js';
+import { applyCoach, undoCoach, dismissCoach } from './coach-proposals.js';
+import { newChat, addTurns, latestChat, historyOf } from '../lib/chats.js';
 import { roadmapCtx } from './roadmap-actions.js';
 
 // The open chat: the one picked, none after "New chat", else the latest.
@@ -29,9 +30,11 @@ const ask = async (deps, chat, text, model) => {
 
 const send = (deps) => async (text, model) => {
   if (!text.trim()) { deps.toast('Type a message first.'); return; }
-  const before = currentChat(deps.getState()) ?? newChat(deps.now(), deps.makeId('chat'));
-  const asked = addTurns(before, [{ id: deps.makeId('turn'), role: 'user', text: text.trim() }], deps.now());
-  deps.put('chats', asked);
+  const existing = currentChat(deps.getState());
+  const before = existing ?? newChat(deps.now(), deps.makeId('chat'));
+  const user = { id: deps.makeId('turn'), role: 'user', text: text.trim() };
+  const asked = await saveChat(deps, before.id, (c) => addTurns(c, [user], deps.now()), existing ? null : before);
+  if (!asked) return;
   deps.setState((s) => ({ coachModel: model, coach: { ...(s.coach ?? {}), status: 'running', error: null, chatId: asked.id } }));
   const { r, parsed, repaired, notesShared } = await ask(deps, before, text.trim(), model);
   if (!parsed.ok) { setCoach(deps, { status: 'error', error: r.ok ? 'The coach answered without a reply.' : r.error ?? r.status }); return; }
@@ -39,50 +42,18 @@ const send = (deps) => async (text, model) => {
   deps.llm.outcome(r.id, { validator: proposal ? { ok: proposal.status === 'proposed', errors: proposal.errors, ops: proposal.ops.length } : { proposal: false } });
   const turn = { id: deps.makeId('turn'), role: 'coach', notesShared, text: parsed.reply, model, callId: r.id, traceId: r.traceId, ms: r.ms, proposal, ...(repaired ? { repaired } : {}) };
   // The chat as it is now: the user may have applied or undone an earlier card while waiting (T12 grade D1).
-  const latest = deps.getState().chats.find((c) => c.id === asked.id) ?? asked;
-  await deps.put('chats', addTurns(latest, [turn], deps.now()));
+  if (!await saveChat(deps, asked.id, (c) => addTurns(c, [turn], deps.now()))) {
+    setCoach(deps, { status: 'error', error: 'The reply could not be saved. Try again.' });
+    return;
+  }
   setCoach(deps, { status: 'idle' });
-};
-
-const findTurn = (s, chatId, turnId) => {
-  const chat = s.chats.find((c) => c.id === chatId);
-  return { chat, turn: chat?.turns.find((t) => t.id === turnId) };
-};
-const mark = (deps, chat, turnId, patch, outcome) => {
-  deps.put('chats', updateTurn(chat, turnId, (t) => ({ ...t, proposal: { ...t.proposal, ...patch } }), deps.now()));
-  const turn = chat.turns.find((t) => t.id === turnId);
-  if (turn?.callId) deps.llm.outcome(turn.callId, { user: outcome });
-};
-
-const apply = (deps) => async (chatId, turnId) => {
-  const s = deps.getState();
-  const { chat, turn } = findTurn(s, chatId, turnId);
-  if (turn?.proposal?.status !== 'proposed') return;
-  const r = await applyOps(deps, turn.proposal.ops);
-  if (r.errors) { mark(deps, chat, turnId, { status: 'invalid', errors: r.errors }, { action: 'failed', errors: r.errors }); deps.toast(`Not applied: ${r.errors[0]}`); return; }
-  if (!r.ok) return;
-  mark(deps, findTurn(deps.getState(), chatId, turnId).chat ?? chat, turnId, { status: 'applied', appliedAt: deps.now(), undo: r.undo }, { action: 'applied', ops: r.ops.length });
-  deps.toast(`Applied ${r.count} change${r.count === 1 ? '' : 's'}.`, () => undoTurn(deps)(chatId, turnId));
-};
-
-const undoTurn = (deps) => async (chatId, turnId) => {
-  const { chat, turn } = findTurn(deps.getState(), chatId, turnId);
-  if (turn?.proposal?.status !== 'applied') return;
-  await undoOps(deps, turn.proposal.undo);
-  mark(deps, findTurn(deps.getState(), chatId, turnId).chat ?? chat, turnId, { status: 'undone', undoneAt: deps.now() }, { action: 'undone' });
-  deps.toast('Undone.');
-};
-
-const dismiss = (deps) => (chatId, turnId) => {
-  const { chat, turn } = findTurn(deps.getState(), chatId, turnId);
-  if (turn?.proposal?.status === 'proposed' || turn?.proposal?.status === 'invalid') mark(deps, chat, turnId, { status: 'dismissed' }, { action: 'dismissed' });
 };
 
 export const createCoachActions = (deps) => ({
   send: send(deps),
-  apply: apply(deps),
-  undo: undoTurn(deps),
-  dismiss: dismiss(deps),
+  apply: applyCoach(deps),
+  undo: undoCoach(deps),
+  dismiss: dismissCoach(deps),
   newChat: () => setCoach(deps, { chatId: 'new', status: 'idle', error: null }),
   openChat: (id) => setCoach(deps, { chatId: id, status: 'idle', error: null }),
 });
