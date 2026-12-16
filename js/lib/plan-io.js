@@ -14,7 +14,7 @@ export const planOf = (s) => ({ goals: (s.goals ?? []).filter((g) => g.kind === 
 
 export const planCtx = (s) => {
   const free = availabilityOf(s.availability ?? [], DEFAULT_TEMPLATE);
-  return { today: s.today, availability: { byDay: free.byDay }, overrides: freeOverrides(free), dailyCapHours: s.planCap ?? 3 };
+  return { today: s.today, availability: { byDay: free.byDay, ranges: free.ranges ?? [] }, overrides: freeOverrides(free), dailyCapHours: s.planCap ?? 3 };
 };
 const progressOf = (s, plan) => Object.fromEntries(plan.goals.map((g) => {
   const p = goalProgress(g, { milestones: plan.milestones, pursuits: plan.pursuits, items: plan.blocks, weekTargets: plan.weekTargets }, planCtx(s));

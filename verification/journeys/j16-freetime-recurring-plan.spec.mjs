@@ -30,7 +30,7 @@ const saveDefaultFreeTime = async (page, { shot }) => {
   await shot('settings-freetime-saved');
 };
 
-const saveHolidayRangeAndCheckDay = async (page, { check }) => {
+const saveHolidayRangeAndCheckDay = async (page, { shot, check }) => {
   const form = page.locator('[data-form="free-time-save"]');
   await form.locator('[name="scope"]').selectOption('range');
   await form.locator('[name="from"]').fill('2026-12-21');
@@ -40,6 +40,7 @@ const saveHolidayRangeAndCheckDay = async (page, { check }) => {
   await form.locator('[data-action="ft-copy-weekdays"]').click();
   await form.locator('button[type="submit"]').click();
   await expect.poll(async () => (await api(page, 'GET', '/api/data/availability')).find((d) => d.id === 'availability')?.ranges?.length).toBe(1);
+  await shot('settings-holiday-range');
   const avail = (await api(page, 'GET', '/api/data/availability')).find((d) => d.id === 'availability');
   const display = (await api(page, 'GET', '/api/data/settings')).find((d) => d.id === 'display');
   check('Settings saved HH:MM weekly template and Holiday date range', avail?.byDay?.[1]?.[0]?.[0] === '07:30' && avail?.ranges?.[0]?.label === 'Holiday', avail);
@@ -73,6 +74,7 @@ const arrangeAndVerifyDisk = async (page, { shot, check }) => {
   await page.locator('#arrange-checks').waitFor();
   const bad = await page.locator('#arrange-checks li.bad').allTextContents();
   check('arranged week with recurring 30m/15m habits passes all checks', bad.length === 0, bad);
+  check('proposal grid exposes 15-min drop cells (e.g. :15/:30/:45)', (await page.locator('.wpc[data-min$="15"], .wpc.wpc-sub').count()) > 0);
   await shot('arranged-recurring-week', { fullPage: true });
   await page.getByRole('button', { name: /^Add \d+ blocks? to my week$/ }).click();
   await expect.poll(async () => (await api(page, 'GET', '/api/data/items')).length).toBeGreaterThanOrEqual(13);

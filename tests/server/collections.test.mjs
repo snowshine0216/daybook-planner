@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { isCollection, upsert, removeById, docError, snapshotsToPrune, routeData } from '../../server/collections.mjs';
 
 test('only known collections are addressable', () => {
-  ['items', 'notes', 'goals', 'reviews', 'pursuits', 'milestones', 'weekTargets', 'roadmaps', 'availability', 'briefs', 'chats', 'settings']
+  ['items', 'notes', 'goals', 'reviews', 'pursuits', 'milestones', 'weekTargets', 'roadmaps', 'availability', 'briefs', 'chats', 'settings', 'recurrences']
     .forEach((c) => assert.ok(isCollection(c), c));
   ['../x', 'traces', '', 'items.json', '__proto__'].forEach((c) => assert.equal(isCollection(c), false, c));
 });

@@ -36,6 +36,18 @@ const minuteQuickAddAndDrag = async (page, { shot, check }) => {
   check('15-min drag snaps task to 10:15', moved.startMin === 615 && moved.durationMin === 30, moved);
 };
 
+const resize15m = async (page, { check }) => {
+  const [rx, ry] = await center(page.locator('[data-item]', { hasText: 'Read 30m' }).locator('[data-resize]'));
+  const [rtx, rty] = await center(page.locator('[data-drop="slot"][data-min="645"]'));
+  await page.mouse.move(rx, ry);
+  await page.mouse.down();
+  await page.mouse.move(rtx, rty, { steps: 6 });
+  await page.mouse.up();
+  await expect.poll(async () => (await api(page, 'GET', '/api/data/items'))[0]?.durationMin).toBe(45);
+  const [resized] = await api(page, 'GET', '/api/data/items');
+  check('15-min bottom-edge resize changes duration to 45m', resized.durationMin === 45 && resized.hours === 0.75, resized);
+};
+
 const exactEdit = async (page, { shot, check }) => {
   await page.locator('[data-item]', { hasText: 'Read 30m' }).locator('.title').click();
   await page.locator('#ed-slot').fill('11:05');
@@ -100,6 +112,7 @@ const deleteOneAndEditFuture = async (page, firstDate, { check }) => {
 test('J15 minute slots, 15m drag, duplicate, copy/paste and repeating tasks', async ({ page, evidence }) => {
   await reset(page);
   await minuteQuickAddAndDrag(page, evidence);
+  await resize15m(page, evidence);
   await exactEdit(page, evidence);
   await duplicateAndCopyPaste(page, evidence);
   const firstDate = await createDailyRepeat(page, evidence);

@@ -50,10 +50,16 @@ const effortCell = (d) => {
   const rec = d.scheduleType === 'recurring';
   const sm = d.recurrence?.sessionMinutes ?? 30;
   const tpw = d.recurrence?.timesPerWeek ?? 3;
-  return `<select id="dr-${esc(d.draftId)}-schedule" name="${esc(d.draftId)}.schedule" data-keep data-pursuit-sched aria-label="Schedule">${options(SCHED_OPTS, schedValue(d))}</select>`
+  return `<div class="sched-cell"><select id="dr-${esc(d.draftId)}-schedule" name="${esc(d.draftId)}.schedule" data-keep data-pursuit-sched aria-label="Schedule">${options(SCHED_OPTS, schedValue(d))}</select>`
     + `<span data-sched-oneoff${rec ? ' hidden' : ''}>${field(d, 'effortHours', `type="number" min="1" max="1000" value="${Math.max(1, Math.round(d.effortHours || 1))}" aria-label="Effort in hours" class="num"${rec ? ' disabled' : ''}`)}h</span>`
     + `<span data-sched-rec${rec ? '' : ' hidden'}><select id="dr-${esc(d.draftId)}-sessionMinutes" name="${esc(d.draftId)}.sessionMinutes" data-keep aria-label="Session length"${rec ? '' : ' disabled'}>${options(SESS_MINS, sm)}</select>`
-    + `<input id="dr-${esc(d.draftId)}-timesPerWeek" name="${esc(d.draftId)}.timesPerWeek" data-keep type="number" min="1" max="7" value="${tpw}" aria-label="Times per week" class="num" data-sched-weekly${schedValue(d) === 'weekly' ? '' : ' hidden disabled'}></span>`;
+    + `<input id="dr-${esc(d.draftId)}-timesPerWeek" name="${esc(d.draftId)}.timesPerWeek" data-keep type="number" min="1" max="7" value="${tpw}" aria-label="Times per week" class="num" data-sched-weekly${schedValue(d) === 'weekly' ? '' : ' hidden disabled'}></span></div>`;
+};
+
+const sessionCell = (d) => {
+  const rec = d.scheduleType === 'recurring';
+  return `<span data-sched-sess${rec ? ' hidden' : ''}>${field(d, 'minSession', `type="number" min="1" max="12" value="${d.minSession}" aria-label="Shortest session (h)" class="num"${rec ? ' disabled' : ''}`)}–${field(d, 'maxSession', `type="number" min="1" max="12" value="${d.maxSession}" aria-label="Longest session (h)" class="num"${rec ? ' disabled' : ''}`)}</span>`
+    + `<span class="muted" data-sched-sess-na${rec ? '' : ' hidden'}>—</span>`;
 };
 
 const draftRow = (d, titles, removable = true, existing = new Set()) => `<tr data-draft="${esc(d.draftId)}">
@@ -61,7 +67,7 @@ const draftRow = (d, titles, removable = true, existing = new Set()) => `<tr dat
   <td>${field(d, 'title', `value="${esc(d.title)}" aria-label="Title" required`)}${notes(d, titles, existing)}</td>
   <td class="nowrap">${effortCell(d)}</td>
   <td>${field(d, 'deadline', `type="date" value="${esc(d.deadline ?? '')}" aria-label="Deadline"`)}</td>
-  <td class="nowrap">${field(d, 'minSession', `type="number" min="1" max="12" value="${d.minSession}" aria-label="Shortest session (h)" class="num"`)}–${field(d, 'maxSession', `type="number" min="1" max="12" value="${d.maxSession}" aria-label="Longest session (h)" class="num"`)}</td>
+  <td class="nowrap">${sessionCell(d)}</td>
   <td><textarea id="dr-${esc(d.draftId)}-resources" name="${esc(d.draftId)}.resources" data-keep rows="3" aria-label="Links (one per line)">${esc(resourcesOf(d).join('\n'))}</textarea></td>
   ${removable ? dropCell(d) : ''}
 </tr>`;

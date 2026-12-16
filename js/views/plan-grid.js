@@ -34,10 +34,20 @@ const cellAction = (mode) => (mode === 'add' ? ' data-action="wp-add"' : mode ==
 // Past hours today take no drop and no click (T6 grade S3). In Add / Free modes one cell is in the tab order; arrows reach the rest (S5).
 const cellAttrs = (mode, past, first) => (past ? '' : ` data-drop="wp"${mode === 'move' ? '' : ` tabindex="${first ? 0 : -1}"`}${cellAction(mode)}`);
 const firstOpen = (ctx, dates, from, to) => (ctx.nowHour + 1 <= to - 1 ? [ctx.today, Math.max(from, ctx.nowHour + 1)] : [dates[1], from]);
-const cell = (a, ctx, open, { from, to }) => (date, col, h) => {
+const QUARTERS = [0, 15, 30, 45];
+const isFreeMin = (input, date, m, dur) => windowMinutesFor(input, date).some(([a, b]) => m < b && m + dur > a);
+const quarterCell = (a, ctx, range, date, col, h, q) => {
+  const past = isPast(ctx, date, h);
+  const m = h * 60 + q;
+  const cls = `wpc${q ? ' wpc-sub' : ''}${isFreeMin(a.input, date, m, 15) ? ' free' : ''}${past ? ' past' : ''}`;
+  const slotAttr = q === 0 ? ` data-slot="${h}"` : '';
+  return `<div class="${cls}" style="grid-column:${col + 2};grid-row:${rowOfMin(m, range.from)}" data-date="${date}"${slotAttr} data-min="${m}"${cellAttrs(a.mode, past, false)} data-hour="${h}" title="${esc(formatShort(date))} ${formatRangeMin(m, 15)}"></div>`;
+};
+const cell = (a, ctx, open, range) => (date, col, h) => {
+  if (a.mode === 'move') return QUARTERS.map((q) => quarterCell(a, ctx, range, date, col, h, q)).join('');
   const past = isPast(ctx, date, h);
   const cls = `wpc${isFree(a.input, date, h) ? ' free' : ''}${past ? ' past' : ''}`;
-  return `<div class="${cls}" style="${placeHour(col, h, from)}" data-date="${date}" data-slot="${h}"${cellAttrs(a.mode, past, open[0] === date && open[1] === h)} data-hour="${h}"
+  return `<div class="${cls}" style="${placeHour(col, h, range.from)}" data-date="${date}" data-slot="${h}" data-min="${h * 60}"${cellAttrs(a.mode, past, open[0] === date && open[1] === h)} data-hour="${h}"
     title="${esc(formatShort(date))} ${h}:00"></div>`;
 };
 
@@ -53,7 +63,8 @@ const label = (a, b) => `${blockTime(b)} ${titleOf(a, b.pursuitId)}${b.pinned ? 
 const block = (a, dates, bad, { from, to }) => (b, i) => {
   const col = dates.indexOf(b.date);
   if (col < 0) return '';
-  const cls = `wp-block${b.pinned ? ' pinned' : ''}${bad(b) ? ' bad' : ''}`;
+  const short15 = blockDurationMin(b) <= 15;
+  const cls = `wp-block${short15 ? ' wp-15' : ''}${b.pinned ? ' pinned' : ''}${bad(b) ? ' bad' : ''}`;
   const focus = a.mode === 'free' ? '' : ` tabindex="0" aria-label="${esc(label(a, b) + KEYS[a.mode])}"`;
   return `<div class="${cls}" style="${placeBlock(col, b, from, to)}" data-i="${i}" data-pursuit="${esc(b.pursuitId)}" data-date="${b.date}" data-slot="${b.slot}" data-hours="${b.hours}"
     title="${esc(label(a, b))}"${focus} ${a.mode === 'move' ? `data-item="wp:${i}"` : ''}>${controls(a.mode, i)}<span class="wpb-txt"><b class="wp-n">${numberOf(a, b.pursuitId)}</b> ${b.pinned ? '📌 ' : ''}${esc(blockTime(b))} ${esc(titleOf(a, b.pursuitId))}</span></div>`;

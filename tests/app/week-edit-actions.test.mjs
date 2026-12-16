@@ -69,3 +69,14 @@ test('saving free time: this week only → date overrides; weekly template → p
   assert.deepEqual([rec.id, rec.byDay[6]], ['availability', [[8, 12], [14, 18]]]);
   assert.equal(rec.updatedAt, '2026-12-16T02:00:00.000Z');
 });
+
+test('V2 B4: proposal grid accepts 15-min moves, respects displayHours.from and keeps ranges[] in saveFree', async () => {
+  const { box, e } = harness();
+  box.state.displayHours = { from: 4, to: 24 };
+  box.state.arrangement.free.ranges = [{ id: 'r1', label: 'Holiday', from: '2026-12-21', to: '2026-12-22', byDay: { 1: [['10:00', '12:00']] } }];
+  e.move(0, { date: '2026-12-17', slot: 4, startMin: 255 });
+  assert.equal(box.state.arrangement.result.proposal.blocks[0].startMin, 255);
+  e.toggleFree('2026-12-18', 8);
+  await e.saveFree('week');
+  assert.equal(box.state.arrangement.free.ranges.length, 1);
+});

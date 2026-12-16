@@ -5,9 +5,11 @@ import { editFree, freeOverrides, keepForWeek, saveAsTemplate } from '../lib/fre
 import { buildScheduleInput } from '../lib/plan-flow.js';
 import { horizonDates } from '../lib/availability.js';
 import { addDays } from '../lib/dates.js';
-import { isRecurringPursuit, blockDurationMin } from '../lib/schedule-blocks.js';
+import { isRecurringPursuit, blockStartMin, blockDurationMin } from '../lib/schedule-blocks.js';
+import { SNAP_MIN } from '../lib/time.js';
 
 const GRID_FROM = 6;
+const GRID_TO = 24;
 
 // Planner state → scheduler input for the current free time, cap and pins (also used by arrange).
 export const inputFor = (s, free, cap, pins) => buildScheduleInput({ today: s.today, nowHour: s.nowHour, pursuits: s.pursuits, items: s.items,
@@ -17,10 +19,13 @@ const ready = (deps) => { const a = deps.getState().arrangement; return a?.statu
 const edit = (deps, fn) => { const a = ready(deps); if (a) deps.setState({ arrangement: fn(a) }); };
 const editProposal = (deps, fn) => edit(deps, (a) => applyEdit(a, fn(a.input, a.result.proposal)));
 
-// A block may land on a grid hour inside the 7 days that has not started yet (T6 grade S3).
-const canLand = (deps, a, { date, slot }) => {
+// A block may land on a grid 15-min slot inside the 7 days that has not started yet (T6 grade S3, V2 B4).
+const canLand = (deps, a, { date, slot, startMin }) => {
   const s = deps.getState();
-  return horizonDates(a.input).includes(date) && Number.isInteger(slot) && slot >= GRID_FROM && slot <= 23 && !(date === s.today && slot <= s.nowHour);
+  const [from, to] = [s.displayHours?.from ?? GRID_FROM, s.displayHours?.to ?? GRID_TO];
+  const min = Number.isInteger(startMin) ? startMin : Number.isInteger(slot) ? slot * 60 : null;
+  if (!horizonDates(a.input).includes(date) || min === null || min % SNAP_MIN !== 0) return false;
+  return min >= from * 60 && min < to * 60 && !(date === s.today && Math.floor(min / 60) <= s.nowHour);
 };
 
 const move = (deps) => (i, to) => {
@@ -29,7 +34,9 @@ const move = (deps) => (i, to) => {
   if (!b || !canLand(deps, a, to)) return;
   editProposal(deps, (input, p) => moveBlock(input, p, i, to));
   const now = deps.getState().arrangement.result.proposal.blocks[i];
-  if (now.hours < b.hours && now.slot === to.slot) deps.toast(`Shortened to ${now.hours}h: a block cannot run past midnight.`);
+  if (blockDurationMin(now) < blockDurationMin(b) && blockStartMin(now) === (to.startMin ?? to.slot * 60)) {
+    deps.toast(`Shortened to ${now.hours}h: a block cannot run past midnight.`);
+  }
 };
 
 // Keyboard (T6 grade S5): arrows move the focused block by a day or an hour.
@@ -71,7 +78,7 @@ const saveFree = (deps) => async (kind) => {
   if (!a) return;
   const record = { ...(kind === 'template' ? saveAsTemplate(a.free) : keepForWeek(a.free)), updatedAt: deps.now() };
   if (!(await deps.put('availability', record))) return; // the store said why; the edits stay
-  deps.setState((s) => ({ arrangement: s.arrangement && { ...s.arrangement, free: { byDay: record.byDay, overrides: record.overrides, edits: {} } } }));
+  deps.setState((s) => ({ arrangement: s.arrangement && { ...s.arrangement, free: { byDay: record.byDay, ranges: record.ranges ?? [], overrides: record.overrides, edits: {} } } }));
   deps.toast(kind === 'template' ? 'Saved as your weekly free time.' : 'Free time kept for these dates.');
 };
 

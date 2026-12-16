@@ -52,17 +52,20 @@ const weekHandlers = (week) => ({
   'wp-free-save': (d) => week.saveFree(d.kind),
 });
 
+const toggleBox = (el, hide) => {
+  el?.toggleAttribute('hidden', hide);
+  el?.querySelectorAll('input,select').forEach((n) => { n.disabled = hide; });
+};
+
 const toggleSchedRow = (el) => {
   const tr = el.closest('tr');
   if (!tr) return;
   const rec = el.value !== 'one_off';
-  const oneOff = tr.querySelector('[data-sched-oneoff]');
-  const recBox = tr.querySelector('[data-sched-rec]');
+  toggleBox(tr.querySelector('[data-sched-oneoff]'), rec);
+  toggleBox(tr.querySelector('[data-sched-rec]'), !rec);
+  toggleBox(tr.querySelector('[data-sched-sess]'), rec);
+  tr.querySelector('[data-sched-sess-na]')?.toggleAttribute('hidden', !rec);
   const wk = tr.querySelector('[data-sched-weekly]');
-  oneOff?.toggleAttribute('hidden', rec);
-  oneOff?.querySelectorAll('input,select').forEach((n) => { n.disabled = rec; });
-  recBox?.toggleAttribute('hidden', !rec);
-  recBox?.querySelectorAll('select').forEach((n) => { n.disabled = !rec; });
   wk?.toggleAttribute('hidden', el.value !== 'weekly');
   if (wk) wk.disabled = el.value !== 'weekly';
 };
