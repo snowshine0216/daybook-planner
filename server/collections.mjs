@@ -1,5 +1,5 @@
 // Pure rules for the data API: which collections exist, how documents change, which snapshots to prune.
-export const COLLECTIONS = Object.freeze(['items', 'notes', 'goals', 'reviews', 'pursuits', 'milestones', 'weekTargets', 'roadmaps', 'availability', 'briefs', 'chats', 'settings']);
+export const COLLECTIONS = Object.freeze(['items', 'notes', 'goals', 'reviews', 'pursuits', 'milestones', 'weekTargets', 'roadmaps', 'availability', 'briefs', 'chats', 'settings', 'recurrences']);
 const NAMES = new Set(COLLECTIONS);
 const ID_RE = /^[\w.@:-]{1,200}$/;
 const DAY_RE = /^\d{4}-\d{2}-\d{2}$/;

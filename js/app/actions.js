@@ -6,6 +6,7 @@ import { newGoal, toggleGoal } from '../lib/goals.js';
 import { upsertReview } from '../lib/reviews.js';
 import { parseQuickAdd } from '../lib/quickadd.js';
 import { exampleData } from '../lib/samples.js';
+import { createRecurrenceActions } from './recurrence-actions.js';
 
 export const createActions = ({ getState, setState, getStore, toast, makeId, now }) => {
   const find = (name, id) => getState()[name].find((d) => d.id === id);
@@ -65,6 +66,8 @@ export const createActions = ({ getState, setState, getStore, toast, makeId, now
     if (item) putItem(editItem(item, { durationMin }, now()), `Now ${formatDuration(durationMin)}.`);
   };
 
+  const rec = createRecurrenceActions({ getState, put, remove, toast, makeId, now });
+
   return {
     put,
     putIf,
@@ -74,6 +77,11 @@ export const createActions = ({ getState, setState, getStore, toast, makeId, now
     quickAdd,
     loadExamples,
     clearExamples,
+    duplicateItem: rec.duplicate,
+    pasteItem: rec.paste,
+    materializeRecurrences: rec.materialize,
+    saveTaskWithRepeat: rec.saveWithRepeat,
+    deleteTaskWithScope: rec.deleteWithScope,
     toggle: (id) => { const i = find('items', id); if (i) put('items', toggleDone(i, now())); },
     saveItem: (id, patch) => { const i = find('items', id); if (i) put('items', editItem(i, patch, now())); },
     deleteItem: (id) => {

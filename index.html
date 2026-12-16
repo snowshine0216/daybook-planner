@@ -109,12 +109,26 @@
     <div class="chips" id="ed-dur-chips"></div>
     <label for="ed-cat">Area</label>
     <select id="ed-cat"></select>
+    <div class="two">
+      <div><label for="ed-repeat">Repeat</label><select id="ed-repeat"><option value="none">Does not repeat</option><option value="daily">Daily</option><option value="weekdays">Weekdays (Mon–Fri)</option><option value="weekly">Weekly</option><option value="days">Custom days</option></select></div>
+      <div id="ed-repeat-end-wrap" hidden><label for="ed-repeat-end">Until (optional)</label><input id="ed-repeat-end" type="date"></div>
+    </div>
+    <fieldset id="ed-repeat-days" class="rep-days" hidden>
+      <legend>Repeat on</legend>
+      <label><input type="checkbox" value="1">Mon</label><label><input type="checkbox" value="2">Tue</label><label><input type="checkbox" value="3">Wed</label><label><input type="checkbox" value="4">Thu</label><label><input type="checkbox" value="5">Fri</label><label><input type="checkbox" value="6">Sat</label><label><input type="checkbox" value="0">Sun</label>
+    </fieldset>
+    <fieldset id="ed-scope-wrap" class="rep-scope" hidden>
+      <legend>Apply changes / deletion to</legend>
+      <label><input type="radio" name="ed-scope" id="ed-scope-one" value="one" checked> This occurrence only</label>
+      <label><input type="radio" name="ed-scope" id="ed-scope-future" value="future"> This and future occurrences</label>
+    </fieldset>
     <label for="ed-notes">Notes</label>
     <textarea id="ed-notes" rows="3" maxlength="4000"></textarea>
     <p class="hint">Clear the date to move the task to the inbox.</p>
     <div id="ed-history" class="history"></div>
     <div class="dlg-actions">
       <button type="button" class="btn danger" id="ed-delete">Delete</button>
+      <button type="button" class="btn" id="ed-duplicate">Duplicate</button>
       <span class="spacer"></span>
       <button type="button" class="btn" id="ed-defer">Defer…</button>
       <button type="button" class="btn" id="ed-cancel">Cancel</button>

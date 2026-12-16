@@ -20,7 +20,6 @@ const historyHtml = (item) => ((item.defers ?? []).length
   ? `<h3>Deferral history</h3><ul>${item.defers.map((d) => `<li><span>${d.fromDate ? esc(formatShort(d.fromDate)) : 'Inbox'} → ${d.toDate ? esc(formatShort(d.toDate)) : 'Inbox'}</span> <em>${esc(d.reason)}</em></li>`).join('')}</ul>`
   : '');
 
-// Length only applies to a timed task, and can't run past midnight.
 const syncDuration = () => {
   const startMin = parseClock($('#ed-slot').value);
   const max = startMin === null ? MAX_DURATION : Math.min(MAX_DURATION, Math.max(1, DAY_MINUTES - startMin));
@@ -29,6 +28,31 @@ const syncDuration = () => {
   if (startMin !== null && Number($('#ed-dur').value) > max) $('#ed-dur').value = String(max);
   $('#ed-dur-chips').querySelectorAll('button').forEach((b) => { b.disabled = startMin === null || Number(b.dataset.dur) > max; });
 };
+
+const syncRepeat = () => {
+  const mode = $('#ed-repeat').value;
+  $('#ed-repeat-days').hidden = mode !== 'days';
+  $('#ed-repeat-end-wrap').hidden = mode === 'none';
+};
+
+const fillRepeat = (series) => {
+  const rule = series?.rule;
+  $('#ed-repeat').value = rule?.cadence ?? 'none';
+  $('#ed-repeat-end').value = rule?.endDate ?? '';
+  const days = new Set(rule?.days ?? []);
+  $('#ed-repeat-days').querySelectorAll('input').forEach((c) => { c.checked = days.has(Number(c.value)); });
+  $('#ed-scope-wrap').hidden = !series;
+  $('#ed-scope-one').checked = true;
+  syncRepeat();
+};
+
+const readRepeat = () => {
+  const cadence = $('#ed-repeat').value;
+  if (cadence === 'none') return { cadence: 'none' };
+  const days = cadence === 'days' ? [...$('#ed-repeat-days').querySelectorAll('input:checked')].map((c) => Number(c.value)) : undefined;
+  return { cadence, ...(days ? { days } : {}), endDate: $('#ed-repeat-end').value || null };
+};
+const editScope = () => ($('#ed-scope-wrap').hidden || $('#ed-scope-one').checked ? 'one' : 'future');
 
 const armButton = (btn, label) => {
   if (btn.dataset.armed === '1') return true;
@@ -42,6 +66,7 @@ export const createDialogs = ({ getState, actions }) => {
   let editingId = null;
   let deferringId = null;
   const item = (id) => getState().items.find((i) => i.id === id);
+  const seriesOf = (it) => (it.seriesId ? (getState().recurrences ?? []).find((r) => r.id === it.seriesId) : null);
   fillSelects();
 
   const openEdit = (id) => {
@@ -56,6 +81,7 @@ export const createDialogs = ({ getState, actions }) => {
     syncDuration();
     $('#ed-cat').value = it.category;
     $('#ed-notes').value = it.notes ?? '';
+    fillRepeat(seriesOf(it));
     $('#ed-history').innerHTML = historyHtml(it);
     $('#ed-defer').hidden = it.status === 'done';
     disarm($('#ed-delete'), 'Delete');
@@ -87,31 +113,26 @@ export const createDialogs = ({ getState, actions }) => {
     const date = $('#ed-date').value || null;
     const startMin = date ? parseClock($('#ed-slot').value) : null;
     const durationMin = clampDurationMin(Number($('#ed-dur').value), startMin);
-    actions.saveItem(editingId, { title, date, startMin, durationMin, category: $('#ed-cat').value, notes: $('#ed-notes').value });
+    const patch = { title, date, startMin, durationMin, category: $('#ed-cat').value, notes: $('#ed-notes').value };
+    actions.saveTaskWithRepeat(editingId, patch, readRepeat(), editScope());
     $('#edit-dialog').close();
   };
 
   $('#edit-form').addEventListener('submit', submitEdit);
   $('#ed-slot').addEventListener('input', syncDuration);
+  $('#ed-repeat').addEventListener('change', syncRepeat);
   $('#ed-slot-clear').addEventListener('click', () => { $('#ed-slot').value = ''; syncDuration(); });
-  $('#ed-dur-chips').addEventListener('click', (e) => {
-    const chip = e.target.closest('[data-dur]');
-    if (chip && !chip.disabled) $('#ed-dur').value = chip.dataset.dur;
-  });
+  $('#ed-dur-chips').addEventListener('click', (e) => { const c = e.target.closest('[data-dur]'); if (c && !c.disabled) $('#ed-dur').value = c.dataset.dur; });
   $('#ed-cancel').addEventListener('click', () => $('#edit-dialog').close());
+  $('#ed-duplicate').addEventListener('click', () => { actions.duplicateItem(editingId); $('#edit-dialog').close(); });
   $('#ed-delete').addEventListener('click', (e) => {
     if (!armButton(e.currentTarget, 'Confirm delete')) return;
-    actions.deleteItem(editingId);
+    actions.deleteTaskWithScope(editingId, editScope());
     $('#edit-dialog').close();
   });
   $('#ed-defer').addEventListener('click', () => { $('#edit-dialog').close(); openDefer(editingId); });
 
-  $('#df-chips').addEventListener('click', (e) => {
-    const chip = e.target.closest('[data-reason]');
-    if (!chip) return;
-    $('#df-reason').value = chip.dataset.reason;
-    $('#df-error').hidden = true;
-  });
+  $('#df-chips').addEventListener('click', (e) => { const c = e.target.closest('[data-reason]'); if (c) { $('#df-reason').value = c.dataset.reason; $('#df-error').hidden = true; } });
   $('#df-date').addEventListener('input', () => { $('#df-pick').checked = true; });
   $('#defer-form').addEventListener('submit', (e) => {
     e.preventDefault();

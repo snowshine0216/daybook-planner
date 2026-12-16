@@ -41,7 +41,7 @@ const initialState = () => ({
   today: todayKey(),
   nowHour: new Date().getHours(),
   reviewKind: 'week',
-  items: [], notes: [], goals: [], reviews: [], pursuits: [], availability: [], milestones: [], weekTargets: [], roadmaps: [], chats: [], briefs: [], settings: [],
+  items: [], notes: [], goals: [], reviews: [], pursuits: [], availability: [], milestones: [], weekTargets: [], roadmaps: [], chats: [], briefs: [], settings: [], recurrences: [],
   ...settingsPatch([]), briefRunning: {},
   coach: null, settingsInfo: null, settingsBusy: false,
   roadmap: null, rmZoom: 'month', roadmapRound: 0, planImport: null,
@@ -147,7 +147,7 @@ const createToast = (el) => {
       if (first && history.state?.wiped) {
         history.replaceState(null, '', '#settings');
         toast('Planner cleared. A copy is saved in data/trash/.');
-      } else if (first) plan.briefs.runDue(); // proactive briefs (T14): checked once everything is loaded, then on the hour
+      } else if (first) { actions.materializeRecurrences(); plan.briefs.runDue(); } // proactive briefs (T14) + rolling recurring tasks
     }, () => setState({ store: { kind: 'error', note: 'Lost the connection to your saved data. Reload to try again.' } })));
   };
 
@@ -169,7 +169,7 @@ const createToast = (el) => {
     if (state.view === 'traces') plan.traces.load();
   };
 
-  bindEvents({ getState, setState, actions, dialogs, plan, ai: aiProxy, copyJson, targetDate });
+  bindEvents({ getState, setState, actions, dialogs, plan, ai: aiProxy, copyJson, targetDate, toast });
   // Proposal blocks (data-item="wp:<index>") are edits to the proposed week, not task items.
   // A proposal block only lands on a grid cell (T6 grade S1); any other zone (the Inbox, a day card) is ignored.
   const onDrop = (id, zone) => (id.startsWith('wp:') ? zone.kind === 'wp' && plan.week.move(Number(id.slice(3)), zone) : actions.drop(id, zone));

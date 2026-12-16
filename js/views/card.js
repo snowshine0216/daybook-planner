@@ -30,11 +30,15 @@ export const itemCard = (item, { showTime = false, range = false, dateLabel = ''
   const deferBtn = done || compact
     ? ''
     : `<button class="defer" type="button" data-nodrag data-action="defer" data-id="${id}" aria-label="Defer ${title}">Defer</button>`;
+  const dupBtn = compact
+    ? ''
+    : `<button class="dup" type="button" data-nodrag data-action="duplicate" data-id="${id}" title="Duplicate task" aria-label="Duplicate ${title}">⧉</button>`;
+  const acts = dupBtn || deferBtn ? `<span class="card-acts">${dupBtn}${deferBtn}</span>` : '';
   return `<article class="card cat-${esc(item.category)}${done ? ' is-done' : ''}${compact ? ' compact' : ''}${short ? ' short' : ''}" data-item="${id}" tabindex="0">
   <span class="grip" data-grip aria-hidden="true"></span>
   <button class="check" type="button" data-nodrag data-action="toggle" data-id="${id}" aria-pressed="${done}" aria-label="${done ? 'Mark not done' : 'Mark done'}: ${title}"></button>
   <div class="body"><button class="title" type="button" data-action="edit" data-id="${id}">${title}</button>${meta ? `<span class="meta">${meta}</span>` : ''}</div>
-  ${deferBtn}${resize ? resizeHandle(id, title) : ''}
+  ${acts}${resize ? resizeHandle(id, title) : ''}
 </article>`;
 };
 

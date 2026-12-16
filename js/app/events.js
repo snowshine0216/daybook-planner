@@ -36,7 +36,29 @@ const readFreeForm = (f) => ({
   byDayText: Object.fromEntries([0, 1, 2, 3, 4, 5, 6].map((d) => [d, value(f, `day.${d}`)])),
 });
 
-export const bindEvents = ({ getState, setState, actions, dialogs, plan, ai, copyJson, targetDate }) => {
+const isTyping = (el) => Boolean(el && (['INPUT', 'TEXTAREA', 'SELECT'].includes(el.tagName) || el.isContentEditable));
+const hasSelection = () => Boolean(window.getSelection?.().toString());
+
+const itemIdAt = (el) => { const id = el?.closest?.('[data-item]')?.dataset.item; return id && !id.startsWith('wp:') ? id : null; };
+
+const bindClipboard = ({ getState, actions, toast, targetDate }) => {
+  let clip = null;
+  let lastId = null;
+  const track = (e) => { const id = itemIdAt(e.target); if (id) lastId = id; };
+  document.addEventListener('focusin', track);
+  document.addEventListener('click', track);
+  document.addEventListener('keydown', (e) => {
+    if (!(e.metaKey || e.ctrlKey) || e.altKey || isTyping(document.activeElement) || hasSelection()) return;
+    const k = e.key.toLowerCase();
+    if (k === 'c') {
+      const it = getState().items.find((x) => x.id === (itemIdAt(document.activeElement) ?? lastId));
+      if (!it) return;
+      e.preventDefault(); clip = it; toast(`Copied “${it.title}”.`);
+    } else if (k === 'v' && clip) { e.preventDefault(); actions.pasteItem(clip, { date: targetDate() }); }
+  });
+};
+
+export const bindEvents = ({ getState, setState, actions, dialogs, plan, ai, copyJson, targetDate, toast }) => {
   const go = (view, patch = {}) => {
     setState({ view, editingNote: null, ...patch });
     if (view === 'settings') plan.settings.load();
@@ -48,13 +70,16 @@ export const bindEvents = ({ getState, setState, actions, dialogs, plan, ai, cop
     const s = getState();
     if (dir === 0) { setState({ cursor: todayKey() }); return; }
     const unit = s.view === 'review' ? s.reviewKind : VIEW_UNIT[s.view] ?? 'day';
-    setState({ cursor: shiftPeriod(unit, s.cursor, dir) });
+    const next = shiftPeriod(unit, s.cursor, dir);
+    setState({ cursor: next });
+    actions.materializeRecurrences?.(next);
   };
 
   const handlers = {
     toggle: (d) => actions.toggle(d.id),
     edit: (d) => dialogs.openEdit(d.id),
     defer: (d) => dialogs.openDefer(d.id),
+    duplicate: (d) => actions.duplicateItem(d.id),
     'open-day': (d) => d.date && go('day', { cursor: d.date }),
     'review-kind': (d) => setState({ reviewKind: d.kind }),
     tag: (d) => { const s = getState(); go('notebook', { noteTag: s.view === 'notebook' && s.noteTag === d.tag ? '' : d.tag }); },
@@ -157,6 +182,8 @@ export const bindEvents = ({ getState, setState, actions, dialogs, plan, ai, cop
     const key = e.target.dataset?.bind;
     if (key) setState({ [key]: e.target.value });
   });
+
+  bindClipboard({ getState, actions, toast, targetDate });
 
   window.addEventListener('hashchange', () => {
     const v = location.hash.slice(1);
