@@ -16,3 +16,7 @@ Note sharing starts off. Turning it on sends the coach excerpts of up to 40 rece
 Settings shows key presence, configured token prices and trace storage. Costs use the configured price table and provider usage. They can differ from the provider invoice.
 
 Before resetting, finish ongoing requests and close other planner tabs or running brief commands. Type `DELETE` to reset planner collections, including preferences. A copy is saved in `data/trash/delete-…/`. Traces remain until you separately type `DELETE TRACES`. Neither action removes backups or previously exported files.
+
+## Coach recovery
+
+If a save is interrupted, reopen the chat and use the proposal's Apply or Undo button to finish. Keep the planner open at one address in one browser profile. Coach Apply and Undo require Web Locks. Tabs at different addresses or in different profiles do not share these locks.
