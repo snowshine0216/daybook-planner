@@ -6,7 +6,10 @@ const itemNamed = (page) => page.evaluate((t) => fetch('/api/data/items').then((
 const nextDay = (key) => new Date(Date.parse(`${key}T12:00:00Z`) + 86_400_000).toISOString().slice(0, 10);
 const center = async (loc) => { const b = await loc.boundingBox(); return [b.x + b.width / 2, b.y + b.height / 2]; };
 
+// Proactive briefs are switched off here, as a user can in Settings: their card would land above the timeline while this
+// journey drags by coordinates. J7 and J8 test briefs.
 const addTask = async (page, { shot, check }) => {
+  await page.request.put('/api/data/settings/proactive', { data: { id: 'proactive', morning: false, evening: false, weekly: false } });
   await page.goto('/#day');
   await page.locator('#qa-title').fill(`${TITLE} @14 #work`);
   await page.locator('#quick-add button[type=submit]').click();

@@ -1,0 +1,80 @@
+{
+  "entries": [
+    {
+      "match": "notesToday",
+      "job": "brief.evening",
+      "crafted": "J7: evening summary from the J7 facts",
+      "body": {
+        "choices": [
+          {
+            "message": {
+              "content": "{\"text\": \"\\\"Morning pages\\\" is done. \\\"Draft intro\\\" and \\\"Groceries\\\" are still open, so pick them up tomorrow.\"}"
+            },
+            "finish_reason": "stop"
+          }
+        ],
+        "usage": {
+          "prompt_tokens": 1900,
+          "completion_tokens": 60
+        }
+      }
+    },
+    {
+      "match": "nextWeek",
+      "job": "brief.weekly",
+      "crafted": "J7: Sunday check-in from the J7 facts",
+      "body": {
+        "choices": [
+          {
+            "message": {
+              "content": "{\"text\": \"\\\"Ship the thesis\\\" asked for 3h this week. Next week asks for 4h on \\\"Write chapter 1\\\": apply the plan below if it suits you.\"}"
+            },
+            "finish_reason": "stop"
+          }
+        ],
+        "usage": {
+          "prompt_tokens": 1900,
+          "completion_tokens": 60
+        }
+      }
+    },
+    {
+      "match": "Ship the thesis",
+      "job": "brief.morning",
+      "crafted": "J7: morning brief whose numbers and titles all come from the facts",
+      "body": {
+        "choices": [
+          {
+            "message": {
+              "content": "{\"text\": \"Start with \\\"Groceries\\\" at 18:00, then \\\"Draft intro\\\" at 19:00. \\\"Ship the thesis\\\" is behind 1h, and \\\"Old report\\\" is overdue.\"}"
+            },
+            "finish_reason": "stop"
+          }
+        ],
+        "usage": {
+          "prompt_tokens": 1900,
+          "completion_tokens": 60
+        }
+      }
+    },
+    {
+      "match": "Finish the thesis",
+      "job": "brief.morning",
+      "crafted": "J8: behind-pace fixture, 3h done of 4.9h expected",
+      "body": {
+        "choices": [
+          {
+            "message": {
+              "content": "{\"text\": \"\\\"Finish the thesis\\\" is behind 2h: 3h done of 4.9h expected by today. Start with \\\"Outline chapter 2\\\" at 19:00 to catch up.\"}"
+            },
+            "finish_reason": "stop"
+          }
+        ],
+        "usage": {
+          "prompt_tokens": 1900,
+          "completion_tokens": 60
+        }
+      }
+    }
+  ]
+}

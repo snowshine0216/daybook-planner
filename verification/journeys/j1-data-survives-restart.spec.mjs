@@ -1,5 +1,5 @@
 // J1: add a task → restart the server on the same data dir → reload: the task is still there, on disk, with a snapshot.
-import { mkdtempSync, readFileSync, readdirSync } from 'node:fs';
+import { mkdtempSync, readFileSync, readdirSync, writeFileSync, existsSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test, expect } from './evidence.mjs';
@@ -8,7 +8,8 @@ import { startServer } from '../../server/main.mjs';
 const TITLE = 'Survive a restart';
 const dir = mkdtempSync(join(tmpdir(), 'daybook-j1-'));
 const stop = (s) => new Promise((r) => s.close(r));
-const onDisk = () => JSON.parse(readFileSync(join(dir, 'items.json'), 'utf8'));
+// Until the first write the file does not exist (a poll must keep trying, not stop on ENOENT).
+const onDisk = () => (existsSync(join(dir, 'items.json')) ? JSON.parse(readFileSync(join(dir, 'items.json'), 'utf8')) : []);
 
 const addTask = async (page, url, { shot, check }) => {
   await page.goto(`${url}/#day`);
@@ -23,6 +24,8 @@ const addTask = async (page, url, { shot, check }) => {
 };
 
 test('J1 data survives a server restart', async ({ page, evidence }) => {
+  // This journey's own server has no replay; with briefs on, opening the app would make a live LLM call. J7/J8 test briefs.
+  writeFileSync(join(dir, 'settings.json'), JSON.stringify([{ id: 'proactive', morning: false, evening: false, weekly: false }]));
   const first = await startServer({ port: 0, dataDir: dir });
   const port = first.address().port;
   await addTask(page, `http://127.0.0.1:${port}`, evidence);
