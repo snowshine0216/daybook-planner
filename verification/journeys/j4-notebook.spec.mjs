@@ -1,6 +1,6 @@
 // J4 (T11): capture a learning linked to a goal, a question linked to its pursuit and a plain thought → Day layout → Notebook filters
 // → link the thought to a task of that pursuit by editing it → Goals card lists all three → reload. Asserts on notes.json on disk.
-// Overview arrives in T13, which extends this journey with the Overview check.
+// T13 extends it: the goal-linked learning shows in Overview when filtered to its goal (moved here from T11, Snow 2026-12-16).
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { test, expect } from './evidence.mjs';
@@ -72,6 +72,8 @@ const notebookFilters = async (page, { shot, check }) => {
   check('Thesis filter also holds the pursuit question', await page.locator('.note', { hasText: QUESTION }).count() === 1);
   await page.locator('#notebook-link').selectOption({ label: 'Not linked' });
   await expect(page.locator('.jr-count')).toHaveText('1 of 3 notes');
+  const unlinked = await page.locator('.note').allTextContents();
+  check('Not linked filter: only the plain thought (T11 grade nit)', unlinked.length === 1 && unlinked[0].includes(THOUGHT), unlinked);
 };
 
 const linkByEditing = async (page, { shot, check }) => {
@@ -104,10 +106,23 @@ const goalsCard = async (page, { shot, check }) => {
   check('an old #journal link opens the Notebook', await page.locator('[data-view="notebook"]').getAttribute('aria-selected') === 'true');
 };
 
-test('J4 notebook: learning linked to a goal shows in Notebook and Goals', async ({ page, evidence }) => {
+const overviewShowsLearning = async (page, { shot, check }) => {
+  await page.locator('[data-view="overview"]').click();
+  await page.locator('#ov-goal').selectOption({ label: GOAL.title });
+  await expect(page.locator('#ov-note-count')).toHaveText('3 of 3 notes');
+  const row = await page.locator('.ov-notes li', { hasText: LEARNING }).textContent();
+  check('Overview filtered to Thesis shows the goal-linked learning with its kind and goal', /Learning/.test(row) && row.includes('Goal · Thesis'), row);
+  await page.locator('#ov-goal').selectOption('none');
+  await expect(page.locator('#ov-note-count')).toHaveText('0 of 3 notes');
+  check('Overview "No goal" leaves out all three linked notes', await page.locator('.ov-notes li').count() === 0);
+  await shot('overview-thesis');
+};
+
+test('J4 notebook: learning linked to a goal shows in Notebook, Goals and Overview', async ({ page, evidence }) => {
   await seed(page);
   await captureThree(page, evidence);
   await notebookFilters(page, evidence);
   await linkByEditing(page, evidence);
   await goalsCard(page, evidence);
+  await overviewShowsLearning(page, evidence);
 });
