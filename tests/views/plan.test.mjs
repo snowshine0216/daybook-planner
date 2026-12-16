@@ -51,3 +51,9 @@ test('a check that was green before my edits is marked "from your edit" when it 
   assert.match(planWeekPanel({ arrangement: a({ edited: true }), planModel: 'm', planCap: 3, today: '2026-12-16', nowHour: 6 }), /class="bad yours" data-check="cap"/);
   assert.match(planWeekPanel({ arrangement: a({ edited: true, baseline: ['cap'] }), planModel: 'm', planCap: 3, today: '2026-12-16', nowHour: 6 }), /class="bad" data-check="cap"/);
 });
+
+test('imported pursuits without optional resources can be listed and edited', () => {
+  const pursuits = [{ id: 'a', title: 'Foundation', effortHours: 1, prerequisites: [] }];
+  assert.match(view({ pursuits }), /Foundation/);
+  assert.match(view({ pursuits, editingPursuit: 'a' }), /pursuit-save/);
+});

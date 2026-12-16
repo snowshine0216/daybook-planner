@@ -120,6 +120,11 @@ const prerequisiteImport = async (page, evidence) => {
   await page.reload();
   await malformedPrerequisite(page, evidence, plan);
   await prerequisiteMerge(page, evidence, plan);
+  await page.locator('[data-view="plan"]').click();
+  const imported = page.locator('[data-pursuit="j13-c"]');
+  await imported.getByRole('button', { name: 'Edit' }).click();
+  await expect(page.locator('[data-form="pursuit-save"]')).toBeVisible();
+  evidence.check('a pursuit without resource links opens in the Plan editor', await imported.isVisible());
 };
 
 test('J13 plan file: export → import → merge → round trip → replace', async ({ page, evidence }) => {

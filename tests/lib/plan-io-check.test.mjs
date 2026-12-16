@@ -49,3 +49,9 @@ test('T17: malformed prerequisite containers and entries become named errors bef
     assert.equal(check({ pursuits: at(FILE.pursuits, 1, { prerequisites }) }).ok, true);
   }
 });
+
+test('reject malformed resources before an import can break the Plan tab', () => {
+  for (const resources of ['bad', [42]]) {
+    assert.match(check({ pursuits: at(FILE.pursuits, 0, { resources }) }).errors[0], /resources/);
+  }
+});

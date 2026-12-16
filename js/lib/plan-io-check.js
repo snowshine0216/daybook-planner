@@ -42,6 +42,7 @@ const RULES = {
     [within(d.effortHours, 0, 2000), 'effortHours must be 0-2000']]],
   pursuits: ['Pursuit', (d) => [[txt(d.title), 'title must be text'], [within(d.effortHours, 0, 1000), 'effortHours must be 0-1000'],
     [d.deadline == null || d.deadline === '' || date(d.deadline), 'deadline must be YYYY-MM-DD'],
+    [d.resources == null || (Array.isArray(d.resources) && d.resources.every((url) => typeof url === 'string')), 'resources must be a list of strings'],
     [d.prerequisites == null || (Array.isArray(d.prerequisites) && d.prerequisites.every((id) => typeof id === 'string' && ID.test(id) && !/^\.+$/.test(id))), 'prerequisites must be a list of ids']]],
   weekTargets: ['Week target', (d) => [[typeof d.weekKey === 'string' && /^\d{4}-W\d{2}$/.test(d.weekKey), 'weekKey must be YYYY-Www'], [within(d.hours, 0, 84), 'hours must be 0-84']]],
   blocks: ['Block', (d) => [[txt(d.pursuitId), 'a block must belong to a pursuit (pursuitId)'], [txt(d.title), 'title must be text'], [d.date == null || date(d.date), 'date must be YYYY-MM-DD'],

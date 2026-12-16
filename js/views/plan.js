@@ -12,7 +12,8 @@ const link = (u) => {
   const href = isHttp(u) ? u : isBare(u) ? `https://${u}` : null;
   return href ? `<a href="${esc(href)}" target="_blank" rel="noopener noreferrer">${esc(isHttp(u) ? u.replace(/^https?:\/\//i, '') : u)}</a>` : esc(u);
 };
-const links = (urls) => urls.map(link).join('<br>');
+const resourcesOf = (p) => Array.isArray(p.resources) ? p.resources : [];
+const links = (p) => resourcesOf(p).map(link).join('<br>');
 
 const statusLine = (intake) => {
   if (!intake) return '';
@@ -47,7 +48,7 @@ const draftRow = (d, titles, removable = true, existing = new Set()) => `<tr dat
   <td>${field(d, 'effortHours', `type="number" min="1" max="1000" value="${d.effortHours}" aria-label="Effort in hours" class="num"`)}</td>
   <td>${field(d, 'deadline', `type="date" value="${esc(d.deadline ?? '')}" aria-label="Deadline"`)}</td>
   <td class="nowrap">${field(d, 'minSession', `type="number" min="1" max="12" value="${d.minSession}" aria-label="Shortest session (h)" class="num"`)}–${field(d, 'maxSession', `type="number" min="1" max="12" value="${d.maxSession}" aria-label="Longest session (h)" class="num"`)}</td>
-  <td><textarea id="dr-${esc(d.draftId)}-resources" name="${esc(d.draftId)}.resources" data-keep rows="3" aria-label="Links (one per line)">${esc(d.resources.join('\n'))}</textarea></td>
+  <td><textarea id="dr-${esc(d.draftId)}-resources" name="${esc(d.draftId)}.resources" data-keep rows="3" aria-label="Links (one per line)">${esc(resourcesOf(d).join('\n'))}</textarea></td>
   ${removable ? dropCell(d) : ''}
 </tr>`;
 
@@ -76,7 +77,7 @@ const progressCell = (p, items) => {
 
 const pursuitRow = (p, items) => `<tr data-pursuit="${esc(p.id)}">
   <td><span class="tag">${esc(p.kind)}</span> ${esc(p.title)}</td><td>${p.effortHours}h</td><td class="nowrap">${esc(p.deadline ?? '—')}</td>
-  <td>${progressCell(p, items)}</td><td class="links">${links(p.resources)}</td>
+  <td>${progressCell(p, items)}</td><td class="links">${links(p)}</td>
   <td class="nowrap"><button type="button" class="chip-btn" data-action="pursuit-edit" data-id="${esc(p.id)}">Edit</button>
   <button type="button" class="chip-btn" data-action="pursuit-del" data-id="${esc(p.id)}" data-confirm>Delete</button></td>
 </tr>`;
