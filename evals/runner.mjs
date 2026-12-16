@@ -2,13 +2,8 @@
 // Gold lock first; every call goes through the app's gateway (traced, job eval.*); cost comes from those trace records;
 // a spend cap stops new runs. Writes evals/results/<date>/results.json + report.md, and calibration picks for Snow.
 import { parseArgs } from 'node:util';
-import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
-import { createTraceStore } from '../server/traces.mjs';
-import { createGateway } from '../server/llm.mjs';
-import { createRegistry, replayEnv } from '../server/providers.mjs';
-import { loadReplay, replayFetch } from '../server/replay.mjs';
 import { lockProblems, graderProblems } from './lib/lock.mjs';
 import { planOf, jobsOf } from './lib/plan.mjs';
 import { runPool } from './lib/pool.mjs';
@@ -17,27 +12,12 @@ import { runCase } from './flows.mjs';
 import { judgeRuns } from './run-judge.mjs';
 import { loadCases, resultsDir, writeJson } from './lib/files.mjs';
 import { writeReport } from './write-report.mjs';
+import { teeTraces, gatewayFor } from './lib/gateway.mjs';
 
 const ROOT = new URL('..', import.meta.url).pathname;
 const git = (...a) => spawnSync('git', a, { cwd: ROOT, encoding: 'utf8' }).stdout.trim();
 const OPTIONS = { suite: { type: 'string' }, models: { type: 'string' }, repeats: { type: 'string' }, 'max-cny': { type: 'string' },
   concurrency: { type: 'string' }, cases: { type: 'string' }, 'no-judge': { type: 'boolean' }, 'report-only': { type: 'string' }, out: { type: 'string' }, 'allow-grader-change': { type: 'boolean' } };
-
-// The trace store, teed: the runner reads cost from the very records it wrote, without re-reading the day files.
-const teeTraces = (dir) => {
-  const store = createTraceStore({ dir });
-  const seen = { records: [] };
-  return { store: { ...store, append: (r, at) => { seen.records = [...seen.records, r]; return store.append(r, at); } }, records: () => seen.records };
-};
-
-const gatewayFor = (env, traces) => {
-  const registry = createRegistry(env);
-  const prices = JSON.parse(readFileSync(join(ROOT, 'config/prices.json'), 'utf8'));
-  const sha = git('rev-parse', '--short', 'HEAD') || 'unknown';
-  const replay = env.DAYBOOK_LLM_REPLAY;
-  const mode = replay ? { env: replayEnv(registry, env), fetchFn: replayFetch(loadReplay(replay)), appVersion: `eval-replay:${sha}` } : { env, appVersion: `eval:git:${sha}` };
-  return createGateway({ registry, traces, prices, ...mode });
-};
 
 const runOne = (gateway, records) => async ({ c, model, repeat, traceId }) => {
   const base = { suite: c.suite, caseId: c.id, tags: c.tags ?? [], model, repeat, traceId };
