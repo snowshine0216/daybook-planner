@@ -1,7 +1,7 @@
 // Proactive briefs (T14): once-per-period guard and the facts a brief is written from.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { KINDS, briefId, dueBriefs, briefsFor, pendingBrief, proactiveOf, isTaken, briefRefusal } from '../../js/lib/briefs.js';
+import { KINDS, briefId, dueBriefs, briefsFor, pendingBrief, proactiveOf, isTaken, briefRefusal, isLocked } from '../../js/lib/briefs.js';
 import { briefFacts } from '../../js/lib/brief-facts.js';
 
 const WED = '2026-12-16';
@@ -150,4 +150,12 @@ test('briefRefusal: taken, switched off, or outside its hours (the check-in only
   assert.match(briefRefusal('morning', [], at('2026-12-16', 9), [{ id: 'proactive', morning: false }]), /switched off in Settings/);
   const ready = { id: 'morning:2026-12-16', status: 'ready', startedAt: '2026-12-16T00:00:00.000Z' };
   assert.match(briefRefusal('morning', [ready], at('2026-12-16', 9), []), /already written \(ready\)/);
+});
+
+test('isLocked (T14 re-grade D5): a check-in whose proposal is applied (or mid apply / undo) is never rewritten, even with --force', () => {
+  assert.equal(isLocked({ proposal: { status: 'applied' } }), true);
+  assert.equal(isLocked({ proposal: { status: 'applying' } }), true);
+  assert.equal(isLocked({ proposal: { status: 'undone' } }), false);
+  assert.equal(isLocked({ status: 'ready' }), false);
+  assert.equal(isLocked(undefined), false);
 });

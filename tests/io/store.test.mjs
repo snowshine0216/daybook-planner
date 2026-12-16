@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createServerStore, openStore } from '../../js/io/store.js';
+import { createServerStore, createLocalStore, openStore } from '../../js/io/store.js';
 
 const fakeFetch = (db = {}, { fail = false } = {}) => {
   const calls = [];
@@ -105,4 +105,15 @@ test('putIf (T14 grade M4): sends x-daybook-if-updated; 200 updates listeners an
   assert.equal(await store.putIf('briefs', { id: 'b1', updatedAt: 'mine' }, 'none'), false);
   assert.deepEqual(sent, ['none', 'none']);
   assert.deepEqual(seen.at(-1), ['b1@other']);
+});
+
+test('local store putIf (T14 re-grade D4): compares with what is stored now, so a second tab on the same browser storage loses the claim', async () => {
+  const mem = new Map();
+  const storage = { getItem: (k) => mem.get(k) ?? null, setItem: (k, v) => mem.set(k, v) };
+  const [a, b] = [createLocalStore(storage), createLocalStore(storage)];
+  const seen = [];
+  b.subscribe('briefs', (docs) => seen.push(docs.map((d) => d.id)));
+  assert.equal(await a.putIf('briefs', { id: 'm', updatedAt: 't1' }, 'none'), true);
+  assert.equal(await b.putIf('briefs', { id: 'm', updatedAt: 't2' }, 'none'), false);
+  assert.deepEqual(seen.at(-1), ['m'], 'the losing tab now shows the stored record');
 });

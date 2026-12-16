@@ -65,3 +65,16 @@ test('N1/N6: the CLI keeps the app rules (check-in only on Sundays, the Settings
     assert.equal(morningCalls(dir).length, 1);
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
+
+test('D5: --force does not rewrite a check-in whose proposal was applied (its undo would be lost)', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'daybook-brief-'));
+  try {
+    seed(dir);
+    const applied = { id: 'weekly:2026-W51', kind: 'weekly', period: '2026-W51', status: 'ready', updatedAt: 'x', proposal: { status: 'applied', undo: [{ op: 'remove', id: 'i1' }] } };
+    writeFileSync(join(dir, 'briefs.json'), JSON.stringify([applied]));
+    const r = run(dir, '--kind', 'weekly', '--force', '--at', '2026-12-20T10:00:00+08:00');
+    assert.equal(r.status, 0, r.stderr);
+    assert.match(r.stdout, /applied.*Undo it in the app first/s);
+    assert.deepEqual(JSON.parse(readFileSync(join(dir, 'briefs.json'), 'utf8')), [applied]);
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});

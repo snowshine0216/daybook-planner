@@ -12,8 +12,8 @@ const serialQueue = () => {
   };
 };
 
-// The updatedAt a conditional write compares against ('none' = no such document).
-const stampOf = (list, id) => { const d = list.find((x) => x.id === id); return d ? String(d.updatedAt ?? '') : 'none'; };
+// The stamp a conditional write compares against: rev (a fresh id per write), else updatedAt; 'none' = no such document.
+const stampOf = (list, id) => { const d = list.find((x) => x.id === id); return d ? String(d.rev ?? d.updatedAt ?? '') : 'none'; };
 
 const withDoc = (list = [], doc) => [...list.filter((d) => d.id !== doc.id), doc];
 
@@ -48,7 +48,13 @@ export const createLocalStore = (storage, key = 'daybook.v1') => {
       return () => listeners.get(name).delete(onData);
     },
     put: (name, doc) => write(name, withDoc(data[name], doc)),
-    putIf: (name, doc, ifUpdated) => (stampOf(data[name] ?? [], doc.id) === ifUpdated ? write(name, withDoc(data[name], doc)).then(() => true) : Promise.resolve(false)),
+    // Compare with what the browser storage holds now (another tab may have written it), not this tab's copy (D4).
+    putIf: (name, doc, ifUpdated) => {
+      data = { ...data, [name]: load()[name] ?? data[name] ?? [] };
+      if (stampOf(data[name], doc.id) === ifUpdated) return write(name, withDoc(data[name], doc)).then(() => true);
+      emit(name);
+      return Promise.resolve(false);
+    },
     remove: (name, id) => write(name, (data[name] ?? []).filter((d) => d.id !== id)),
   };
 };

@@ -19,6 +19,13 @@ export const dueBriefs = (briefs, clock, enabled = {}) => KINDS
   .filter((k) => enabled[k] !== false && inTime(k, clock))
   .filter((k) => !isTaken(briefs.find((b) => b.id === briefId(k, clock.today)), clock.nowMs));
 
+// A conditional write's stamp is the record's rev, a fresh id per write: times can repeat (two writes in one millisecond, a
+// fixed clock), ids do not. Records written before rev existed fall back to updatedAt; 'none' = no record yet.
+export const stampOf = (doc) => (doc ? String(doc.rev ?? doc.updatedAt ?? '') : 'none');
+
+// A check-in whose proposal is applied (or mid apply / undo) holds the undo of the blocks: it is never rewritten (D5).
+export const isLocked = (b) => ['applied', 'applying', 'undoing'].includes(b?.proposal?.status);
+
 // Why `npm run brief` would not write this kind now under the app's rules (null = it may); --force skips this.
 const WHEN = { morning: 'runs from 06:00 to 21:00', evening: 'runs from 21:00', weekly: 'runs on Sundays from 06:00' };
 export const briefRefusal = (kind, briefs, clock, settings) => {

@@ -32,10 +32,10 @@ const harness = ({ today = WED, nowHour = 8, results = [OK('Have a good day.')],
     putIf: async (name, doc, ifUpdated) => {
       const srv = server ?? box.state;
       const cur = srv[name].find((d) => d.id === doc.id);
-      if ((cur ? String(cur.updatedAt ?? '') : 'none') !== ifUpdated) return false;
+      if ((cur ? String(cur.rev ?? cur.updatedAt ?? '') : 'none') !== ifUpdated) return false;
       return deps.put(name, doc);
     },
-    toast: (m) => box.toasts.push(m), makeId: (p) => `${p}-${++n}`, now: () => `${box.state.today}T0${box.state.nowHour === 8 ? 0 : 1}:00:00.000Z`,
+    toast: (m) => box.toasts.push(m), makeId: (p) => `${p}-${++n}`, now: () => `${box.state.today}T0${box.state.nowHour === 8 ? 0 : 1}:00:00.000Z`, // a fixed clock: stamps must not rely on time
     llm: { call: async (job, body) => { box.calls.push({ job, body }); onCall(job); return queue.length > 1 ? queue.shift() : queue[0]; },
       outcome: async (id, o) => { box.outcomes.push([id, o]); return true; } },
   };
@@ -141,4 +141,36 @@ test('N7: a failing write does not leave the kind marked running', async () => {
   const failing = createBriefActions({ ...deps, putIf: async () => { throw new Error('disk full'); } });
   await assert.rejects(failing.runDue());
   assert.equal(box.state.briefRunning.morning, false);
+});
+
+// T14 re-grade D1: Monday still shows last week's check-in (N2); regenerating it must not take this week's check-in period.
+test('D1: regenerate only replaces the record of the current period; never a check-in from an earlier week, never an applied one', async () => {
+  const { box, briefs } = harness({ today: SUN, nowHour: 9 });
+  await briefs.runDue();
+  box.state = { ...box.state, today: '2026-12-21' };
+  await briefs.regenerate('weekly');
+  assert.deepEqual(box.state.briefs.filter((b) => b.kind === 'weekly').map((b) => b.id), ['weekly:2026-W51']);
+  box.state = { ...box.state, today: SUN };
+  await briefs.apply('weekly:2026-W51');
+  const calls = box.calls.length;
+  await briefs.regenerate('weekly');
+  assert.equal(box.calls.length, calls, 'an applied check-in keeps its undo');
+});
+
+// T14 re-grade D2: two windows on the same check-in. Apply / Undo / Dismiss claim the record first (conditional write).
+test('D2: the second window cannot apply (or dismiss) a check-in the first already applied', async () => {
+  const server = { briefs: [] };
+  const a = harness({ server, today: SUN, nowHour: 9 });
+  await a.briefs.runDue();
+  const b = harness({ server, today: SUN, nowHour: 9 });
+  b.box.state = { ...b.box.state, briefs: server.briefs };
+  await a.briefs.apply('weekly:2026-W51');
+  await b.briefs.apply('weekly:2026-W51');
+  await b.briefs.dismiss('weekly:2026-W51');
+  assert.ok(a.box.state.items.length > 0);
+  assert.equal(b.box.writes.filter(([c]) => c === 'items').length, 0, 'no blocks from the second window');
+  assert.equal(server.briefs.find((x) => x.id === 'weekly:2026-W51').proposal.status, 'applied');
+  await a.briefs.undo('weekly:2026-W51');
+  assert.equal(a.box.state.items.length, 0);
+  assert.equal(server.briefs.find((x) => x.id === 'weekly:2026-W51').proposal.status, 'undone');
 });

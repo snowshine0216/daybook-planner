@@ -60,3 +60,10 @@ test('N3: a pending card this tab is not running (a reload or a closed tab ended
   const html = briefsView({ briefs: [{ id: MORNING.id, kind: 'morning', status: 'pending', startedAt: MORNING.startedAt }], running: {} });
   assert.match(html, /data-action="brief-regen" data-kind="morning"/);
 });
+
+test('D1: on Monday, last week\'s check-in has no Regenerate (it would take this week\'s period); today\'s briefs keep it', () => {
+  const weekly = { id: 'weekly:2026-W51', kind: 'weekly', status: 'ready', startedAt: MORNING.startedAt, text: 'Hi.', facts: null, proposal: { status: 'proposed', summary: '1 block, 1h', ops: [] } };
+  const html = briefsView({ briefs: [{ ...MORNING, id: 'morning:2026-12-21' }, weekly], running: {}, today: '2026-12-21' });
+  assert.match(html, /data-action="brief-regen" data-kind="morning"/);
+  assert.doesNotMatch(html, /data-action="brief-regen" data-kind="weekly"/);
+});

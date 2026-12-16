@@ -109,3 +109,11 @@ test('conditional PUT: create-if-absent, then compare-and-swap on updatedAt; 409
   assert.equal((await cas({ id: 'morning:2026-12-16', status: 'ready', updatedAt: 't3' }, 't1')).status, 200);
   assert.deepEqual(onDisk('briefs').map((b) => [b.id, b.status, b.updatedAt]), [['morning:2026-12-16', 'ready', 't3']]);
 });
+
+test('conditional PUT compares the revision id (rev) when the document has one, so two writes in the same millisecond differ', async () => {
+  const cas = (doc, ifUpdated) => api(`/api/data/briefs/${doc.id}`, { method: 'PUT', body: JSON.stringify(doc), headers: { 'x-daybook-if-updated': ifUpdated } });
+  assert.equal((await cas({ id: 'weekly:2026-W51', updatedAt: 'T', rev: 'r1' }, 'none')).status, 200);
+  assert.equal((await cas({ id: 'weekly:2026-W51', updatedAt: 'T', rev: 'r2' }, 'T')).status, 409, 'the time alone is not the stamp');
+  assert.equal((await cas({ id: 'weekly:2026-W51', updatedAt: 'T', rev: 'r2' }, 'r1')).status, 200);
+  assert.equal((await cas({ id: 'weekly:2026-W51', updatedAt: 'T', rev: 'r3' }, 'r1')).status, 409);
+});

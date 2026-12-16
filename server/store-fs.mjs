@@ -45,8 +45,9 @@ const serialQueue = () => {
   };
 };
 
-// Compare-and-swap (T14 M4): ifUpdated is the updatedAt of the copy the writer read, or 'none' when it saw no such doc.
-const stampOf = (list, id) => { const d = list.find((x) => x.id === id); return d ? String(d.updatedAt ?? '') : 'none'; };
+// Compare-and-swap (T14 M4): ifUpdated is the stamp of the copy the writer read — its rev (a fresh id per write) or, for a
+// document without one, its updatedAt — or 'none' when it saw no such doc.
+const stampOf = (list, id) => { const d = list.find((x) => x.id === id); return d ? String(d.rev ?? d.updatedAt ?? '') : 'none'; };
 const conflict = () => Object.assign(new Error('the document changed since it was read'), { code: 'CONFLICT' });
 const guarded = (list, doc, ifUpdated) => {
   if (ifUpdated !== undefined && stampOf(list, doc.id) !== ifUpdated) throw conflict();
