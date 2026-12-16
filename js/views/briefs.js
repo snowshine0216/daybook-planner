@@ -11,7 +11,7 @@ const list = (titles) => titles.map((t) => `<li>${esc(t)}</li>`).join('');
 
 const paceChip = (g) => `<span class="tag ${TAG[g.status] ?? ''}" data-pace="${esc(g.status)}">${esc(g.pace)}</span>`;
 const goalLine = (g, extra = '') => `<li><b>${esc(g.title)}</b> ${paceChip(g)}${extra}</li>`;
-const weekExtra = (g) => ` <small class="muted">${g.doneThisWeek} / ${g.targetThisWeek}h this week · ${g.targetNextWeek}h next week</small>`;
+const weekExtra = (g) => ` <small class="muted">${g.doneHoursThisWeek} / ${g.targetHoursThisWeek}h this week · ${g.targetHoursNextWeek}h next week</small>`;
 const goalsList = (f) => (f.goals.length ? `<ul class="brief-goals">${f.goals.map((g) => goalLine(g, f.kind === 'weekly' ? weekExtra(g) : '')).join('')}</ul>` : '');
 
 const BODY = {

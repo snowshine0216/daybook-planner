@@ -9,7 +9,7 @@ const MORNING = { id: 'morning:2026-12-16', kind: 'morning', status: 'ready', mo
   facts: { kind: 'morning', date: '2026-12-16', today: [], top: ['Draft intro', 'Call bank'], overdue: { count: 1, titles: ['Old report'] }, inbox: 2, goals },
   text: 'Start with "Draft intro".', checks: { ok: true, problems: [] } };
 const WEEKLY = { id: 'weekly:2026-W51', kind: 'weekly', status: 'ready', model: 'qwen3.8-flash', startedAt: '2026-12-20T01:00:00.000Z', callId: 'tr_w',
-  facts: { kind: 'weekly', week: '2026-W51', goals: [{ title: 'Thesis <1>', status: 'behind', pace: 'behind 2h', doneThisWeek: 2, targetThisWeek: 4, targetNextWeek: 5 }], nextWeek: { blocks: 1, hours: 2, plan: [] } },
+  facts: { kind: 'weekly', week: '2026-W51', goals: [{ title: 'Thesis <1>', status: 'behind', pace: 'behind 2h', doneHoursThisWeek: 2, targetHoursThisWeek: 4, targetHoursNextWeek: 5 }], nextWeek: { blocks: 1, hours: 2, plan: [] } },
   text: 'A fair week.', checks: { ok: true, problems: [] },
   proposal: { summary: '1 block next week', status: 'proposed', errors: [], ops: [{ op: 'add', title: 'Write chapter 1', date: '2026-12-21', slot: 19, hours: 2, pursuitId: 'p1' }] } };
 

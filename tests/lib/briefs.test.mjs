@@ -1,7 +1,7 @@
 // Proactive briefs (T14): once-per-period guard and the facts a brief is written from.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { KINDS, briefId, dueBriefs, briefsFor, pendingBrief, proactiveOf } from '../../js/lib/briefs.js';
+import { KINDS, briefId, dueBriefs, briefsFor, pendingBrief, proactiveOf, isTaken } from '../../js/lib/briefs.js';
 import { briefFacts } from '../../js/lib/brief-facts.js';
 
 const WED = '2026-12-16';
@@ -94,8 +94,8 @@ test('weekly facts: per goal pace, done this week vs its target, next week targe
   const ops = [{ op: 'add', title: 'Write chapter 1', date: '2026-12-21', slot: 19, hours: 2 }, { op: 'add', title: 'Write chapter 1', date: '2026-12-26', slot: 9, hours: 3 }];
   const f = briefFacts('weekly', DATA, { ...CTX, today: SUN }, ops);
   assert.equal(f.week, '2026-W51');
-  assert.deepEqual(f.goals.map(({ title, doneThisWeek, targetThisWeek, targetNextWeek }) => ({ title, doneThisWeek, targetThisWeek, targetNextWeek })),
-    [{ title: 'Thesis', doneThisWeek: 0, targetThisWeek: 3, targetNextWeek: 5 }]);
+  assert.deepEqual(f.goals.map(({ title, doneHoursThisWeek, targetHoursThisWeek, targetHoursNextWeek }) => ({ title, doneHoursThisWeek, targetHoursThisWeek, targetHoursNextWeek })),
+    [{ title: 'Thesis', doneHoursThisWeek: 0, targetHoursThisWeek: 3, targetHoursNextWeek: 5 }]);
   assert.deepEqual(f.nextWeek, { blocks: 2, hours: 5, plan: [{ title: 'Write chapter 1', date: '2026-12-21', time: '19:00–21:00', hours: 2 }, { title: 'Write chapter 1', date: '2026-12-26', time: '09:00–12:00', hours: 3 }] });
 });
 
@@ -109,4 +109,33 @@ test('proactive switches: missing record or field = on; false turns that kind of
   assert.deepEqual(proactiveOf([]), { morning: true, evening: true, weekly: true });
   assert.deepEqual(proactiveOf([{ id: 'proactive', evening: false }]), { morning: true, evening: false, weekly: true });
   assert.equal(pendingBrief('morning', WED, 'now', 'm', { kind: 'morning' }).facts.kind, 'morning');
+});
+
+// T14 grade M3 / N8: untimed tasks count; a task finished today (doneAt) counts even if its date is older; "start with" skips past hours.
+const DAY = { ...DATA, items: [
+  item('t1', { title: 'Standup', slot: 9, status: 'done' }), item('u1', { title: 'Pay rent', slot: null, status: 'done' }),
+  item('u2', { title: 'Email Ana', slot: null }), item('t2', { title: 'Call bank', slot: 12 }), item('t3', { title: 'Gym', slot: 18 }),
+  item('o1', { title: 'Old report', date: '2026-12-10', slot: 10, status: 'done', doneAt: '2026-12-16T04:00:00.000Z' }),
+] };
+test('M3: the evening summary counts untimed tasks and tasks finished today from an earlier date', () => {
+  const f = briefFacts('evening', DAY, { ...CTX, nowHour: 21 });
+  assert.deepEqual(f.done.map((d) => d.title).sort(), ['Old report', 'Pay rent', 'Standup']);
+  assert.equal(f.doneHours, 3);
+  assert.deepEqual(f.open.map((b) => [b.title, b.time]), [['Call bank', '12:00'], ['Gym', '18:00'], ['Email Ana', 'any time']]);
+});
+test('N8: the morning list holds untimed tasks too, and "start with" skips hours already past', () => {
+  const f = briefFacts('morning', DAY, { ...CTX, nowHour: 14 });
+  assert.ok(f.today.some((b) => b.title === 'Email Ana' && b.time === 'any time'));
+  assert.deepEqual(f.top, ['Gym', 'Email Ana']);
+});
+test('N2: on Monday the Day view still shows last week\'s check-in while its proposal waits', () => {
+  const w = { ...rec('weekly', SUN), proposal: { status: 'proposed' } };
+  assert.deepEqual(briefsFor([w], '2026-12-21').map((b) => b.id), ['weekly:2026-W51']);
+  assert.deepEqual(briefsFor([{ ...w, proposal: { status: 'applied' } }], '2026-12-21'), []);
+  assert.deepEqual(briefsFor([w], '2026-12-22'), []);
+});
+test('isTaken: the guard the app and the CLI share', () => {
+  assert.equal(isTaken(undefined, 0), false);
+  assert.equal(isTaken(rec('morning', WED), 0), true);
+  assert.equal(isTaken(rec('morning', WED, 'pending', '2026-12-16T00:00:00Z'), Date.parse('2026-12-16T00:04:00Z')), false);
 });
