@@ -18,6 +18,8 @@ const stringsIn = (v) => (typeof v === 'string' ? [v.toLowerCase()] : v && typeo
 const titlesOf = (d) => [...d.items, ...d.goals, ...d.pursuits, ...d.milestones].map((x) => String(x.title).toLowerCase());
 const bare = (t) => t.trim().replace(/[.,;:!?。，；：！？]+$/, '').toLowerCase();
 
+// A name in 《》 must be part of a known title or planner string (T15 N4: 《完成论文》 was made up).
+const worksKnown = (reply, known) => [...reply.matchAll(/《([^》]{1,200})》/g)].every((m) => known.some((k) => k.includes(m[1].toLowerCase())));
 const opsOf = (proposal) => (Array.isArray(proposal?.ops) ? proposal.ops : []);
 const sameFields = (want, op) => Object.entries(want).every(([k, v]) => op?.[k] === v);
 const proposalChecks = (c, proposal) => {
@@ -41,7 +43,7 @@ const replyChecks = (c, reply, proposal) => {
   const titles = new Set([...titlesOf(data), ...stringsIn(planner), bare(message)]);
   return [
     ...(c.expect.cites ?? []).map((any) => [`cites ${any.join(' or ')}`, any.some((n) => said.includes(n))]),
-    ['quoted titles exist', quoted.every((t) => titles.has(t) || String(message).toLowerCase().includes(t))],
+    ['quoted titles exist', quoted.every((t) => titles.has(t) || String(message).toLowerCase().includes(t)) && worksKnown(reply, [...titles, String(message).toLowerCase()])],
     ['hour amounts are in the data', [...reply.matchAll(HOURS)].every((m) => known.has(Number(m[1])))],
   ];
 };

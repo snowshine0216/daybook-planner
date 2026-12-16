@@ -15,12 +15,13 @@ const matches = (want, have) => {
 };
 
 // T15 grade D3: a number said next to behind / ahead, done or expected must be a pace, done or expected amount in the facts
-// (checkBrief only asks that each number is somewhere in the facts, so swapped numbers passed).
+// (checkBrief only asks that each number is somewhere in the facts, so swapped numbers passed). Word orders (N3): behind 2h,
+// 2h behind; 3h done, 3 of 4.9 hours done (3 is the done amount), done: 3h; Chinese 落后 2 小时, 已完成 3 小时, 预期 4.9 小时.
 const N = '(?<![\\d.])(\\d+(?:\\.\\d+)?)'; // a whole number, never the tail of 4.9
 const H = '\\s*(?:h\\b|hrs?\\b|hours?\\b|个?小时)';
 const PLACES = {
-  pace: new RegExp(`\\b(?:behind|ahead)(?:\\s+by)?\\s+${N}${H}|(?:落后|领先|超前)(?:了|约)*\\s*${N}${H}`, 'gi'),
-  done: new RegExp(`(?<!\\bof\\s+)${N}${H}\\s+(?:done|logged|completed)|(?:已完成|完成了|已投入|投入了)\\s*${N}${H}`, 'gi'),
+  pace: new RegExp(`\\b(?:behind|ahead)(?:\\s+by)?\\s+${N}${H}|${N}${H}\\s+(?:behind|ahead)\\b|(?:落后|领先|超前)(?:了|约)*\\s*${N}${H}`, 'gi'),
+  done: new RegExp(`(?<!\\bof\\s+)${N}${H}\\s+(?:done|logged|completed)|${N}(?:${H})?\\s+of\\s+[\\d.]+${H}\\s+(?:done|logged|completed)|\\b(?:done|logged|completed)\\s*:?\\s+${N}${H}|(?:已完成|完成了|已投入|投入了)\\s*${N}${H}`, 'gi'),
   expected: new RegExp(`${N}${H}\\s+expected|(?:预期(?:为)?|应(?:完成|到)|应该完成)\\s*${N}${H}`, 'gi'),
 };
 const numsAt = (v, key) => (Array.isArray(v) ? v.flatMap((x) => numsAt(x, key)) : v && typeof v === 'object'
@@ -32,7 +33,7 @@ const amounts = (f) => ({
 });
 const inPlace = (text, facts) => {
   const have = amounts(facts);
-  return Object.entries(PLACES).every(([k, re]) => [...text.matchAll(re)].every((m) => have[k].includes(Number(m[1] ?? m[2]))));
+  return Object.entries(PLACES).every(([k, re]) => [...text.matchAll(re)].every((m) => have[k].includes(Number(m.slice(1).find((x) => x !== undefined)))));
 };
 
 const KINDS = [

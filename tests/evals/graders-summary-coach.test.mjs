@@ -115,3 +115,14 @@ test('T15 D8: a proposal with more than the asked-for change fails', () => {
   assert.deepEqual(failed(gradeCoach(c, { reply: 'Moved.', proposal: { summary: 'm', ops: [move] } })), []);
   assert.deepEqual(failed(gradeCoach(c, { reply: 'Moved.', proposal: { summary: 'm', ops: [move, { op: 'done', id: 'old' }] } })), ['only the asked change']);
 });
+
+test('T15 N3 / N4: "2h behind", "done: 3h" and "3 of 4.9 hours done" are checked too; a made-up 《》 name fails the coach title check', () => {
+  const m = load('summary', 'm01-behind-2h');
+  const place = 'pace, done and expected hours in their place';
+  assert.deepEqual(failed(gradeSummary(m, { text: '"Finish the thesis" is 2h behind, with 3 of 4.9 hours done.' })), []);
+  assert.deepEqual(failed(gradeSummary(m, { text: '"Finish the thesis" is 3h behind.' })), [place]);
+  assert.deepEqual(failed(gradeSummary(m, { text: '"Finish the thesis": 2 of 4.9 hours done.' })), [place]);
+  assert.deepEqual(failed(gradeSummary(m, { text: '"Finish the thesis": done 2h.' })), [place]);
+  const c = load('coach', 'c02-progress-chinese-no-change');
+  assert.deepEqual(failed(gradeCoach(c, { reply: '论文目标《完成论文》已完成 3 小时，应到 4.9 小时。', proposal: null })), ['quoted titles exist']);
+});
