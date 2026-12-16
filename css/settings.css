@@ -1,0 +1,45 @@
+/* Settings follows the app's ruled paper and brick accents. */
+.settings-page { display: grid; gap: 16px; max-width: 900px; }
+.settings-intro { padding: 12px 2px 6px; display: grid; gap: 8px; }
+.settings-intro h1 { font-size: clamp(28px, 4vw, 38px); }
+.settings-eyebrow { color: var(--accent); text-transform: uppercase; font-size: 11px; letter-spacing: .14em; font-weight: 800; }
+.settings-page .panel { padding: 20px; gap: 14px; }
+.settings-heading { display: flex; gap: 14px; padding-bottom: 12px; border-bottom: 1px solid var(--line); }
+.settings-heading h2 { font-size: 20px; margin-bottom: 5px; }
+.settings-heading p { font-size: 14px; }
+.settings-number { color: var(--accent); font-size: 12px; font-weight: 800; padding-top: 3px; font-variant-numeric: tabular-nums; }
+.setting-toggle { display: flex; justify-content: space-between; gap: 20px; align-items: center; cursor: pointer; padding: 6px 0; }
+.setting-toggle span { display: grid; gap: 4px; }
+.setting-toggle small { color: var(--muted); font-size: 13px; line-height: 1.5; }
+.settings-page .setting-toggle input[type=checkbox] { width: 24px; height: 24px; min-height: 24px; flex-shrink: 0; accent-color: var(--accent); margin: 10px 0 10px 10px; cursor: pointer; }
+.settings-models { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.setting-model { display: grid; gap: 6px; font-size: 14px; }
+.settings-page :disabled { opacity: .55; cursor: wait; }
+.settings-keys { display: grid; gap: 8px; padding: 0; margin: 0; list-style: none; }
+.settings-keys li { display: flex; justify-content: space-between; gap: 10px; align-items: center; flex-wrap: wrap; font-size: 13px; }
+.setting-key { color: var(--accent); font-size: 12px; }
+.setting-key.present { color: var(--health); }
+.settings-storage { display: flex; gap: 12px; align-items: baseline; border-block: 1px solid var(--line); padding-block: 14px; }
+.settings-storage strong { font-size: 24px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.settings-storage span { font-size: 13px; color: var(--muted); }
+.settings-page h3 { font-size: 16px; }
+.settings-prices { font-size: 13px; }
+.settings-prices th small { display: block; color: var(--muted); font-weight: 400; }
+.settings-page details { font-size: 13px; color: var(--muted); }
+.settings-page summary { cursor: pointer; min-height: 36px; padding-block: 6px; }
+.settings-price-note { padding-top: 12px; overflow-wrap: anywhere; }
+.settings-price-note p { margin-top: 5px; }
+.settings-price-note a { color: inherit; }
+.settings-refresh { justify-self: start; }
+.settings-danger { border-top: 3px solid var(--accent); }
+.settings-wipe { display: grid; gap: 10px; }
+.settings-wipe + .settings-wipe { border-top: 1px solid var(--line); padding-top: 18px; margin-top: 4px; }
+.settings-wipe p, .settings-wipe label { font-size: 14px; }
+.settings-confirm { display: flex; align-items: center; gap: 10px; }
+.settings-confirm input { flex: 1; }
+@container view (max-width: 560px) {
+  .settings-page .panel { padding: 16px; }
+  .settings-models { grid-template-columns: 1fr; }
+  .settings-confirm { flex-direction: column; align-items: stretch; }
+  .settings-storage { flex-wrap: wrap; gap: 4px 12px; }
+}
