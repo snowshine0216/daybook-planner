@@ -79,3 +79,9 @@ test('coach: quoting a planner value (the pace text) is not a made-up title; a t
   assert.deepEqual(failed(gradeCoach(c, { reply: 'You are behind on “Finish the thesis”: 3h done vs 4.9h. Pace says “behind 2h.”', proposal: null })), []);
   assert.deepEqual(failed(gradeCoach(c, { reply: '目标“完成论文”已完成 3 小时，应到 4.9 小时。', proposal: null })), ['quoted titles exist']);
 });
+
+test('SPEC §13.8: the J8 morning brief text passes the summary grader on the same behind-pace data (m01)', () => {
+  const c = load('summary', 'm01-behind-2h');
+  const text = '"Finish the thesis" is behind 2h: 3h done of 4.9h expected by today. Start with "Outline chapter 2" at 19:00 to catch up.';
+  assert.deepEqual(failed(gradeSummary(c, { text }, factsOf(c))), []);
+});
