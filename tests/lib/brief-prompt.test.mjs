@@ -41,6 +41,7 @@ test('a quoted title that does not exist is named; curly quotes count too', () =
 test('an open task called done is named', () => {
   assert.deepEqual(checkBrief('Good work: "Draft intro" is done.', FACTS), ['“Draft intro” is still open but the text calls it done']);
   assert.deepEqual(checkBrief('"Standup" is done.', FACTS), []);
+  assert.deepEqual(checkBrief('Then “Draft intro,” which is done.', FACTS), ['“Draft intro” is still open but the text calls it done']);
 });
 
 test('over the word limit is named', () => {
@@ -52,4 +53,10 @@ test('repair message lists the problems and asks for the JSON again', () => {
   assert.equal(m.role, 'user');
   assert.match(m.content, /the number 7 is not in your data/);
   assert.match(m.content, /\{"text"/);
+});
+
+// Live T14 smoke (verification/runs/20261216T021016Z/T14-live): both models put punctuation inside the quotes and quoted the pace.
+test('punctuation inside the quotes and a quoted fact (the pace) are not unknown titles', () => {
+  assert.deepEqual(checkBrief('Start with “Draft intro,” then “Old report.” “Thesis” is “behind 2h”.', FACTS), []);
+  assert.deepEqual(checkBrief('Then “Write report.”', FACTS), ['“Write report” is not a task, pursuit or goal']);
 });

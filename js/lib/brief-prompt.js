@@ -27,8 +27,9 @@ export const parseBrief = (json) => {
 const NUM = /\d+(?:\.\d+)?/g;
 const numbers = (s) => new Set((String(s).match(NUM) ?? []).map(Number));
 const QUOTED = /["“]([^"”]{1,200})["”]/g;
-const titlesIn = (facts) => [...new Set([...JSON.stringify(facts).matchAll(/"(?:title|goal)":"((?:[^"\\]|\\.)*)"/g), ...(facts.top ?? []).map((t) => [0, t]),
-  ...(facts.overdue?.titles ?? []).map((t) => [0, t])].map((m) => JSON.parse(`"${m[1]}"`)))];
+// Every string in the facts (titles, the pace, reasons) may be quoted; trailing punctuation inside the quotes is not part of it.
+const stringsIn = (v) => (typeof v === 'string' ? [v] : v && typeof v === 'object' ? Object.values(v).flatMap(stringsIn) : []);
+const bare = (t) => t.trim().replace(/[.,;:!?]+$/, '');
 const openTitles = (facts) => [...(facts.today ?? []), ...(facts.open ?? [])].filter((b) => b.status === 'open').map((b) => b.title);
 const esc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
@@ -37,11 +38,11 @@ const numberProblems = (text, facts) => {
   return [...numbers(text)].filter((n) => !known.has(n)).map((n) => `the number ${n} is not in your data`);
 };
 const titleProblems = (text, facts) => {
-  const known = titlesIn(facts).map((t) => t.toLowerCase());
-  return [...text.matchAll(QUOTED)].map((m) => m[1]).filter((t) => !known.includes(t.toLowerCase())).map((t) => `“${t}” is not a task, pursuit or goal`);
+  const known = new Set(stringsIn(facts).map((t) => t.toLowerCase()));
+  return [...text.matchAll(QUOTED)].map((m) => bare(m[1])).filter((t) => !known.has(t.toLowerCase())).map((t) => `“${t}” is not a task, pursuit or goal`);
 };
 const doneProblems = (text, facts) => openTitles(facts)
-  .filter((t) => new RegExp(`["“]${esc(t)}["”][^.!?]{0,40}\\b(done|finished|completed)\\b`, 'i').test(text))
+  .filter((t) => new RegExp(`["“]${esc(t)}[.,;:!?]?["”][^.!?]{0,40}\\b(done|finished|completed)\\b`, 'i').test(text))
   .map((t) => `“${t}” is still open but the text calls it done`);
 
 export const checkBrief = (text, facts) => {
