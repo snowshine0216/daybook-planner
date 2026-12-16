@@ -94,3 +94,42 @@ test('D8: a removal that fails keeps the record undoing (not "Undone", no Regene
   assert.equal(brief(h.box, W).proposal.status, 'undone');
   assert.equal(h.box.state.items.length, 0);
 });
+
+// T14 fourth grade D11: a resumed Apply writes only the blocks still missing, checked against today's data like a fresh
+// Apply; blocks the first attempt saved (and the user may have edited since) are left alone.
+const interruptAfterSaves = async (h) => createBriefActions({ ...h.deps, ...failOn(h, (d) => d.proposal?.status === 'applied') }).apply(W);
+const interruptBeforeSaves = async (h) => createBriefActions({ ...h.deps, put: async (n, d) => (n === 'items' ? false : h.deps.put(n, d)) }).apply(W);
+test('D11 P3: blocks saved by the interrupted Apply and edited since keep the edits when Apply is resumed', async () => {
+  const h = await sunday();
+  await interruptAfterSaves(h);
+  const [first, ...rest] = h.box.state.items;
+  await h.deps.put('items', { ...first, slot: 10, title: 'Moved by me' });
+  await h.briefs.apply(W);
+  assert.equal(brief(h.box, W).proposal.status, 'applied');
+  assert.deepEqual(h.box.state.items.find((i) => i.id === first.id).title, 'Moved by me');
+  assert.equal(h.box.state.items.length, 1 + rest.length);
+});
+test('D11 P2: a missing block that would now overlap a new task is not written; the card stays interrupted (Undo still there)', async () => {
+  const h = await sunday();
+  await interruptBeforeSaves(h);
+  const [w0] = brief(h.box, W).proposal.writes;
+  await h.deps.put('items', { id: 'dentist', title: 'Dentist', date: w0.date, slot: w0.slot, hours: 1, category: 'life', status: 'open', defers: [] });
+  await h.briefs.apply(W);
+  assert.equal(brief(h.box, W).proposal.status, 'applying');
+  assert.deepEqual(h.box.state.items.map((i) => i.id), ['dentist']);
+  assert.ok(h.box.toasts.some((t) => /^Not applied: overlap/.test(t)), h.box.toasts.join(' | '));
+});
+test('D11 P1: resumed after the block\'s hour has passed: not written, the reason is shown', async () => {
+  const h = await sunday();
+  await interruptBeforeSaves(h);
+  const [w0] = brief(h.box, W).proposal.writes;
+  h.box.state = { ...h.box.state, today: w0.date, nowHour: 22 };
+  await h.briefs.apply(W);
+  assert.equal(h.box.state.items.length, 0);
+  assert.ok(h.box.toasts.some((t) => /today has passed/.test(t)), h.box.toasts.join(' | '));
+});
+test('D13: a final write that fails says so plainly (not "another window")', async () => {
+  const h = await sunday();
+  await interruptAfterSaves(h);
+  assert.ok(h.box.toasts.some((t) => /could not be marked applied\. Apply again, or Undo/.test(t)), h.box.toasts.join(' | '));
+});

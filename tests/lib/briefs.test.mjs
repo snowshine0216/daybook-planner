@@ -135,6 +135,9 @@ test('N2: on Monday the Day view still shows last week\'s check-in while its pro
   ['applied', 'applying', 'undoing', 'invalid'].forEach((status) => assert.deepEqual(briefsFor([{ ...w, proposal: { status } }], '2026-12-21').map((b) => b.id), ['weekly:2026-W51'], status));
   ['undone', 'dismissed'].forEach((status) => assert.deepEqual(briefsFor([{ ...w, proposal: { status } }], '2026-12-21'), [], status));
   assert.deepEqual(briefsFor([w], '2026-12-22'), []);
+  // D15 (fourth grade): an interrupted apply / undo stays visible all the next week, so its Apply / Undo stay reachable.
+  ['applying', 'undoing'].forEach((status) => assert.deepEqual(briefsFor([{ ...w, proposal: { status } }], '2026-12-24').map((b) => b.id), ['weekly:2026-W51'], status));
+  assert.deepEqual(briefsFor([{ ...w, proposal: { status: 'applied' } }], '2026-12-24'), []);
 });
 test('isTaken: the guard the app and the CLI share', () => {
   assert.equal(isTaken(undefined, 0), false);

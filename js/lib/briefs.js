@@ -36,9 +36,10 @@ export const briefRefusal = (kind, briefs, clock, settings) => {
 };
 
 // What the Day view shows for today: its morning and evening briefs, then this week's check-in.
-// On Monday, last week's check-in stays until it is undone or dismissed (T14 grade N2, third grade D10), so its Apply, its
-// Undo, an interrupted apply or its reasons stay reachable.
-const lastCheckin = (briefs, today) => (weekday(today) === 0 ? briefs.find((b) => b.id === briefId('weekly', addDays(today, -1)) && !['undone', 'dismissed'].includes(b.proposal?.status ?? 'undone')) : null);
+// Last week's check-in: on Monday it stays until undone or dismissed (T14 grade N2, third grade D10), so its Apply, Undo or
+// reasons stay reachable; an interrupted apply / undo stays all week (fourth grade D15) until it is finished.
+const lastShown = (status, today) => (weekday(today) === 0 ? !['undone', 'dismissed'].includes(status ?? 'undone') : ['applying', 'undoing'].includes(status));
+const lastCheckin = (briefs, today) => briefs.find((b) => b.id === briefId('weekly', addDays(today, -7)) && lastShown(b.proposal?.status, today));
 export const briefsFor = (briefs, today) => [...KINDS.map((k) => briefs.find((b) => b.id === briefId(k, today))), lastCheckin(briefs, today)].filter(Boolean);
 
 // The pending record already carries the facts (code), so the card shows them at once and only the written part arrives later.

@@ -20,12 +20,21 @@ const busy = async (deps, id, run) => {
   try { return await run(); } finally { set(false); }
 };
 
-// The blocks to write: the ones the claim already fixed (resuming), or the proposal checked against today's data.
+// The blocks to write, checked against today's data. A fresh Apply fixes them (with their ids and undo) from the ops. A
+// resumed one writes only the fixed blocks still missing (fourth grade D11): saved ones, maybe edited since, are left alone.
+const checked = (s, ops) => validateProposal({ ops }, s, { today: s.today, nowHour: s.nowHour });
+const asAdd = (w) => ({ op: 'add', title: w.title, date: w.date, slot: w.slot, hours: w.hours, category: w.category, ...(w.pursuitId ? { pursuitId: w.pursuitId } : {}) });
 const planOf = (deps, p) => {
-  if (p.status === 'applying' && p.writes) return { writes: p.writes, undo: p.undo };
   const s = deps.getState();
-  const v = validateProposal({ ops: p.ops }, s, { today: s.today, nowHour: s.nowHour });
-  return v.ok ? applyProposal(v.ops, s.items, deps.now(), () => deps.makeId('item')) : { errors: v.errors };
+  if (p.status === 'applying' && p.writes) {
+    const missing = p.writes.filter((w) => !s.items.some((i) => i.id === w.id));
+    const v = missing.length ? checked(s, missing.map(asAdd)) : { ok: true }; // all saved: only the final mark is left
+    return v.ok ? { writes: missing, all: p.writes, undo: p.undo, resumed: true } : { errors: v.errors, resumed: true };
+  }
+  const v = checked(s, p.ops);
+  if (!v.ok) return { errors: v.errors };
+  const { writes, undo } = applyProposal(v.ops, s.items, deps.now(), () => deps.makeId('item'));
+  return { writes, all: writes, undo };
 };
 
 const invalid = async (deps, b, errors) => {
@@ -34,11 +43,11 @@ const invalid = async (deps, b, errors) => {
   deps.toast(`Not applied: ${errors[0]}`);
 };
 
-const writeBlocks = (deps, b, undoFn) => busy(deps, b.id, async () => {
-  const saved = await Promise.all(b.proposal.writes.map((w) => deps.put('items', w)));
+const writeBlocks = (deps, b, writes, undoFn) => busy(deps, b.id, async () => {
+  const saved = await Promise.all(writes.map((w) => deps.put('items', w)));
   if (!saved.every(Boolean)) { deps.toast('Not every block was saved. Apply again, or Undo.'); return; }
   const n = b.proposal.writes.length;
-  if (!(await claim(deps, b, { status: 'applied', appliedAt: deps.now() }))) { deps.toast('This check-in changed in another window.'); return; }
+  if (!(await claim(deps, b, { status: 'applied', appliedAt: deps.now() }))) { deps.toast('The check-in could not be marked applied. Apply again, or Undo.'); return; }
   report(deps, b, { action: 'applied', ops: n });
   deps.toast(`Added ${n} block${n === 1 ? '' : 's'} to next week.`, undoFn);
 });
@@ -47,9 +56,11 @@ export const apply = (deps) => async (id) => {
   const b = recordOf(deps, id);
   if (!['proposed', 'applying'].includes(b?.proposal?.status) || deps.getState().briefBusy?.[id]) return;
   const plan = planOf(deps, b.proposal);
+  // A resumed Apply that no longer fits keeps the record interrupted: Undo still takes back what the first attempt saved.
+  if (plan.errors && plan.resumed) { deps.toast(`Not applied: ${plan.errors[0]}. Undo takes back what was saved.`); return; }
   if (plan.errors) { await invalid(deps, b, plan.errors); return; }
-  const claimed = await claim(deps, b, { status: 'applying', writes: plan.writes, undo: plan.undo });
-  if (claimed) await writeBlocks(deps, claimed, () => undo(deps)(id));
+  const claimed = await claim(deps, b, { status: 'applying', writes: plan.all, undo: plan.undo });
+  if (claimed) await writeBlocks(deps, claimed, plan.writes, () => undo(deps)(id));
 };
 
 export const undo = (deps) => async (id) => {
