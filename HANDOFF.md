@@ -15,7 +15,8 @@
     - Daily cap meaning and the T7 B1 rule stand as built.
   - Latest numbers: intake 100% deepseek / 94% qwen (`2026-12-16-2`); breakdown 100% deepseek / 97% qwen, infeasible honesty 100% (`2026-12-16-3`); schedule 100% / 100% (`2026-12-16`).
   - Open for Snow: label the 6 files in `evals/calibration/` (judge scores in `evals/calibration/judge/`, read after), then `npm run eval -- --report-only evals/results/2026-12-16`.
-  - Next: T11 (notebook).
+  - T11 (notebook): **PASS on re-grade** (`318ae24`, verify `20261216T004151Z`). First grade FAIL (`0ad0e65`) only because Overview (T13) can't exist yet; Snow approved moving that J4 check to T13 (`a2f422a`, SPEC §15). Grade fixes in `3792595` + `19ef73c`. Open nits: kind-pill counts ignore the goal filter; "Not linked" filter has no named J4 check (add when T13 extends J4).
+  - Next: T12 (coach).
 - Active owned worktrees: none.
 
 ## Evidence and decisions
@@ -33,8 +34,9 @@
 | T8 | `20261215T143242Z` | PASS (`0636abf`): 4 should-fix + nits fixed in `227c178` |
 | T9 | `20261215T143943Z` | PASS (`ecc6b7f`): 3 should-fix + nits fixed in `73f9dd0` |
 | T10 | `20261215T201455Z` | PASS (`916dc67`): S2–S4 + nits fixed in `be76c1f`; S1 for Snow |
+| T11 | `20261216T004151Z` | PASS on re-grade (`318ae24`) |
 
-Unit totals and journeys: 443 unit tests (incl. 43 eval tests). Journeys (11):
+Unit totals and journeys: 460 unit tests (incl. 43 eval tests). Journeys (12; J4 added in T11, 13 checks — not yet in the table below):
 
 | Journey | Checks |
 |---|---|
@@ -84,12 +86,13 @@ Known gaps and nits, carried forward:
 ## Resume
 
 Remaining work, in dependency order:
-1. T11 (notebook) → T12 → … → T17 (T17 runs `--suite all --repeats 3` with qwen-nothink too).
+1. T12 (coach) → T13 (must extend J4 with the Overview check) → … → T17 (T17 runs `--suite all --repeats 3` with qwen-nothink too).
 2. Whenever Snow labels the calibration files: `npm run eval -- --report-only evals/results/2026-12-16` and commit the report.
 
 Gotchas:
 - A journey that seeds data through the API must reload the page; a hash change alone keeps the old state.
-- Playwright runs the journeys in file order (j0, j1, j10, j10b, j11, j12, j12b, j13, j14, j2, j3). Replay files load in name order, and the first match wins. Each journey clears its own collections first.
+- Playwright runs the journeys in file order (j0, j1, j10, j10b, j11, j12, j12b, j13, j14, j2, j3, j4).
+- Notes have additive `kind` + `link`; a goal's notes include notes linked to its pursuits and to their tasks (`js/lib/notebook.js`). The legacy coach prompt (`js/lib/coach.js`, Claude review summary) still sends note text: T16 adds the opt-in. Replay files load in name order, and the first match wins. Each journey clears its own collections first.
 - Gate commits on the real exit code (`npx playwright test; echo $?`), never on `| tail`.
 - Regexes in tests must not hold a lone `"`, because `check-rules` counts it as a string start.
 - Kill orphaned e2e servers on port 4318 before re-running Playwright. Graders use 4319 and up (the latest is 4340–4349).
@@ -103,4 +106,4 @@ Environment: see `FACTS.md`. Load the keys before any live call (key names only:
 source ~/.zshrc; set -a; source ../agent-eval-lab/.env; set +a
 ```
 
-Exact next action: start T11 from its row in `tasks/plan.md` (spec `docs/SPEC.md`).
+Exact next action: start T12 from its row in `tasks/plan.md` (spec `docs/SPEC.md`).
