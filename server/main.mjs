@@ -35,7 +35,8 @@ const llmContext = (dataDir, casesDir, { registry, env = process.env, fetchFn } 
   const replay = env.DAYBOOK_LLM_REPLAY;
   const live = { env, fetchFn, appVersion: `git:${appVersion()}` };
   const mode = replay ? { env: replayEnv(reg, env), fetchFn: replayFetch(loadReplay(replay)), appVersion: `replay:${appVersion()}` } : live;
-  return { traces, prices: PRICES(), casesDir, env: mode.env, registry: reg, gateway: createGateway({ registry: reg, traces, prices: PRICES(), ...mode }) };
+  const prices = PRICES();
+  return { traces, prices, configuredEnv: env, casesDir, env: mode.env, registry: reg, gateway: createGateway({ registry: reg, traces, prices, ...mode }) };
 };
 
 const router = (store, llm, port) => (req, res) => {

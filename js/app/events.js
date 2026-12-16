@@ -22,6 +22,7 @@ const focusLabel = () => requestAnimationFrame(() => document.getElementById('tr
 export const bindEvents = ({ getState, setState, actions, dialogs, plan, ai, copyJson, targetDate }) => {
   const go = (view, patch = {}) => {
     setState({ view, editingNote: null, ...patch });
+    if (view === 'settings') plan.settings.load();
     if (view === 'traces') plan.traces.load(); // read fresh on every visit: other tabs keep adding calls
     if (location.hash.slice(1) !== view) history.replaceState(null, '', `#${view}`);
   };
@@ -56,6 +57,7 @@ export const bindEvents = ({ getState, setState, actions, dialogs, plan, ai, cop
     'copy-json': () => copyJson(),
     ...planHandlers({ getState, setState, plan }),
     ...goalsHandlers({ getState, setState, roadmap: plan.roadmap, io: plan.io }),
+    'settings-refresh': () => plan.settings.load(),
     'trace-open': (d) => plan.traces.open(d.id),
     'trace-close': () => plan.traces.close(),
     'trace-label-del': (d) => plan.traces.removeLabel(d.id, d.label).then(focusLabel),
@@ -106,6 +108,7 @@ export const bindEvents = ({ getState, setState, actions, dialogs, plan, ai, cop
 
   document.addEventListener('submit', (e) => {
     const f = e.target;
+    if (f.dataset.wipe) { e.preventDefault(); plan.settings.wipe(f.dataset.wipe, value(f, 'confirm')); return; }
     const handler = forms[f.id] ?? forms[f.dataset.form];
     if (!handler) return;
     e.preventDefault();
@@ -119,6 +122,7 @@ export const bindEvents = ({ getState, setState, actions, dialogs, plan, ai, cop
   document.addEventListener('change', (e) => {
     const el = e.target;
     if (!(el instanceof HTMLElement)) return;
+    if (el.dataset.setting) { plan.settings.change(el.dataset.setting, el.type === 'checkbox' ? el.checked : el.value); return; }
     if (el.dataset.traceFilter) { plan.traces.filter(el.dataset.traceFilter, el.value); return; }
     if (!onCoachChat(el) && !onPlanCap(el) && !onPlanFile(el)) onTreeChange(el);
   });
@@ -131,6 +135,6 @@ export const bindEvents = ({ getState, setState, actions, dialogs, plan, ai, cop
   window.addEventListener('hashchange', () => {
     const v = location.hash.slice(1);
     const view = v === 'journal' ? 'notebook' : v;
-    if (['day', 'week', 'month', 'plan', 'goals', 'coach', 'notebook', 'overview', 'review', 'traces'].includes(view) && view !== getState().view) go(view);
+    if (['day', 'week', 'month', 'plan', 'goals', 'coach', 'notebook', 'overview', 'review', 'traces', 'settings'].includes(view) && view !== getState().view) go(view);
   });
 };

@@ -19,7 +19,7 @@ const proactive = (s) => {
 };
 
 const privacy = (s) => `<section class="panel">${sectionHead('02', 'Note sharing', 'You choose what leaves this Mac.')}
-  ${toggle(s, 'notesOptIn', 'Share notes with the coach', 'Off by default. When enabled, note text is included in coach requests sent to the selected provider.', record(s, 'privacy').notesOptIn === true)}
+  ${toggle(s, 'notesOptIn', 'Share notes with the coach', 'Off by default. When enabled, the selected provider receives up to 300 characters from each of your 40 most recent notes in coach requests.', record(s, 'privacy').notesOptIn === true)}
   <p class="hint">Shared notes also become part of the full local call trace. Switching off stops future sharing. It cannot recall text already sent to a provider or remove past traces.</p></section>`;
 
 const jobSelect = (s, key, label) => {
@@ -55,6 +55,6 @@ const doors = (s) => `<section class="panel settings-danger">${sectionHead('05',
   ${wipeForm(s, 'data', 'Reset the planner', 'Delete tasks, notes, goals, plans, chats, briefs and settings. A final snapshot is saved under data/trash/ before deletion. Call traces are retained.', 'DELETE')}
   ${wipeForm(s, 'traces', 'Delete call traces', 'Permanently remove the local LLM call history, including recorded prompts and shared notes. Planner data and recovery snapshots remain.', 'DELETE TRACES')}</section>`;
 
-export const settingsView = (s) => `<div class="settings-page" aria-busy="${Boolean(s.settingsBusy)}"><header class="settings-intro"><p class="settings-eyebrow">Your workspace</p><h1>Settings</h1><p class="muted">A quieter routine. Clear control over your data.</p></header>
+export const settingsView = (s) => `<div class="settings-page" aria-busy="${Boolean(s.settingsBusy)}"><header class="settings-intro"><p class="settings-eyebrow">Your workspace</p><h1>Settings</h1><p class="muted">Manage briefs, model defaults and local data.</p></header>
   ${disabled(s) && !s.settingsBusy ? '<p class="panel muted" role="status">Settings changes require the local Daybook server and your saved preferences to finish loading.</p>' : ''}
   ${s.settingsBusy ? '<p class="panel muted" role="status">Saving changes…</p>' : ''}${proactive(s)}${privacy(s)}${models(s)}${system(s)}${doors(s)}</div>`;

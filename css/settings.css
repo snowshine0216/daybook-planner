@@ -43,3 +43,6 @@
   .settings-confirm { flex-direction: column; align-items: stretch; }
   .settings-storage { flex-wrap: wrap; gap: 4px 12px; }
 }
+@media (max-width: 900px) {
+  #view:has(.settings-page) { grid-row: 1; }
+}

@@ -1,3 +1,4 @@
+import { settingsView } from '../views/settings.js';
 // Pure composition: app state -> strings for each region of the page.
 import { periodRange } from '../lib/dates.js';
 import { formatLong, formatRange } from '../lib/format.js';
@@ -43,6 +44,7 @@ export const reviewModel = (s) => {
 };
 
 export const periodLabel = (s) => {
+  if (s.view === 'settings') return 'Settings';
   if (s.view === 'week') return formatRange(periodRange('week', s.cursor));
   if (s.view === 'month') return formatRange(periodRange('month', s.cursor));
   if (s.view === 'notebook') return 'Thoughts, learnings and questions';
@@ -55,8 +57,18 @@ export const periodLabel = (s) => {
   return formatLong(s.cursor);
 };
 
+const renderDay = (s, common) => {
+  const isEmpty = ['items', 'notes'].every((n) => s.loaded.includes(n)) && s.items.length === 0 && s.notes.length === 0;
+  const briefs = s.cursor === s.today ? briefsView({ briefs: briefsFor(s.briefs, s.today), running: s.briefRunning ?? {}, today: s.today, busy: s.briefBusy ?? {} }) : '';
+  return briefs + dayView({ ...common, notes: s.notes, nowHour: s.nowHour, isEmpty, editingNote: s.editingNote, ctx: noteCtx(s) });
+};
+
+// Mount model pickers after defaults arrive so draft restoration cannot overwrite a saved model.
+const awaitingPrefs = (s) => s.store.kind === 'server' && ['plan', 'goals', 'coach'].includes(s.view) && !s.loaded.includes('settings');
+
 const mainView = (s) => {
-  if (s.store.kind === 'connecting') return loadingView(s.store.note);
+  if (s.store.kind === 'connecting' || awaitingPrefs(s)) return loadingView('Opening your planner…');
+  if (s.view === 'settings') return settingsView(s);
   const common = { key: s.cursor, items: s.items, goals: s.goals, today: s.today };
   if (s.view === 'week') return weekView(common);
   if (s.view === 'month') return monthView(common);
@@ -71,9 +83,7 @@ const mainView = (s) => {
   if (s.view === 'traces') return tracesView({ traces: s.traces, filters: s.traceFilters, open: s.traceOpen, status: s.tracesStatus === 'ready' ? 'ready' : 'loading', today: s.today });
   if (s.view === 'goals') return goalsView({ goals: s.goals, milestones: s.milestones, pursuits: s.pursuits, items: s.items, weekTargets: s.weekTargets,
     roadmap: s.roadmap, roadmapModel: s.roadmapModel, rmZoom: s.rmZoom, round: s.roadmapRound, ctx: roadmapCtx(s), planImport: s.planImport, notes: s.notes });
-  const isEmpty = ['items', 'notes'].every((n) => s.loaded.includes(n)) && s.items.length === 0 && s.notes.length === 0;
-  const briefs = s.cursor === s.today ? briefsView({ briefs: briefsFor(s.briefs, s.today), running: s.briefRunning ?? {}, today: s.today, busy: s.briefBusy ?? {} }) : '';
-  return briefs + dayView({ ...common, notes: s.notes, nowHour: s.nowHour, isEmpty, editingNote: s.editingNote, ctx: noteCtx(s) });
+  return renderDay(s, common);
 };
 
 export const renderApp = (s) => ({

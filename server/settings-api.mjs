@@ -13,7 +13,7 @@ const destroy = async (req, res, ctx, kind) => {
 export const handleSettings = async (req, res, ctx) => {
   const path = req.url.split('?')[0];
   if (path === '/api/settings/status' && req.method === 'GET') {
-    return sendJson(res, 200, { models: keyStatus(ctx.registry, ctx.env), prices: ctx.prices, traceBytes: await ctx.traces.bytes() });
+    return sendJson(res, 200, { models: keyStatus(ctx.registry, ctx.configuredEnv), prices: ctx.prices, traceBytes: await ctx.traces.bytes() });
   }
   if (req.method === 'DELETE' && ['/api/settings/data', '/api/settings/traces'].includes(path)) return destroy(req, res, ctx, path.split('/').at(-1));
   return sendJson(res, 404, { error: 'unknown settings route' });

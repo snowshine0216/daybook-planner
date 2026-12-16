@@ -1,4 +1,7 @@
 // Entry point: state container, painting, store subscriptions.
+import { settingsPatch } from './lib/settings.js';
+import { settingsApi } from './io/settings-api.js';
+import { createSettingsActions } from './app/settings-actions.js';
 import { todayKey } from './lib/dates.js';
 import { formatShort } from './lib/format.js';
 import { capOf } from './lib/free-time.js';
@@ -24,7 +27,7 @@ import { enableResize } from './io/resize.js';
 import { openStore, openSample, COLLECTIONS } from './io/store.js';
 import { captureDrafts, restoreDrafts } from './io/preserve.js';
 
-const VIEWS = ['day', 'week', 'month', 'plan', 'goals', 'coach', 'notebook', 'overview', 'review', 'traces'];
+const VIEWS = ['day', 'week', 'month', 'plan', 'goals', 'coach', 'notebook', 'overview', 'review', 'traces', 'settings'];
 // Journal became Notebook (T11): old #journal bookmarks still land there.
 const hashView = () => { const h = location.hash.slice(1); return h === 'journal' ? 'notebook' : h; };
 const $ = (sel) => document.querySelector(sel);
@@ -38,12 +41,12 @@ const initialState = () => ({
   nowHour: new Date().getHours(),
   reviewKind: 'week',
   items: [], notes: [], goals: [], reviews: [], pursuits: [], availability: [], milestones: [], weekTargets: [], roadmaps: [], chats: [], briefs: [], settings: [],
-  briefModel: 'deepseek-flash', briefRunning: {}, // T14: Settings (T16) picks the brief model
-  coach: null, coachModel: 'deepseek-flash', notesOptIn: false, // D4: the Settings switch (T16) turns note sharing on
-  roadmap: null, roadmapModel: 'deepseek-flash', rmZoom: 'month', roadmapRound: 0, planImport: null,
+  ...settingsPatch([]), briefRunning: {},
+  coach: null, settingsInfo: null, settingsBusy: false,
+  roadmap: null, rmZoom: 'month', roadmapRound: 0, planImport: null,
   traces: [], tracesStatus: 'idle', traceFilters: {}, traceOpen: null,
-  intake: null, intakeModel: 'deepseek-flash', editingPursuit: null,
-  arrangement: null, planModel: 'deepseek-flash', planCap: 3, intakeRound: 0,
+  intake: null, editingPursuit: null,
+  arrangement: null, planCap: 3, intakeRound: 0,
   loaded: [],
   store: { kind: 'connecting', note: 'Opening your planner…' },
   noteQuery: '', noteTag: '', noteKind: '', noteLink: '', recallQuery: '',
@@ -92,7 +95,7 @@ const createToast = (el) => {
     const target = targetDate();
     $('#qa-day-opt').textContent = `To ${formatShort(target)}`;
     $('#cap-target').textContent = formatShort(target);
-    $('.nav-dates').hidden = ['notebook', 'plan', 'goals', 'coach', 'traces'].includes(state.view);
+    $('.nav-dates').hidden = ['notebook', 'plan', 'goals', 'coach', 'traces', 'settings'].includes(state.view);
   };
   const setState = (patch) => {
     state = { ...state, ...(typeof patch === 'function' ? patch(state) : patch) };
@@ -112,7 +115,12 @@ const createToast = (el) => {
     history.replaceState(null, '', '#plan');
     plan.arrange(state.planModel, state.planCap);
   };
+  const reloadAfterWipe = () => {
+    history.replaceState({ wiped: true }, '', '#settings');
+    location.reload();
+  };
   const plan = { ...createPlanActions({ ...planDeps, forgetPursuit: week.forgetPursuit }), ...createArrangeActions(planDeps), week,
+    settings: createSettingsActions({ ...planDeps, api: settingsApi, reload: reloadAfterWipe }),
     roadmap: createRoadmapActions({ ...planDeps, afterAccept: afterRoadmap }),
     io: createPlanIoActions({ ...planDeps, download: downloadText, planApi, refresh: (names) => store?.refresh?.(names) }),
     traces: createTracesActions({ getState, setState, toast, api: tracesApi }), coach: createCoachActions(planDeps), briefs: createBriefActions(planDeps) };
@@ -133,8 +141,12 @@ const createToast = (el) => {
       if (loaded.length === COLLECTIONS.length) clearTimeout(timer);
       const first = loaded.length === COLLECTIONS.length && state.loaded.length < COLLECTIONS.length;
       const cap = name === 'availability' ? capOf(docs) : null; // the saved "Max hours a day" (T7 grade S4)
-      setState({ [name]: docs, loaded, store: { kind: store.kind, note }, ...(cap ? { planCap: cap } : {}) });
-      if (first) plan.briefs.runDue(); // proactive briefs (T14): checked once everything is loaded, then on the hour
+      const prefs = name === 'settings' ? settingsPatch(docs) : {};
+      setState({ [name]: docs, ...prefs, loaded, store: { kind: store.kind, note }, ...(cap ? { planCap: cap } : {}) });
+      if (first && history.state?.wiped) {
+        history.replaceState(null, '', '#settings');
+        toast('Planner cleared. A copy is saved in data/trash/.');
+      } else if (first) plan.briefs.runDue(); // proactive briefs (T14): checked once everything is loaded, then on the hour
     }, () => setState({ store: { kind: 'error', note: 'Lost the connection to your saved data. Reload to try again.' } })));
   };
 
@@ -152,6 +164,7 @@ const createToast = (el) => {
     store = opened.store;
     setState({ store: { kind: store.kind, note: opened.note } });
     subscribe(opened.note);
+    if (state.view === 'settings') plan.settings.load();
     if (state.view === 'traces') plan.traces.load();
   };
 
@@ -168,6 +181,6 @@ const createToast = (el) => {
     if (t !== state.today || h !== state.nowHour) { setState({ today: t, nowHour: h }); plan.briefs.runDue(); }
   }, 60000);
   // Another tab (or the CLI) may have written a brief this tab only saw pending: re-read briefs when the tab comes back.
-  document.addEventListener('visibilitychange', () => { if (!document.hidden) store?.refresh?.(['briefs']); });
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) store?.refresh?.(['briefs', 'settings']); });
   boot();
 }
