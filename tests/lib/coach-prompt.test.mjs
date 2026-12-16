@@ -2,7 +2,7 @@
 // plain turns; replies parsed to {reply, proposal}; chats are immutable docs with turns.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { buildCoachMessages, parseCoach, COACH_VERSION } from '../../js/lib/coach-prompt.js';
+import { buildCoachMessages, parseCoach, COACH_VERSION, coachTurn, COACH_REPAIR } from '../../js/lib/coach-prompt.js';
 import { newChat, addTurns, updateTurn, latestChat, historyOf } from '../../js/lib/chats.js';
 
 const CONTEXT = { today: '2026-12-16', goals: [{ id: 'g1', title: 'Thesis', doneHours: 4, expectedHours: 6 }], tasks: [], notesShared: false };
@@ -48,4 +48,20 @@ test('chats: new chat, turns appended with a title from the first message, a tur
   const long = addTurns(c0, Array.from({ length: 30 }, (_, i) => ({ id: `t${i}`, role: i % 2 ? 'coach' : 'user', text: `m${i}` })), 'T');
   assert.equal(historyOf(long).length, 12);
   assert.equal(historyOf(long)[0].role, 'user', 'history starts on a user turn');
+});
+
+// T15 grade D7: the app and the coach eval share one chat turn (ask; once more with COACH_REPAIR for a non-JSON answer).
+test('coachTurn: one call when the answer is JSON or a call error; a non-JSON answer gets one repair in the same trace', async () => {
+  const script = (answers) => { const seen = []; return { seen, call: async (job, body) => { seen.push([job, body]); return answers[seen.length - 1]; } }; };
+  const body = { model: 'm', json: true, messages: [{ role: 'user', content: 'hi' }] };
+  const ok = script([{ ok: true, json: { reply: 'x' }, id: 'a' }]);
+  assert.deepEqual(await coachTurn(ok.call, body), { first: { ok: true, json: { reply: 'x' }, id: 'a' }, r: { ok: true, json: { reply: 'x' }, id: 'a' }, repaired: false });
+  const err = script([{ ok: false, status: 'timeout', id: 'a' }]);
+  assert.equal((await coachTurn(err.call, body)).repaired, false);
+  const bad = script([{ ok: false, status: 'json_invalid', id: 'a', traceId: 't' }, { ok: true, json: { reply: 'y' }, id: 'b' }]);
+  const t = await coachTurn(bad.call, body);
+  assert.deepEqual([t.first.id, t.r.id, t.repaired], ['a', 'b', true]);
+  assert.deepEqual(bad.seen.map(([job]) => job), ['coach.chat', 'coach.chat']);
+  assert.deepEqual([bad.seen[1][1].messages.at(-1), bad.seen[1][1].traceId, bad.seen[1][1].parentId], [COACH_REPAIR, 't', 'a']);
+  assert.equal(body.messages.length, 1, 'the body is not changed');
 });

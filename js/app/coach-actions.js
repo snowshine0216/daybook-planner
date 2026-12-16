@@ -1,7 +1,7 @@
 // Coach actions (T12): send a message (LLM via the gateway) → reply + checked proposal → apply / dismiss / undo.
 // Store writes only here. The proposal is checked again against the current data before it is applied.
 import { buildCoachContext } from '../lib/context.js';
-import { buildCoachMessages, parseCoach, COACH_VERSION, COACH_REPAIR } from '../lib/coach-prompt.js';
+import { buildCoachMessages, parseCoach, COACH_VERSION, coachTurn } from '../lib/coach-prompt.js';
 import { validateProposal } from '../lib/proposals.js';
 import { applyOps, undoOps } from './proposal-apply.js';
 import { newChat, addTurns, updateTurn, latestChat, historyOf } from '../lib/chats.js';
@@ -21,10 +21,8 @@ const ask = async (deps, chat, text, model) => {
   const context = buildCoachContext(s, roadmapCtx(s), { notesOptIn: s.notesOptIn === true });
   const messages = buildCoachMessages({ context, history: historyOf(chat), message: text });
   const body = { model, json: true, promptVersion: COACH_VERSION, messages };
-  const first = await deps.llm.call('coach.chat', body);
-  if (first.ok || first.status !== 'json_invalid') return { r: first, parsed: first.ok ? parseCoach(first.json) : { ok: false }, repaired: false };
-  const r = await deps.llm.call('coach.chat', { ...body, messages: [...messages, COACH_REPAIR], traceId: first.traceId, parentId: first.id });
-  return { r, parsed: r.ok ? parseCoach(r.json) : { ok: false }, repaired: true };
+  const { r, repaired } = await coachTurn((job, b) => deps.llm.call(job, b), body);
+  return { r, parsed: r.ok ? parseCoach(r.json) : { ok: false }, repaired };
 };
 
 const send = (deps) => async (text, model) => {

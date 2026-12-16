@@ -33,3 +33,12 @@ export const parseCoach = (json) => {
   const proposal = p && typeof p === 'object' && !(Array.isArray(p.ops) && p.ops.length === 0) ? p : null;
   return { ok: reply.length > 0, reply, proposal };
 };
+
+// One chat turn (T15 grade D7: shared by the app and the coach eval): ask; for a non-JSON answer ask once more with
+// COACH_REPAIR in the same trace. `call(job, body)` is the gateway. → { first, r (the answer used), repaired }.
+export const coachTurn = async (call, body) => {
+  const first = await call('coach.chat', body);
+  if (first.ok || first.status !== 'json_invalid') return { first, r: first, repaired: false };
+  const r = await call('coach.chat', { ...body, messages: [...body.messages, COACH_REPAIR], traceId: first.traceId ?? body.traceId, parentId: first.id ?? null });
+  return { first, r, repaired: true };
+};

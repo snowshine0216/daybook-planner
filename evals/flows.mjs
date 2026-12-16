@@ -10,7 +10,7 @@ import { gradeSchedule } from './graders/schedule.mjs';
 import { gradeIntake } from './graders/intake.mjs';
 import { gradeBreakdown, treeOf } from './graders/breakdown.mjs';
 import { briefPlan, runBrief } from '../js/lib/brief-run.js';
-import { buildCoachMessages, COACH_VERSION, COACH_REPAIR } from '../js/lib/coach-prompt.js';
+import { buildCoachMessages, COACH_VERSION, coachTurn } from '../js/lib/coach-prompt.js';
 import { buildCoachContext } from '../js/lib/context.js';
 import { gradeSummary } from './graders/summary.mjs';
 import { gradeCoach } from './graders/coach.mjs';
@@ -60,17 +60,14 @@ const summary = async (c, model, call, traceId) => {
     answer: seen.at(-1)?.json ?? seen.at(-1)?.text ?? null };
 };
 
-// Coach: the app's chat turn, with its one repair round for a non-JSON answer in the same trace.
+// Coach: the app's chat turn (`coachTurn`, shared with the app: one repair round for a non-JSON answer, same trace).
 const coach = async (c, model, call, traceId) => {
   const { data, ctx, history, message } = c.input;
   const messages = buildCoachMessages({ context: buildCoachContext(data, ctx), history, message });
-  const body = { model, json: true, promptVersion: COACH_VERSION, messages, traceId };
-  const r1 = await call('coach.chat', body);
-  const g1 = gradeCoach(c, r1.ok ? r1.json : null);
-  if (r1.ok || r1.status !== 'json_invalid') return { raw: g1.pass, final: g1.pass, source: 'llm', fallback: false, calls: callsOf([r1]), problems: failed(g1), answer: r1.json ?? r1.text ?? null };
-  const r2 = await call('coach.chat', { ...body, messages: [...messages, COACH_REPAIR], traceId: r1.traceId ?? traceId, parentId: r1.id ?? null });
-  const g2 = gradeCoach(c, r2.ok ? r2.json : null);
-  return { raw: false, final: g2.pass, source: 'repaired', fallback: false, calls: callsOf([r1, r2]), problems: failed(g2), answer: r2.json ?? r2.text ?? null };
+  const { first, r, repaired } = await coachTurn(call, { model, json: true, promptVersion: COACH_VERSION, messages, traceId });
+  const [g1, g2] = [gradeCoach(c, first.ok ? first.json : null), gradeCoach(c, r.ok ? r.json : null)];
+  return { raw: g1.pass, final: g2.pass, source: repaired ? 'repaired' : 'llm', fallback: false, calls: callsOf(repaired ? [first, r] : [r]), problems: failed(g2),
+    answer: r.json ?? r.text ?? null };
 };
 
 export const FLOWS = { schedule, intake, breakdown, summary, coach };
