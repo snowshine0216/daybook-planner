@@ -53,6 +53,8 @@
 .ft-day { display: grid; grid-template-columns: 44px minmax(0, 1fr); gap: 8px; align-items: center; }
 .ft-day input { font-variant-numeric: tabular-nums; }
 .ft-tools { flex-wrap: wrap; gap: 8px; align-items: center; }
+.ft-tools input.num { width: 84px; flex: none; }
+.ft-tools select { width: auto; flex: none; }
 .ft-summary { justify-content: space-between; flex-wrap: wrap; padding: 8px 10px; background: var(--sunk); border-radius: 8px; font-size: 14px; }
 .ft-ranges ul { list-style: none; padding: 0; margin: 6px 0 0; display: grid; gap: 6px; }
 .ft-range-item { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 6px 10px; background: var(--sunk); border-radius: 8px; font-size: 13px; }

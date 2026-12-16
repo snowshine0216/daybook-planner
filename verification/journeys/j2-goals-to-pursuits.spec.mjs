@@ -48,7 +48,7 @@ const editAndSave = async (page, { shot, check }) => {
 const traced = async (page, { check }) => {
   await expect.poll(async () => (await intakeTrace(page))?.outcome?.user?.action).toBe('saved');
   const t = await intakeTrace(page);
-  check('the call is traced (replayed, status ok, prompt version)', t.status === 'ok' && /^replay:/.test(t.appVersion) && t.promptVersion === 'intake@1', t.appVersion);
+  check('the call is traced (replayed, status ok, prompt version)', t.status === 'ok' && /^replay:/.test(t.appVersion) && t.promptVersion === 'intake@2', t.appVersion);
   check('the trace records my review: 3 saved, 1 edited (effort)', t.outcome.user.saved === 3 && t.outcome.user.edited === 1 && t.outcome.user.fields.effortHours === 1, t.outcome);
   const spans = await getJson(page, `/api/traces/${t.traceId}/spans`);
   check('a user-review span is linked to the call', spans.some((s) => s.name === 'intake.review' && s.parentId === t.id), spans);
