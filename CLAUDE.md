@@ -63,6 +63,7 @@ Node: `source ~/.nvm/nvm.sh` first (v24.14.1).
 - **Every LLM call goes through the server gateway**, which writes a trace (request, response, usage, latency, cost, outcome). No direct provider `fetch` anywhere else; `npm run check` will enforce this.
 - The LLM never writes data directly. It only produces proposals that the user applies, and `delete` is never an LLM op.
 - TDD: a failing test first for every logic change. Validators get known-good and known-bad fixtures before any LLM code.
+- Scoring is binary. Every rubric item, for an LLM judge or for a human label, is one specific yes/no question ("Yes if …") about something observable in the answer, plus an overall "would you accept it as is". No 1–5 or other scales. Agreement is reported as % equal, Cohen's κ and each kind of disagreement. (Snow, 2026-12-16; check C4)
 
 ## Process
 
