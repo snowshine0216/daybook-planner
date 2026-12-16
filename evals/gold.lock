@@ -72,7 +72,7 @@
   },
   "graders": {
     "evals/graders/breakdown.mjs": "52b070f51b2a09cec3b2e92610760ee592eca756f30bd9f9bab88b996b4a6e0b",
-    "evals/graders/coach.mjs": "04c879a2ec20b231c7f03b6de19a1b68b9e970a018d6dc493ea53d861a37edd2",
+    "evals/graders/coach.mjs": "c4503c67087e66fb836aa5e73ad5c0ba38b7750155868517d767c7c163cdecd4",
     "evals/graders/intake.mjs": "7895dcea3c0f6da52b282adcb6c0aa28bc29bcd29fbd3ea85ef9317cdacb3720",
     "evals/graders/schedule.mjs": "a49a19b450d219f169e6f29fc37f1642b2a7b9cdff15b13d566673bdba3f3533",
     "evals/graders/summary.mjs": "515465d9303e0fa0ba83777ea97bd854f47f722b8cb1e02f875e4ec79929b6e0",
