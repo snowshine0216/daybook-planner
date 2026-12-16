@@ -29,6 +29,12 @@
   - T17 **PASS** on independent grade (`verification/verdicts/T17.md`). Clean verification `20261216T081616Z` at `e90977d` passed all 658 unit tests and 17 journeys. Independent assessment and repairs in `docs/T17-review.md`. J5 covers active-tab interleaving and failed Undo. J13 covers remapped prerequisites, malformed links and opening an imported pursuit without resources.
   - T17 live results in `evals/results/2026-12-16-7/`. 612/612 trials, 142 usable ratings out of 143 judge requests, ¥4.4682 recorded including judging. Twelve timed-out attempts have unknown charges. Single default recommendation is DeepSeek Flash. Prefer Qwen with thinking for Coach and without thinking for intake. Keep DeepSeek for planning and briefs. No saved defaults changed. The overlap trap failed 8/9 times. Review changes before Apply.
   - Same-origin tabs in a single browser profile coordinate Coach saves with Web Locks. Other clients and server writes outliving a tab remain outside that guarantee.
+  - **Scheduling V2 (`docs/spec-scheduling-v2.md`, `tasks/plan-scheduling-v2.md`, C6): PASS on re-grade** (`verification/verdicts/V2.md`, graded commit `1b8d510`, verify `20261216T122427Z`).
+    - **Minute-level slots (`e5fe463`):** additive `startMin`/`durationMin` synced with `slot`/`hours`; quick-add `@9:30`, `@9:30-10:00`, `@14 30m`, `@9:30 1h30m`; exact-minute Edit dialog + 5m presets; Day 15-min drag & resize snap; minute Coach proposals.
+    - **Free time & display-hours UI (`326f7fa`):** `"HH:MM"` windows + date-range `ranges[]` + configurable visible timeline hours (`dayStartHour`–`dayEndHour`) in Settings and pre-arrange Plan bar; unsaved proposal-grid edits saved on Accept.
+    - **Recurring pursuits & 15-min scheduler (`2f79238`):** additive `scheduleType: 'recurring'` (`daily` / `weekdays` / `days` / `weekly` + `sessionMinutes`, optional `deadline`), `intake@2`, `schedule@3` validator & 15-min greedy fallback placing every matching day.
+    - **Task copy/paste & recurrence (`e6f66d9`):** card & dialog Duplicate, `Cmd/Ctrl+C` & `Cmd/Ctrl+V` clipboard, `recurrences` collection + rolling materialization + "This occurrence only" / "This and future" edit & delete.
+    - **Evals & journeys (`77b108d`, `ddeb43b`, `59ec642`, `1b8d510`):** 4 new eval cases (`i13`, `i14`, `s25`, `s26`; all 68 existing cases untouched; `evals/gold.lock` re-locked separately), J15 & J16 journeys, `verification/feature-map.md` refreshed. Independent first grade caught 4 blockers (B1–B4: draft table select width, short-card Defer overflow, proposal grid 15m/30m padding/height, proposal grid 15-min drop targets & `displayHours.from` / `ranges[]` in `saveFree`); all fixed and passed re-grade.
 - Active owned worktrees: none.
 
 ## Evidence and decisions
@@ -53,8 +59,9 @@
 | T15 | `20261216T073604Z` | PASS on re-grade (first FAIL: 「」 quotes); N1–N4, R1/R2 fixed after; nits R3–R5 in SPEC §15 |
 | T16 | `20261216T074945Z` | PASS, J9 13 checks, independent verdict at `8938acf` |
 | T17 | `20261216T081616Z` | PASS at `e90977d`, 612 live trials and 239 browser checks |
+| V2 | `20261216T122427Z` | PASS on re-grade at `1b8d510` (683 unit tests, 19 journeys / 262 checks; B1–B4 fixed) |
 
-Unit totals and journeys: 658 unit tests (`npm test` runs in UTC). Journeys (17):
+Unit totals and journeys: 683 unit tests (`npm test` runs in UTC). Journeys (19):
 
 | Journey | Checks |
 |---|---|
@@ -75,6 +82,8 @@ Unit totals and journeys: 658 unit tests (`npm test` runs in UTC). Journeys (17)
 | J12b | 16 |
 | J13 | 13 |
 | J14 | 8 |
+| J15 | 10 |
+| J16 | 13 |
 
 All pass. `node scripts/check-rules.mjs` reports 0 new violations, 9 baselined.
 
@@ -129,4 +138,4 @@ Gotchas:
 
 Environment details are in `FACTS.md`. Use the npm scripts to load the gitignored local `.env`. Never print key values.
 
-Next action for Snow is the T17 checkpoint. Review `evals/results/2026-12-16-7/recommendation.md`. The planned `/create-verification-skill` step remains with Snow.
+Next action for Snow: run `/create-verification-skill` (refreshed `verification/feature-map.md` covers J0–J16), label `evals/calibration/` when ready, or run live evals on the 4 new V2 cases (`npm run eval -- --suite intake,schedule --cases i13-daily-habits-mix,i14-weekly-weekdays-habits,s25-daily-habits-30m,s26-weekly-habit-and-range --models qwen,deepseek --repeats 3`).

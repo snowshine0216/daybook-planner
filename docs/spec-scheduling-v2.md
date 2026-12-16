@@ -1,6 +1,6 @@
 # Spec Delta: Minute-Level Scheduling, Free Time Settings, Recurring Habits & Task Copy/Repeat
 
-Status: **APPROVED** (Snow: "approve", 2026-12-16) · Date: 2026-12-16 · Base spec: `docs/SPEC.md` (APPROVED v2) · Tasks: `tasks/plan-scheduling-v2.md`
+Status: **IMPLEMENTED** (Approved 2026-12-16; Independent Grade PASS `verification/verdicts/V2.md` @ `1b8d510`, verify `20261216T122427Z`) · Date: 2026-12-16 · Base spec: `docs/SPEC.md` (APPROVED v2) · Tasks: `tasks/plan-scheduling-v2.md`
 
 ## 1. Objective
 
