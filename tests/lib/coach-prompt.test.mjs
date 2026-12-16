@@ -9,7 +9,8 @@ const CONTEXT = { today: '2026-12-16', goals: [{ id: 'g1', title: 'Thesis', done
 
 test('system message: proposals only, the five ops, never delete, cite hours from the data, JSON shape', () => {
   const [sys] = buildCoachMessages({ context: CONTEXT, history: [], message: 'how am I doing on Thesis?' });
-  assert.equal(COACH_VERSION, 'coach@2');
+  assert.equal(COACH_VERSION, 'coach@3');
+  assert.match(sys.content, /pinned[\s\S]*never move/);
   for (const op of ['add', 'move', 'schedule', 'done', 'defer']) assert.match(sys.content, new RegExp(`"op": "${op}"`));
   assert.match(sys.content, /never delete/i);
   assert.match(sys.content, /doneHours/);

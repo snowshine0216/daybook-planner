@@ -18,7 +18,7 @@ const harness = (results) => {
   const deps = {
     getState: () => box.state,
     setState: (p) => { box.state = { ...box.state, ...(typeof p === 'function' ? p(box.state) : p) }; },
-    put: async (name, doc) => { colls(name, (l) => [...l.filter((d) => d.id !== doc.id), doc]); return true; },
+    put: async (name, doc) => { if (name === 'items' && doc.id === box.failOn && doc.slot !== 14) return false; colls(name, (l) => [...l.filter((d) => d.id !== doc.id), doc]); return true; },
     remove: async (name, id) => { colls(name, (l) => l.filter((d) => d.id !== id)); return true; },
     toast: (m) => box.toasts.push(m), makeId: (p) => `${p}-${++n}`, now: () => `T${n}`,
     llm: { call: async (job, body) => { box.calls.push({ job, body }); return queue.length > 1 ? queue.shift() : queue[0]; },
@@ -31,7 +31,7 @@ const turnOf = (box) => currentChat(box.state).turns.at(-1);
 test('send: one coach.chat call with the context; reply + checked proposal stored in the chat; items untouched until Apply', async () => {
   const { box, coach } = harness([OK({ reply: 'Move a to 10?', proposal: { summary: 'later start', ops: [{ op: 'move', id: 'a', date: TODAY, slot: 10 }] } })]);
   await coach.send('push my morning task', 'deepseek-flash');
-  assert.deepEqual(box.calls.map((c) => [c.job, c.body.promptVersion, c.body.json]), [['coach.chat', 'coach@2', true]]);
+  assert.deepEqual(box.calls.map((c) => [c.job, c.body.promptVersion, c.body.json]), [['coach.chat', 'coach@3', true]]);
   assert.ok(!JSON.stringify(box.calls[0].body.messages).includes('SECRET'), 'D4: notes not sent by default');
   const chat = currentChat(box.state);
   assert.deepEqual(chat.turns.map((t) => t.role), ['user', 'coach']);
@@ -100,5 +100,35 @@ test('a second non-JSON answer shows the error; other failures are not repaired'
   const timeout = harness([{ ok: false, status: 'timeout', error: 'timed out' }]);
   await timeout.coach.send('hi', 'deepseek-flash');
   assert.equal(timeout.box.calls.length, 1, 'the gateway already retried a timeout');
+});
+
+test('T12 grade D1: Apply on an earlier card while a newer message is still waiting is kept when the reply lands', async () => {
+  const first = OK({ reply: 'ok', proposal: { summary: 's', ops: [{ op: 'move', id: 'a', date: TODAY, slot: 10 }] } });
+  let release;
+  const pending = new Promise((r) => { release = r; });
+  const { box, coach } = harness([first, pending]);
+  await coach.send('move a', 'deepseek-flash');
+  const chatId = currentChat(box.state).id;
+  const cardId = turnOf(box).id;
+  const waiting = coach.send('and how am I doing?', 'deepseek-flash');
+  await coach.apply(chatId, cardId);
+  release(OK({ reply: 'You are fine.', proposal: null }, 'tr_2'));
+  await waiting;
+  const chat = currentChat(box.state);
+  assert.deepEqual(chat.turns.map((t) => t.role), ['user', 'coach', 'user', 'coach']);
+  assert.equal(chat.turns[1].proposal.status, 'applied');
+  assert.ok(chat.turns[1].proposal.undo?.length, 'the undo record survives');
+  await coach.undo(chatId, cardId);
+  assert.equal(box.state.items.find((i) => i.id === 'a').slot, 9);
+});
+
+test('T12 grade N2: if a save fails half-way, what was saved is rolled back and the card stays applicable', async () => {
+  const { box, coach } = harness([OK({ reply: 'ok', proposal: { summary: 's', ops: [{ op: 'move', id: 'a', date: TODAY, slot: 10 }, { op: 'move', id: 'b', date: TODAY, slot: 16 }] } })]);
+  await coach.send('plan', 'deepseek-flash');
+  const before = box.state.items;
+  box.failOn = 'b';
+  await coach.apply(currentChat(box.state).id, turnOf(box).id);
+  assert.deepEqual(box.state.items.map((i) => [i.id, i.slot]).toSorted(), before.map((i) => [i.id, i.slot]).toSorted());
+  assert.equal(turnOf(box).proposal.status, 'proposed');
 });
 

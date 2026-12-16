@@ -90,3 +90,21 @@ test('describeOp reads like the card line', () => {
   assert.equal(describeOp({ op: 'defer', id: 'a', reason: 'tired', toDate: '2026-12-18' }, titles), 'Defer “task a” to 2026-12-18 (tired)');
   assert.equal(describeOp({ op: 'done', id: 'a' }, titles), 'Mark “task a” done');
 });
+
+test('T12 grade D2: a pinned task (the user placed it) is never moved, scheduled or deferred by the coach; done is fine', () => {
+  const pinned = { ...data, items: [...data.items, item('pin', TODAY, 16, { pinned: true })] };
+  const errs = (ops) => validateProposal({ ops }, pinned, { today: TODAY }).errors.join(' | ');
+  assert.match(errs([{ op: 'move', id: 'pin', date: TODAY, slot: 20 }]), /pinned/);
+  assert.match(errs([{ op: 'defer', id: 'pin', reason: 'x', toDate: '2026-12-18' }]), /pinned/);
+  assert.equal(errs([{ op: 'done', id: 'pin' }]), '');
+});
+
+test('T12 grade D3: today, an hour that has already started is in the past', () => {
+  const at = (slot, nowHour) => validateProposal({ ops: [{ op: 'move', id: 'a', date: TODAY, slot }] }, data, { today: TODAY, nowHour }).errors.join(' | ');
+  assert.match(at(7, 10), /07:00 today has passed/);
+  assert.match(at(10, 10), /10:00 today has passed/);
+  assert.equal(at(11, 10), '');
+  assert.match(validateProposal({ ops: [{ op: 'add', title: 'x', date: TODAY, slot: 8, hours: 1 }] }, data, { today: TODAY, nowHour: 9 }).errors[0], /passed/);
+  assert.equal(at(7, undefined), '', 'without a clock only past dates are refused');
+});
+

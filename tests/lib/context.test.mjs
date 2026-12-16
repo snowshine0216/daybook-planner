@@ -40,6 +40,8 @@ test('tasks: 7 days back to 7 ahead, the inbox and overdue open ones; no task no
   assert.ok(!JSON.stringify(c).includes('private task note'));
   assert.equal(c.tasks.find((t) => t.id === 'moved').lastDeferReason, 'Low energy');
   assert.equal(c.tasks.find((t) => t.id === 'late').overdue, true);
+  const pinnedCtx = buildCoachContext({ ...data, items: [it('pin', TODAY, { pinned: true })] }, PACE);
+  assert.equal(pinnedCtx.tasks[0].pinned, true, 'T12 grade D2: the model is told which tasks are pinned');
 });
 
 test('D4: note text is left out by default and included only with the opt-in', () => {

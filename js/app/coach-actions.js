@@ -10,7 +10,7 @@ import { roadmapCtx } from './roadmap-actions.js';
 export const currentChat = (s) => (s.coach?.chatId === 'new' ? null : s.chats.find((c) => c.id === s.coach?.chatId) ?? latestChat(s.chats));
 const setCoach = ({ setState }, patch) => setState((s) => ({ coach: { ...(s.coach ?? {}), ...patch } }));
 const checked = (raw, s) => {
-  const v = validateProposal(raw, s, { today: s.today });
+  const v = validateProposal(raw, s, { today: s.today, nowHour: s.nowHour });
   return { summary: String(raw.summary ?? '').slice(0, 200), ops: v.ops, errors: v.errors, status: v.ok ? 'proposed' : 'invalid' };
 };
 
@@ -39,7 +39,9 @@ const send = (deps) => async (text, model) => {
   const proposal = parsed.proposal ? checked(parsed.proposal, deps.getState()) : null;
   deps.llm.outcome(r.id, { validator: proposal ? { ok: proposal.status === 'proposed', errors: proposal.errors, ops: proposal.ops.length } : { proposal: false } });
   const turn = { id: deps.makeId('turn'), role: 'coach', text: parsed.reply, model, callId: r.id, traceId: r.traceId, ms: r.ms, proposal, ...(repaired ? { repaired } : {}) };
-  await deps.put('chats', addTurns(asked, [turn], deps.now()));
+  // The chat as it is now: the user may have applied or undone an earlier card while waiting (T12 grade D1).
+  const latest = deps.getState().chats.find((c) => c.id === asked.id) ?? asked;
+  await deps.put('chats', addTurns(latest, [turn], deps.now()));
   setCoach(deps, { status: 'idle' });
 };
 
@@ -53,15 +55,22 @@ const mark = (deps, chat, turnId, patch, outcome) => {
   if (turn?.callId) deps.llm.outcome(turn.callId, { user: outcome });
 };
 
+// A half-saved apply is taken back, so a proposal is applied whole or not at all (T12 grade N2).
+const rollback = async (deps, steps) => {
+  const { puts, removes } = undoSteps(steps);
+  await Promise.all([...puts.map((d) => deps.put('items', d)), ...removes.map((id) => deps.remove('items', id))]);
+  deps.toast('Not applied: a change could not be saved, so the others were taken back.');
+};
+
 const apply = (deps) => async (chatId, turnId) => {
   const s = deps.getState();
   const { chat, turn } = findTurn(s, chatId, turnId);
   if (turn?.proposal?.status !== 'proposed') return;
-  const v = validateProposal({ ops: turn.proposal.ops }, s, { today: s.today });
+  const v = validateProposal({ ops: turn.proposal.ops }, s, { today: s.today, nowHour: s.nowHour });
   if (!v.ok) { mark(deps, chat, turnId, { status: 'invalid', errors: v.errors }, { action: 'failed', errors: v.errors }); deps.toast(`Not applied: ${v.errors[0]}`); return; }
   const { writes, undo } = applyProposal(v.ops, s.items, deps.now(), () => deps.makeId('item'));
-  const ok = (await Promise.all(writes.map((w) => deps.put('items', w)))).every(Boolean);
-  if (!ok) return; // the store said why
+  const saved = await Promise.all(writes.map((w) => deps.put('items', w)));
+  if (!saved.every(Boolean)) { await rollback(deps, undo.filter((_, i) => saved[i])); return; }
   mark(deps, chat, turnId, { status: 'applied', appliedAt: deps.now(), undo }, { action: 'applied', ops: v.ops.length });
   deps.toast(`Applied ${writes.length} change${writes.length === 1 ? '' : 's'}.`, () => undoTurn(deps)(chatId, turnId));
 };

@@ -9,12 +9,14 @@ const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 const str = (v) => (typeof v === 'string' ? v.trim() : '');
 const timed = (i) => i.date && Number.isInteger(i.slot);
 
-const placeErrors = (o, today, label) => {
+// clock = { today, nowHour? }: today, an hour that has already started counts as past (T12 grade D3).
+const placeErrors = (o, { today, nowHour }, label) => {
   if (o.date === null && o.slot === null && label === 'add') return [];
   if (!DATE_RE.test(str(o.date))) return [`${label}: date must be YYYY-MM-DD`];
   if (o.date < today) return [`${label}: ${o.date} is in the past`];
   if (o.slot === null || o.slot === undefined) return [];
-  return Number.isInteger(o.slot) && o.slot >= DAY_HOURS.from && o.slot <= DAY_HOURS.to ? [] : [`${label}: the hour must be between 06:00 and 22:00`];
+  if (!(Number.isInteger(o.slot) && o.slot >= DAY_HOURS.from && o.slot <= DAY_HOURS.to)) return [`${label}: the hour must be between 06:00 and 22:00`];
+  return o.date === today && Number.isInteger(nowHour) && o.slot <= nowHour ? [`${label}: ${hourLabel(o.slot)} today has passed`] : [];
 };
 
 const slotOf = (o) => (Number.isInteger(o.slot) ? o.slot : null);
@@ -27,21 +29,22 @@ const CLEAN = {
   defer: (o) => ({ op: 'defer', id: str(o.id), reason: str(o.reason).slice(0, 200), toDate: o.toDate }),
 };
 
-const addErrors = (o, data, today) => [
+const addErrors = (o, data, clock) => [
   ...(o.title ? [] : ['add: a title is needed']),
   ...(Number.isInteger(o.hours) && o.hours >= 1 && o.hours <= MAX_HOURS ? [] : [`add: hours must be a whole number 1-${MAX_HOURS}`]),
   ...(o.pursuitId && !data.pursuits.some((p) => p.id === o.pursuitId) ? [`add: unknown pursuit ${o.pursuitId}`] : []),
-  ...placeErrors(o, today, 'add'),
+  ...placeErrors(o, clock, 'add'),
 ];
 
-const itemErrors = (o, data, today) => {
+const itemErrors = (o, data, clock) => {
   const it = data.items.find((i) => i.id === o.id);
   if (!it) return [`${o.op}: unknown task ${o.id || '(no id)'}`];
   if (it.status === 'done') return [`${o.op}: “${it.title}” is already done`];
+  if (it.pinned && o.op !== 'done') return [`${o.op}: “${it.title}” is pinned (you placed it), so the coach does not move it`];
   if (o.op === 'schedule' && it.date) return [`schedule: “${it.title}” is not in the inbox: use move`];
   if (o.op === 'move' && !it.date) return [`move: “${it.title}” is in the inbox: use schedule`];
-  if (o.op === 'defer') return deferErrors(o, it, today);
-  return o.op === 'done' ? [] : placeErrors(o, today, o.op);
+  if (o.op === 'defer') return deferErrors(o, it, clock.today);
+  return o.op === 'done' ? [] : placeErrors(o, clock, o.op);
 };
 
 const deferErrors = (o, it, today) => [
@@ -50,7 +53,7 @@ const deferErrors = (o, it, today) => [
   ...(DATE_RE.test(str(o.toDate)) && (o.toDate <= (it.date ?? '') || o.toDate < today) ? [`defer: “${it.title}” must go to a later day`] : []),
 ];
 
-const opErrors = (o, data, today) => (o.op === 'add' ? addErrors(o, data, today) : itemErrors(o, data, today));
+const opErrors = (o, data, clock) => (o.op === 'add' ? addErrors(o, data, clock) : itemErrors(o, data, clock));
 
 const shapeErrors = (raw) => {
   if (!Array.isArray(raw?.ops)) return ['ops must be a list'];
@@ -71,11 +74,12 @@ const overlaps = (items, touched) => touched.flatMap((a) => items
   .map((b) => `overlap: “${a.title}” and “${b.title}” on ${a.date} at ${hourLabel(Math.max(a.slot, b.slot))}`));
 
 // → { ok, ops (clean), errors }. ok only with no errors; the result is checked as a whole (ops apply together).
-export const validateProposal = (raw, data, { today }) => {
+// clock = { today, nowHour? }. Pinned tasks (placed by the user) are never moved by the coach (SPEC §12, T12 grade D2).
+export const validateProposal = (raw, data, clock) => {
   const shape = shapeErrors(raw);
   if (shape.length) return { ok: false, ops: [], errors: shape };
   const ops = raw.ops.map((o) => CLEAN[str(o.op)](o));
-  const errors = [...ops.flatMap((o) => opErrors(o, data, today)), ...twiceErrors(ops)];
+  const errors = [...ops.flatMap((o) => opErrors(o, data, clock)), ...twiceErrors(ops)];
   if (errors.length) return { ok: false, ops, errors };
   const { writes } = applyProposal(ops, data.items, '', (n) => `new-${n}`);
   const after = [...data.items.filter((i) => !writes.some((w) => w.id === i.id)), ...writes];

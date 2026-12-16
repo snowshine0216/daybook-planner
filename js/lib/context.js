@@ -24,7 +24,7 @@ const pursuitRow = (p, items) => {
 };
 
 const taskRow = (i, today) => ({ id: i.id, title: clip(i.title, 140), date: i.date, slot: i.slot, hours: i.hours, status: i.status, category: i.category,
-  pursuitId: i.pursuitId ?? null, ...(i.date && i.date < today && i.status !== 'done' ? { overdue: true } : {}),
+  pursuitId: i.pursuitId ?? null, ...(i.pinned ? { pinned: true } : {}), ...(i.date && i.date < today && i.status !== 'done' ? { overdue: true } : {}),
   ...(i.defers?.length ? { deferrals: i.defers.length, lastDeferReason: clip(i.defers.at(-1).reason, 120) } : {}) });
 
 const inWindow = (i, today) => {
