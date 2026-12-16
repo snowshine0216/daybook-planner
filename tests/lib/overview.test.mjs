@@ -84,7 +84,7 @@ test('task filters: goal, no goal, when (week / overdue / inbox / later) and sea
   assert.deepEqual(f({ goal: 'g2', when: 'week' }), ['c']);
 });
 
-test('notes timeline: newest first; goal covers notes on its pursuits and their tasks; none = not linked; search on text', () => {
+test('notes timeline: newest first; goal covers notes on its pursuits and their tasks; none = belongs to no goal; search on text', () => {
   assert.deepEqual(ids(filterTimeline(data.notes, {}, data)), ['n2', 'n3', 'n1', 'n4']);
   assert.deepEqual(ids(filterTimeline(data.notes, { goal: 'g1' }, data)), ['n2', 'n1']);
   assert.deepEqual(ids(filterTimeline(data.notes, { goal: 'g2' }, data)), ['n4']);
@@ -130,4 +130,15 @@ test('pursuits with no goal get their own row group so their progress is visible
   assert.deepEqual(rows.map((r) => r.goal?.id ?? null), ['g1', 'g2', null]);
   assert.deepEqual(rows.at(-1).pursuits.map((p) => [p.pursuit.id, p.progress.done]), [['p9', 2]]);
   assert.equal(goalRows(data, CTX).length, 2);
+});
+
+test('T13 re-grade n1: the goal-hours target leaves out week targets of goal-less pursuits, like the done hours', () => {
+  const plan = { ...data, pursuits: [...data.pursuits, { id: 'p9', goalId: null, title: 'Side', effortHours: 6 }],
+    weekTargets: [...data.weekTargets, { weekKey: '2026-W51', pursuitId: 'p9', hours: 3 }] };
+  assert.deepEqual(overviewKpis(plan, TODAY).goalHours.target, 6);
+});
+
+test('T13 re-grade n2: a goal filter for a goal that no longer exists acts as All goals', () => {
+  assert.equal(filterTasks(data.items, { status: 'all', goal: 'gone' }, data, TODAY).length, data.items.length);
+  assert.equal(filterTimeline(data.notes, { goal: 'gone' }, data).length, data.notes.length);
 });

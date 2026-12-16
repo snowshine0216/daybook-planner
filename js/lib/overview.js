@@ -19,7 +19,7 @@ export const overviewKpis = (data, today) => {
   const goalDone = inWeek.filter((i) => i.status === 'done' && goalOf(i));
   return {
     week: { done: inWeek.filter((i) => i.status === 'done').length, total: inWeek.length },
-    goalHours: { done: hoursOf(goalDone), target: hoursOf(weekTargets.filter((t) => t.weekKey === weekKeyOf(today))) },
+    goalHours: { done: hoursOf(goalDone), target: hoursOf(weekTargets.filter((t) => t.weekKey === weekKeyOf(today) && goalOf({ pursuitId: t.pursuitId }))) },
     open: { overdue: items.filter((i) => isOverdue(i, today)).length, inbox: items.filter((i) => !i.date && i.status === 'open').length },
     notes: { total: notes.length, ...Object.fromEntries(KINDS.map((k) => [k, notes.filter((n) => kindOf(n) === k).length])) },
   };
@@ -48,13 +48,15 @@ const whenTest = (when, today) => {
   if (when === 'later') return (i) => Boolean(i.date) && i.date > week.end;
   return () => true;
 };
+// A goal id that no longer exists (undo, plan REPLACE) acts as All goals, which is what its select then shows (T13 re-grade n2).
+const known = (goal, goals) => (goal === 'none' || outcomeGoals(goals).some((g) => g.id === goal) ? goal : '');
 const goalTest = (goal, goalOf) => (!goal ? () => true : goal === 'none' ? (i) => !goalOf(i) : (i) => goalOf(i)?.id === goal);
 const byWhen = (a, b) => (!a.date || !b.date ? Number(!a.date) - Number(!b.date) : a.date.localeCompare(b.date))
   || (a.slot ?? 99) - (b.slot ?? 99) || String(a.createdAt).localeCompare(String(b.createdAt));
 
 export const filterTasks = (items, { status = 'open', goal = '', when = '', query = '' } = {}, data, today) => {
   const q = String(query).trim().toLowerCase();
-  const tests = [STATUS[status] ?? STATUS.open, whenTest(when, today), goalTest(goal, taskGoal(data)), (i) => !q || String(i.title).toLowerCase().includes(q)];
+  const tests = [STATUS[status] ?? STATUS.open, whenTest(when, today), goalTest(known(goal, data.goals), taskGoal(data)), (i) => !q || String(i.title).toLowerCase().includes(q)];
   return items.filter((i) => tests.every((t) => t(i))).toSorted(byWhen);
 };
 
@@ -66,6 +68,6 @@ const noteGoal = (data) => {
 };
 
 export const filterTimeline = (notes, { goal = '', query = '' } = {}, data) =>
-  filterNotebook(notes, { query }, data).filter(goalTest(goal, noteGoal(data))).toSorted(newestFirst);
+  filterNotebook(notes, { query }, data).filter(goalTest(known(goal, data.goals), noteGoal(data))).toSorted(newestFirst);
 
 export const goalOptions = (goals) => [['', 'All goals'], ['none', 'No goal'], ...outcomeGoals(goals).map((g) => [g.id, g.title])];

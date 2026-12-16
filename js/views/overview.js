@@ -40,7 +40,7 @@ const looseRow = (pursuits) => `<tr class="ov-goal ov-loose"><td colspan="4">Pur
 const goalRow = ({ goal: g, progress: p, pursuits }) => (!g ? looseRow(pursuits) : `<tr class="ov-goal" data-goal-id="${esc(g.id)}">
   <td><button type="button" class="link" data-action="ov-goal" data-goal="${esc(g.id)}">${esc(g.title)}</button></td>
   <td><div class="bar"><i style="width:${Math.min(100, Math.round((p.done / Math.max(1, p.planned)) * 100))}%"></i></div>${p.done} / ${p.planned}h</td>
-  <td>${esc(g.targetDate ?? '')}</td><td><span class="tag ${TAG[p.status]}" data-pace="${p.status}">${esc(paceLabel(p))}</span></td></tr>${pursuits.map(pursuitRow).join('')}`);
+  <td class="ov-target">${esc(g.targetDate ?? '')}</td><td><span class="tag ${TAG[p.status]}" data-pace="${p.status}">${esc(paceLabel(p))}</span></td></tr>${pursuits.map(pursuitRow).join('')}`);
 const goalsPanel = (rows) => `<section class="panel ov-goals"><h2 class="sec">Goals</h2>${rows.length
   ? `<div class="ov-wrap"><table><thead><tr><th>Goal / pursuit</th><th>Done</th><th>Target</th><th>Pace</th></tr></thead><tbody>${rows.map(goalRow).join('')}</tbody></table></div>`
   : '<p class="empty">No goals yet. Paste a roadmap in Goals.</p>'}</section>`;
