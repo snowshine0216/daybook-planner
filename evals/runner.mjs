@@ -14,6 +14,8 @@ import { loadCases, resultsDir, writeJson } from './lib/files.mjs';
 import { writeReport } from './write-report.mjs';
 import { teeTraces, gatewayFor } from './lib/gateway.mjs';
 
+// Fixed fixture clocks (including evening doneAt) must resolve to the same day on every host.
+process.env.TZ = 'UTC';
 const ROOT = new URL('..', import.meta.url).pathname;
 const git = (...a) => spawnSync('git', a, { cwd: ROOT, encoding: 'utf8' }).stdout.trim();
 const OPTIONS = { suite: { type: 'string' }, models: { type: 'string' }, repeats: { type: 'string' }, 'max-cny': { type: 'string' },
