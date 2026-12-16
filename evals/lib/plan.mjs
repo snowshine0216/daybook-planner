@@ -1,6 +1,6 @@
 // Eval run plan (pure, T10): CLI options → suites, registry model ids, and the job list. Jobs go repeat by repeat, so a
 // spend-capped run still covers every case and model once before any repeat.
-export const SUITES = ['schedule', 'intake', 'breakdown'];
+export const SUITES = ['schedule', 'intake', 'breakdown', 'summary', 'coach'];
 export const MODEL_ALIASES = { qwen: 'qwen3.8-flash', deepseek: 'deepseek-flash', 'qwen-nothink': 'qwen-nothink' };
 
 const list = (s) => String(s ?? '').split(',').map((x) => x.trim()).filter(Boolean);

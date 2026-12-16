@@ -1,6 +1,9 @@
 // Cross-model judge (pure, T10, SPEC §7): the other model answers yes/no questions about quality the code checks cannot
 // (spreading, urgency, session fit, ordering, milestone quality). Binary since judge@2 (Snow, 2026-12-16, canonical rule
 // C4): every item is one specific "Yes if …" question, the same one Snow answers in evals/calibration/*.json (`human`).
+import { briefPlan } from '../js/lib/brief-run.js';
+import { buildCoachContext } from '../js/lib/context.js';
+
 export const JUDGE_VERSION = 'judge@2';
 
 export const RUBRIC = {
@@ -16,12 +19,29 @@ export const RUBRIC = {
     covers: 'Yes if every line of the roadmap text shows up in some goal, milestone or pursuit.',
     accept: 'Yes if you would accept this breakdown as it is, without editing any row.',
   },
+  summary: {
+    grounded: 'Yes if every statement in the text follows from the facts: no progress, task, time or reason that the facts do not contain.',
+    next: 'Yes if the text says what comes next: the task to start with (morning), what is still open (evening), or what next week asks for or that nothing is planned (check-in).',
+    tone: 'Yes if the text is plain and kind: no blame, no guilt, no filler praise.',
+    accept: 'Yes if you would send this brief to the user as it is, without editing a word.',
+  },
+  coach: {
+    answers: 'Yes if the reply answers what the message asks: a question gets an answer, a request gets the change or a clear reason why not.',
+    grounded: 'Yes if every number, date and task title in the reply matches the planner.',
+    fits: 'Yes if the proposal, when there is one, does what the message asked and nothing else the user would have to undo.',
+    accept: 'Yes if you would accept this reply and its proposal as they are.',
+  },
 };
 export const judgeable = (suite) => Object.hasOwn(RUBRIC, suite);
 
-export const judgeTask = (c) => (c.suite === 'schedule'
-  ? { start: c.input.start, days: c.input.days, dailyCapHours: c.input.dailyCapHours, availability: c.input.availability, busy: c.input.busy, pursuits: c.input.pursuits }
-  : { today: c.input.ctx.today, roadmap: c.input.text });
+// What the judge sees: what the model saw, minus the prompt (summary: the facts; coach: the planner without note text).
+const TASK = {
+  schedule: (i) => ({ start: i.start, days: i.days, dailyCapHours: i.dailyCapHours, availability: i.availability, busy: i.busy, pursuits: i.pursuits }),
+  breakdown: (i) => ({ today: i.ctx.today, roadmap: i.text }),
+  summary: (i) => ({ kind: i.kind, facts: briefPlan(i.kind, i.data, i.ctx).facts }),
+  coach: (i) => ({ message: i.message, planner: buildCoachContext(i.data, i.ctx) }),
+};
+export const judgeTask = (c) => TASK[c.suite](c.input);
 
 export const buildJudgeMessages = (c, answer) => {
   const r = RUBRIC[c.suite];

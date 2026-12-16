@@ -8,6 +8,7 @@ import { runPool } from '../../evals/lib/pool.mjs';
 test('plan: aliases resolve, all = every suite, defaults are 3 repeats, ¥15 cap, 4 at a time; unknown names are refused', () => {
   const p = planOf({ suite: 'all', models: 'qwen,deepseek,qwen-nothink' });
   assert.deepEqual([p.suites, p.models, p.repeats, p.maxCny, p.concurrency], [SUITES, ['qwen3.8-flash', 'deepseek-flash', 'qwen-nothink'], 3, 15, 4]);
+  assert.deepEqual(SUITES, ['schedule', 'intake', 'breakdown', 'summary', 'coach']);
   assert.match(planOf({ suite: 'nope' }).error, /unknown suite nope/);
   assert.match(planOf({ models: 'gpt' }).error, /unknown model gpt/);
   assert.equal(planOf({ repeats: '1', 'max-cny': '0.5' }).maxCny, 0.5);
