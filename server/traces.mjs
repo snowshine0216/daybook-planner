@@ -1,7 +1,7 @@
 // Trace store (I/O): append-only JSONL, one file per local day in data/traces/.
 // Outcome/label updates go into the same day file as their trace, so date-range reads always see them.
 // Spans record the deterministic steps of a pipeline (validate, repair prompt, fallback, user review).
-import { appendFile, mkdir, readdir, readFile } from 'node:fs/promises';
+import { appendFile, mkdir, readdir, readFile, stat, unlink } from 'node:fs/promises';
 import { join } from 'node:path';
 import { randomUUID } from 'node:crypto';
 import { foldTraces, traceDay } from '../js/lib/traces.js';
@@ -37,5 +37,17 @@ export const createTraceStore = ({ dir, offsetHours = 8, now = () => new Date().
   const span = ({ at = now(), traceId, parentId = null, name, kind = 'det', totalMs = null, result = null }) =>
     append({ type: 'span', spanId: `sp_${randomUUID()}`, traceId, parentId, ts: at, name, kind, totalMs, result }, at);
   const spans = async (traceId) => (await records()).filter((r) => r.type === 'span' && r.traceId === traceId);
-  return { append, list, update, span, spans, files };
+  const bytes = async () => {
+    await tail.p.catch(() => {});
+    const sizes = await Promise.all((await files()).map((f) => stat(join(root, f)).then((s) => s.size, (e) => { if (e.code === 'ENOENT') return 0; throw e; })));
+    return sizes.reduce((sum, size) => sum + size, 0);
+  };
+  const clear = () => {
+    const run = tail.p.catch(() => {}).then(async () => {
+      await Promise.all((await files()).map((f) => unlink(join(root, f))));
+    });
+    tail.p = run;
+    return run;
+  };
+  return { append, list, update, span, spans, files, bytes, clear };
 };

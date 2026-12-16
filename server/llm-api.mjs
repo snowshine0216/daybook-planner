@@ -13,10 +13,21 @@ export const llmRequestError = (job, body, registry) => {
   return ok ? null : 'messages must be a non-empty list of {role, content:string}';
 };
 
+const sharesNotes = (messages) => messages.some((m) => {
+  try {
+    const planner = JSON.parse(m.content)?.planner;
+    return planner?.notesShared === true || (planner && Object.hasOwn(planner, 'notes'));
+  } catch { return false; }
+});
+
 const callLlm = async (req, res, ctx, job) => {
   const { value, error } = parseJson(await readBody(req));
   const problem = error ?? llmRequestError(job, value, ctx.registry);
   if (problem) return sendJson(res, 400, { error: problem });
+  if (job === 'coach.chat' && sharesNotes(value.messages)) {
+    const privacy = (await ctx.store.list('settings')).find((d) => d.id === 'privacy');
+    if (privacy?.notesOptIn !== true) return sendJson(res, 403, { error: 'Note sharing is off. Refresh Settings before sending notes.' });
+  }
   const { model, messages, params, json, traceId, parentId, promptVersion } = value;
   return sendJson(res, 200, await ctx.gateway.call({ job, model, messages, params, json, traceId, parentId, promptVersion }));
 };

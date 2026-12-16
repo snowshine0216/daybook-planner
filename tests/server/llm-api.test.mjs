@@ -77,3 +77,21 @@ test('spans: POST /api/traces/spans (validated) and GET /api/traces/:traceId/spa
   const got = await (await api('/api/traces/pl_api/spans')).json();
   assert.deepEqual(got.map((s) => [s.name, s.totalMs, s.result.violations]), [['schedule.validate', 3, 0]]);
 });
+
+test('coach notes require current persisted opt-in before forwarding or tracing, including repair requests', async () => {
+  const body = (planner) => ({ model: 'deepseek-flash', messages: [{ role: 'user', content: JSON.stringify({ planner, message: 'progress?' }) }] });
+  const shared = body({ notesShared: true, notes: [{ text: 'PRIVATE-NOTE' }] });
+  const count = async () => (await (await api('/api/traces')).json()).length;
+  const prior = await count();
+  assert.equal((await post('coach.chat', shared)).status, 403);
+  assert.equal((await post('coach.chat', body({ notesShared: false, notes: [] }))).status, 403);
+  assert.equal(await count(), prior);
+  const save = (notesOptIn) => api('/api/data/settings/privacy', { method: 'PUT', body: JSON.stringify({ id: 'privacy', notesOptIn }) });
+  await save(true);
+  assert.equal((await post('coach.chat', shared)).status, 200);
+  await save(false);
+  const beforeRepair = await count();
+  assert.equal((await post('coach.chat', { ...shared, messages: [...shared.messages, { role: 'user', content: 'Repair JSON' }], parentId: 'previous' })).status, 403);
+  assert.equal(await count(), beforeRepair);
+  assert.equal((await post('coach.chat', body({ notesShared: false }))).status, 200);
+});

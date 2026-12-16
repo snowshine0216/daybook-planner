@@ -1,4 +1,4 @@
-// File store (I/O): one JSON file per collection, atomic tmp+rename writes, one write queue per collection,
+// File store (I/O): one JSON file per collection, atomic tmp+rename writes, one write queue shared by collections,
 // a snapshot of all files before the first write of each day (30 kept), and a trash copy before any clear.
 import { readFile, writeFile, rename, mkdir, cp, readdir, rm } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
@@ -55,7 +55,8 @@ const guarded = (list, doc, ifUpdated) => {
 };
 
 export const createFsStore = ({ dir, today, stamp = () => new Date().toISOString().replace(/[:.]/g, '-') }) => {
-  const enqueue = serialQueue();
+  const queue = serialQueue();
+  const enqueue = (_name, task) => queue('data', task);
   const file = (name) => join(dir, `${name}.json`);
   const prepare = async () => { await mkdir(dir, { recursive: true }); await snapshotOnce(dir, today()); };
   const mutate = (name, change) => enqueue(name, async () => {
@@ -77,13 +78,21 @@ export const createFsStore = ({ dir, today, stamp = () => new Date().toISOString
     await copyCollections(dir, join(dir, 'snapshots', name));
     return name;
   };
-  const replaceAll = async (lists) => {
+  const replaceAll = (lists) => enqueue('data', async () => {
     const name = await snapshot('replace');
-    await Promise.all(Object.entries(lists).map(([c, docs]) => enqueue(c, () => writeAtomic(file(c), docs))));
+    await Promise.all(Object.entries(lists).map(([c, docs]) => writeAtomic(file(c), docs)));
     return name;
-  };
+  });
+  const clearAll = () => enqueue('data', async () => {
+    await prepare();
+    const name = `delete-${stamp()}-${randomUUID()}`;
+    await copyCollections(dir, join(dir, 'trash', name));
+    await Promise.all(COLLECTIONS.map((c) => writeAtomic(file(c), [])));
+    return name;
+  });
   return {
-    snapshot,
+    clearAll,
+    snapshot: (label) => enqueue('data', () => snapshot(label)),
     replaceAll,
     list: (name) => enqueue(name, () => readJson(file(name))),
     put: (name, doc, { ifUpdated } = {}) => mutate(name, (list) => guarded(list, doc, ifUpdated)),

@@ -7,6 +7,7 @@ import { join } from 'node:path';
 import { resolveStatic, contentType } from './static.mjs';
 import { createFsStore } from './store-fs.mjs';
 import { handleData } from './data-api.mjs';
+import { handleSettings } from './settings-api.mjs';
 import { handlePlan } from './plan-api.mjs';
 import { send, sendJson, requestAllowed } from './http.mjs';
 import { createTraceStore } from './traces.mjs';
@@ -34,16 +35,17 @@ const llmContext = (dataDir, casesDir, { registry, env = process.env, fetchFn } 
   const replay = env.DAYBOOK_LLM_REPLAY;
   const live = { env, fetchFn, appVersion: `git:${appVersion()}` };
   const mode = replay ? { env: replayEnv(reg, env), fetchFn: replayFetch(loadReplay(replay)), appVersion: `replay:${appVersion()}` } : live;
-  return { traces, casesDir, env: mode.env, registry: reg, gateway: createGateway({ registry: reg, traces, prices: PRICES(), ...mode }) };
+  return { traces, prices: PRICES(), casesDir, env: mode.env, registry: reg, gateway: createGateway({ registry: reg, traces, prices: PRICES(), ...mode }) };
 };
 
 const router = (store, llm, port) => (req, res) => {
   if (!requestAllowed(req.headers, port())) return sendJson(res, 403, { error: 'host not allowed' });
   const path = req.url.split('?')[0];
   if (path === '/api/health') return sendJson(res, 200, { ok: true, store: 'server' });
+  if (path.startsWith('/api/settings/')) return handleSettings(req, res, { ...llm, store });
   if (path.startsWith('/api/data/')) return handleData(req, res, store);
   if (path.startsWith('/api/plan/')) return handlePlan(req, res, store);
-  if (path.startsWith('/api/llm/') || path.startsWith('/api/traces')) return handleLlm(req, res, llm);
+  if (path.startsWith('/api/llm/') || path.startsWith('/api/traces')) return handleLlm(req, res, { ...llm, store });
   if (path.startsWith('/api/')) return sendJson(res, 404, { error: 'unknown api route' });
   return serveStatic(req, res);
 };
