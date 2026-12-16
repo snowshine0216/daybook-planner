@@ -1,11 +1,15 @@
 {
   "id": "breakdown-b12-short-sprint-qwen3.8-flash",
   "model": "deepseek-flash",
-  "promptVersion": "judge@1",
-  "scores": {
-    "ordering": 5,
-    "milestones": 4,
-    "coverage": 5
+  "promptVersion": "judge@2",
+  "ok": true,
+  "answers": {
+    "order": true,
+    "checkable": true,
+    "covers": true,
+    "accept": true
   },
-  "reason": "Auth/database comes first with an explicit dependency for UI/deploy, and both roadmap items appear as separate pursuits with correct hours and deadlines. The single December milestone is concrete and checkable, though bundling both weeks into one month-level milestone is a bit coarse."
+  "reason": "Auth+database week is placed before UI+deploy with an explicit dependency, the single December milestone ends in a tickable deployed-MVP artifact, and both weekly roadmap lines (6h each) appear as pursuits within the 6h/week goal.",
+  "traceId": "cal_20261216005344_breakdown-b12-short-sprint-qwen3.8-flash",
+  "cost": 0.0022960000000000003
 }

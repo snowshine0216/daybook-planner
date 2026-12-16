@@ -1,11 +1,15 @@
 {
   "id": "breakdown-b11-starts-later-deepseek-flash",
   "model": "qwen3.8-flash",
-  "promptVersion": "judge@1",
-  "scores": {
-    "ordering": 5,
-    "milestones": 4,
-    "coverage": 5
+  "promptVersion": "judge@2",
+  "ok": true,
+  "answers": {
+    "order": true,
+    "checkable": false,
+    "covers": true,
+    "accept": false
   },
-  "reason": "The milestones follow the roadmap’s logical sequence and cover all four months. They are mostly checkable, though conversation practice and mock-test success criteria are somewhat vague."
+  "reason": "Some milestone completion conditions are subjective or vague, especially conversation practice requiring several conversations and being understood by a partner, and grammar exercises done without help.",
+  "traceId": "cal_20261216005344_breakdown-b11-starts-later-deepseek-flash",
+  "cost": 0.0020602000000000003
 }

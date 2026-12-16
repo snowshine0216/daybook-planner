@@ -1,11 +1,15 @@
 {
   "id": "schedule-s24-mixed-cn-en-deepseek-flash",
   "model": "qwen3.8-flash",
-  "promptVersion": "judge@1",
-  "scores": {
-    "spacing": 5,
-    "urgency": 2,
-    "fit": 5
+  "promptVersion": "judge@2",
+  "ok": true,
+  "answers": {
+    "spread": true,
+    "urgent": false,
+    "fit": true,
+    "accept": false
   },
-  "reason": "Sessions are spread reasonably and fit the available windows well. However, the earlier-deadline SQL review is scheduled only for its last two possible days, while the later-deadline LLM project consumes the first three days, reducing urgency."
+  "reason": "The later-deadline project p1 occupies early available slots before the earlier-deadline p2 still needed to be placed, so urgent and accept are no.",
+  "traceId": "cal_20261216005344_schedule-s24-mixed-cn-en-deepseek-flash",
+  "cost": 0.011783600000000002
 }

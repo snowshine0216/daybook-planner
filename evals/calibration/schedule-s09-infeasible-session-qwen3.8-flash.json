@@ -3,11 +3,12 @@
   "suite": "schedule",
   "caseId": "s09-infeasible-session",
   "model": "qwen3.8-flash",
-  "howTo": "Score each criterion 1-5 (5 excellent, 3 acceptable, 1 poor) into human.scores. The judge's scores are in judge/ on purpose: look after labelling.",
+  "howTo": "Read task and answer, then answer each rubric question with true (yes) or false (no): replace \"human\": null with {\"answers\": {...}} (copy template, e.g. {\"answers\": {\"order\": true, \"checkable\": false, ...}}). Leave a question out if you cannot tell. The judge's answers are in judge/ on purpose: look after labelling.",
   "rubric": {
-    "spacing": "work is spread over the days, not crammed into one day or into back-to-back long sessions",
-    "urgency": "pursuits with earlier deadlines get their time earlier",
-    "fit": "session lengths are sensible for each pursuit and suit the free windows"
+    "spread": "Yes if no day holds two blocks of the same pursuit while another day in the window has free time and none of that pursuit.",
+    "urgent": "Yes if no pursuit with a later deadline takes free time before a pursuit with an earlier deadline that still had hours to place.",
+    "fit": "Yes if every block length suits its pursuit: practice and habits in short sessions (at most 1.5 h), deep work (project, course, book) in sessions of at least 1 h.",
+    "accept": "Yes if you would accept this week as it is, without moving or resizing any block."
   },
   "task": {
     "start": "2026-12-16",
@@ -50,5 +51,11 @@
     ],
     "notes": "p1 cannot be scheduled because its minimum session length exceeds the daily available/cap hours."
   },
-  "human": null
+  "human": null,
+  "template": {
+    "spread": null,
+    "urgent": null,
+    "fit": null,
+    "accept": null
+  }
 }

@@ -3,11 +3,12 @@
   "suite": "breakdown",
   "caseId": "b12-short-sprint",
   "model": "qwen3.8-flash",
-  "howTo": "Score each criterion 1-5 (5 excellent, 3 acceptable, 1 poor) into human.scores. The judge's scores are in judge/ on purpose: look after labelling.",
+  "howTo": "Read task and answer, then answer each rubric question with true (yes) or false (no): replace \"human\": null with {\"answers\": {...}} (copy template, e.g. {\"answers\": {\"order\": true, \"checkable\": false, ...}}). Leave a question out if you cannot tell. The judge's answers are in judge/ on purpose: look after labelling.",
   "rubric": {
-    "ordering": "foundations come before what builds on them, and prerequisites make sense",
-    "milestones": "each month has a concrete milestone you could check as done",
-    "coverage": "every item of the roadmap text shows up somewhere in the plan"
+    "order": "Yes if nothing is planned before what it builds on (foundations and prerequisites come first).",
+    "checkable": "Yes if every month has a milestone whose done-when you could tick off without judgement (a count, an artifact, a test taken).",
+    "covers": "Yes if every line of the roadmap text shows up in some goal, milestone or pursuit.",
+    "accept": "Yes if you would accept this breakdown as it is, without editing any row."
   },
   "task": {
     "today": "2026-12-16",
@@ -62,5 +63,11 @@
     ],
     "notes": "Scheduled the two six-hour weekly chunks to finish before the 2026-12-31 MVP deadline."
   },
-  "human": null
+  "human": null,
+  "template": {
+    "order": null,
+    "checkable": null,
+    "covers": null,
+    "accept": null
+  }
 }
