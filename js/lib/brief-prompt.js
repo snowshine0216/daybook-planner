@@ -53,25 +53,31 @@ const numberProblems = (text, facts) => {
 };
 
 // Any string in the facts (titles, the pace, reasons) may be quoted; trailing punctuation inside the quotes is not part of it.
+// A name in 《》 (a work) must be part of some string in the facts (T15 N4: 《完成论文》 was made up).
+const WORK = /《([^》]{1,200})》/g;
 const titleProblems = (text, facts) => {
-  const known = new Set(stringsIn(facts).map((t) => t.toLowerCase()));
-  return [...text.matchAll(QUOTED)].map((m) => bare(inner(m))).filter((t) => !known.has(t.toLowerCase())).map((t) => `“${t}” is not a task, pursuit or goal`);
+  const strings = stringsIn(facts).map((t) => t.toLowerCase());
+  const known = new Set(strings);
+  const quoted = [...text.matchAll(QUOTED)].map((m) => bare(inner(m))).filter((t) => !known.has(t.toLowerCase()));
+  const works = [...unquoted(text).matchAll(WORK)].map((m) => m[1]).filter((w) => !strings.some((s) => s.includes(w.toLowerCase())));
+  return [...quoted, ...works].map((t) => `“${t}” is not a task, pursuit or goal`);
 };
 
 // A done claim (T14 re-grade D3, third grade D9) is (A) a past-tense verb followed by a list of titles — `you finished "A",
 // "B", and "C"`, `Done today: "A"`, `got "A" done` — or (B) titles followed by is/are … done — `"A" and "B" are both done` —
 // or (C) titles starting a sentence followed by done — `"A" — done.` Not claims: a negation just before the verb, a
 // condition clause ending in a comma before the main clause (`Once "A" is done, start …`), `to be done: …`, and questions.
-const LIST = `${QL}(?:\\s*(?:,\\s*(?:and\\s+)?|,?\\s+and\\s+|[、，和与及])\\s*${QL})*`;
+const LIST = `${QL}(?:\\s*(?:,\\s*(?:and\\s+)?|,?\\s+and\\s+|[、和与及])\\s*${QL})*`; // not ，: it ends a clause (T15 N1)
 const VERBS = 'finished|completed|wrapped up|ticked off|checked off|crossed off|knocked out|got through|took care of|handled|closed out|done|did';
 const VERB_FIRST = new RegExp(`\\b(?:${VERBS})(?:\\s+today)?\\s*:?\\s*(${LIST})`, 'gi');
 const GOT_DONE = new RegExp(`\\b(?:got|had)\\s+(${LIST})\\s+done\\b`, 'gi');
 const TITLES_FIRST = new RegExp(`(${LIST})\\s*,?\\s*(?:(?:which|that)\\s+)?(?:is|are|was|were|has been|have been)\\s+(?:(?:already|now|all|both)\\s+)*(?:done|finished|completed?)\\b`, 'gi');
 const BARE = new RegExp(`(?:^|[.;!?:]\\s+)(${LIST})\\s*(?:[—–-]\\s*)?(?:(?:all|both)\\s+)?done\\b`, 'gi');
-// Chinese (T15 grade D4): 已/都 + verb, or verb + 了, before titles; titles before (也/都/已经) verb, but not 完成后 (once done).
+// Chinese (T15 grade D4, N1): a claim needs 已 or 了 — 已完成 X, 完成了 X, X 也做完了, X 已经完成. Plans are not claims:
+// 把 X 完成, 要把 X 做完, X 完成后 (once done), X 还没做完.
 const ZH_DONE = '(?:完成|做完|读完|写完|搞定|弄完)';
 const ZH_VERB_FIRST = new RegExp(`(?:(?:已经?|都)${ZH_DONE}了?|${ZH_DONE}了)\\s*(${LIST})`, 'g');
-const ZH_TITLES_FIRST = new RegExp(`(${LIST})\\s*(?:(?:也|都|已经|已|均|全部?)\\s*)*${ZH_DONE}(?!后|之后|以后)`, 'g');
+const ZH_TITLES_FIRST = new RegExp(`(${LIST})\\s*(?=(?:(?:也|都|均|全部?)\\s*)*(?:已|${ZH_DONE}了))(?:(?:也|都|均|全部?|已经?)\\s*)*${ZH_DONE}`, 'g');
 const NEGATED = /(?:n't|\bnot|\bnever)\s+(?:\S+\s+){0,2}$/i;
 const TO_BE = /\bto\s+(?:be\s+|get\s+)?$/i;
 const CONDITION = /\b(?:once|after|when|whenever|if|until|before|unless)\b(?:\s+\S+){0,3}\s*$/i;

@@ -163,3 +163,17 @@ test('T15 D4: Chinese done claims are caught; not yet, once-done and done tasks 
   ['「Draft intro」还没做完。', '完成「Draft intro」后再休息。', '「Draft intro」完成后再休息。', '「Standup」已经完成了。']
     .forEach((t) => assert.deepEqual(doneIssues(t), [], t));
 });
+
+// T15 re-grade N1 / N4: plans and clause lists in Chinese are not done claims; a made-up 《》 name is not a title.
+test('T15 N1: a Chinese plan (把 … 完成, 要 … 做完) or a list ended by a comma is not a done claim', () => {
+  const evening = { ...FACTS, today: [{ title: '晨跑', hours: 1, status: 'done' }, { title: '读《思考，快与慢》', hours: 1, status: 'open' }, { title: '买菜', hours: 1, status: 'open' }] };
+  ['今天完成了晨跑，读《思考，快与慢》留到明天。', '今天争取把「买菜」完成。', '今天要把买菜做完。']
+    .forEach((t) => assert.deepEqual(checkBrief(t, evening).filter((p) => /calls it done/.test(p)), [], t));
+  assert.equal(checkBrief('今天把「买菜」做完了。', evening).filter((p) => /calls it done/.test(p)).length, 1);
+});
+
+test('T15 N4: a name in 《》 must be part of a known title', () => {
+  const book = { ...FACTS, today: [{ title: '读《思考，快与慢》', time: '20:00', hours: 1, status: 'open' }] };
+  assert.deepEqual(checkBrief('今晚读《思考，快与慢》。', book), []);
+  assert.deepEqual(titleIssues('目标《完成论文》落后。'), ['“完成论文” is not a task, pursuit or goal']);
+});
