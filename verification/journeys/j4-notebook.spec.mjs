@@ -112,10 +112,10 @@ const overviewShowsLearning = async (page, { shot, check }) => {
   await expect(page.locator('#ov-note-count')).toHaveText('3 of 3 notes');
   const row = await page.locator('.ov-notes li', { hasText: LEARNING }).textContent();
   check('Overview filtered to Thesis shows the goal-linked learning with its kind and goal', /Learning/.test(row) && row.includes('Goal · Thesis'), row);
+  await shot('overview-thesis');
   await page.locator('#ov-goal').selectOption('none');
   await expect(page.locator('#ov-note-count')).toHaveText('0 of 3 notes');
   check('Overview "No goal" leaves out all three linked notes', await page.locator('.ov-notes li').count() === 0);
-  await shot('overview-thesis');
 };
 
 test('J4 notebook: learning linked to a goal shows in Notebook, Goals and Overview', async ({ page, evidence }) => {

@@ -11,7 +11,9 @@ const G2 = { id: 'j6-spanish', kind: 'outcome', title: 'Spanish A2', why: '', st
 const MILESTONES = [{ id: 'j6-m1', goalId: G1.id, month: '2026-12', title: 'Chapter 1', effortHours: 20, status: 'open' },
   { id: 'j6-m2', goalId: G2.id, month: '2026-12', title: 'Basics', effortHours: 10, status: 'open' }];
 const pursuit = (id, goalId, milestoneId, title, effortHours) => ({ id, goalId, milestoneId, kind: 'project', title, effortHours, status: 'active', resources: [] });
-const PURSUITS = [pursuit('j6-p1', G1.id, 'j6-m1', 'Write chapter 1', 12), pursuit('j6-p2', G1.id, 'j6-m1', 'Read sources', 8), pursuit('j6-p3', G2.id, 'j6-m2', 'Grammar drills', 10)];
+// j6-p4 has no goal, as Plan-flow pursuits do (T13 grade M1).
+const PURSUITS = [pursuit('j6-p1', G1.id, 'j6-m1', 'Write chapter 1', 12), pursuit('j6-p2', G1.id, 'j6-m1', 'Read sources', 8), pursuit('j6-p3', G2.id, 'j6-m2', 'Grammar drills', 10),
+  pursuit('j6-p4', null, null, 'Side project', 6)];
 const TARGETS = [{ id: 'j6-t1', weekKey: '2026-W51', pursuitId: 'j6-p1', hours: 4 }, { id: 'j6-t2', weekKey: '2026-W51', pursuitId: 'j6-p3', hours: 2 },
   { id: 'j6-t3', weekKey: '2026-W52', pursuitId: 'j6-p1', hours: 5 }, { id: 'j6-t4', weekKey: '2026-W50', pursuitId: 'j6-p1', hours: 6 }]; // W50 puts Thesis behind
 const task = (id, title, date, slot, hours, status, pursuitId = null, defers = 0) => ({ id, title, date, slot, hours, category: 'growth', notes: '', status,
@@ -21,12 +23,14 @@ const ITEMS = [task('j6-i01', 'Draft intro', '2026-12-14', 9, 2, 'done', 'j6-p1'
   task('j6-i05', 'Verb drill', '2026-12-15', 7, 1, 'done', 'j6-p3'), task('j6-i06', 'Verb drill 2', '2026-12-21', 7, 1, 'open', 'j6-p3'),
   task('j6-i07', 'Groceries', TODAY, 18, 1, 'open'), task('j6-i08', 'Old report', '2026-12-10', 10, 1, 'open', null, 1),
   task('j6-i09', 'Book dentist', null, null, 1, 'open'), task('j6-i10', 'Draft abstract', null, null, 1, 'open', 'j6-p1'),
-  task('j6-i11', 'Pay rent', '2026-12-11', 9, 1, 'done'), task('j6-i12', 'Spanish podcast', '2026-12-09', 8, 1, 'open', 'j6-p3')];
+  task('j6-i11', 'Pay rent', '2026-12-11', 9, 1, 'done'), task('j6-i12', 'Spanish podcast', '2026-12-09', 8, 1, 'open', 'j6-p3'),
+  task('j6-i13', 'Outline section 2', TODAY, 14, 1, 'open', 'j6-p1'), task('j6-i14', 'Side project hour', '2026-12-15', 14, 2, 'done', 'j6-p4')];
 const note = (id, date, kind, text, link) => ({ id, date, kind, text, link, mood: null, tags: [], createdAt: `${date}T0${id.slice(-1)}:00:00Z`, updatedAt: `${date}T0${id.slice(-1)}:00:00Z` });
 const NOTES = [note('j6-n1', '2026-12-15', 'learning', 'Outlines before drafting save rewrites', { type: 'goal', id: G1.id }),
   note('j6-n2', TODAY, 'question', 'Which sources are primary?', { type: 'pursuit', id: 'j6-p2' }), note('j6-n3', TODAY, 'thought', 'Library is quieter in the morning', null),
   note('j6-n4', '2026-12-15', 'thought', 'Ser vs estar again', { type: 'item', id: 'j6-i05' }), note('j6-n5', '2026-12-12', 'learning', 'Short drafts beat long plans', null),
-  note('j6-n6', '2026-12-14', 'question', 'Is A2 by June realistic?', { type: 'goal', id: G2.id })];
+  note('j6-n6', '2026-12-14', 'question', 'Is A2 by June realistic?', { type: 'goal', id: G2.id }),
+  note('j6-n7', TODAY, 'thought', 'Buy oat milk too', { type: 'item', id: 'j6-i07' }), note('j6-n8', '2026-12-15', 'learning', 'Small side wins keep energy up', { type: 'pursuit', id: 'j6-p4' })]; // M2: linked, but to no goal
 
 const disk = (c) => JSON.parse(readFileSync(join(process.env.DAYBOOK_DATA_DIR, `${c}.json`), 'utf8'));
 const api = (page, method, path, body) => page.evaluate(([m, p, b]) => fetch(p, { method: m, headers: { 'content-type': 'application/json', 'x-daybook-confirm': 'DELETE' }, body: b && JSON.stringify(b) }).then((r) => r.status), [method, path, body]);
@@ -51,7 +55,7 @@ const goalOfItem = (i) => disk('pursuits').find((p) => p.id === i.pursuitId)?.go
 const expectedKpis = () => {
   const [items, notes, week] = [disk('items'), disk('notes'), disk('items').filter(inWeek)];
   const kinds = ['learning', 'thought', 'question'].map((k) => notes.filter((n) => (n.kind ?? 'thought') === k).length);
-  return { week: `${week.filter((i) => i.status === 'done').length} / ${week.length}`, 'goal-hours': `${sum(week.filter((i) => i.pursuitId && i.status === 'done'))}h`,
+  return { week: `${week.filter((i) => i.status === 'done').length} / ${week.length}`, 'goal-hours': `${sum(week.filter((i) => goalOfItem(i) && i.status === 'done'))}h`,
     overdue: String(items.filter((i) => i.date && i.date < TODAY && i.status === 'open').length), inbox: String(items.filter((i) => !i.date && i.status === 'open').length),
     notes: String(notes.length), target: sum(disk('weekTargets').filter((t) => t.weekKey === '2026-W51')), kinds };
 };
@@ -60,7 +64,7 @@ const expectedTasks = ({ status = 'open', goal = '', when = '', query = '' }) =>
   && (!goal || (goal === 'none' ? !goalOfItem(i) : goalOfItem(i) === goal)) && WHEN[when](i) && i.title.toLowerCase().includes(query)).map((i) => i.id).sort();
 const noteGoal = (n) => (!n.link ? null : n.link.type === 'goal' ? n.link.id : n.link.type === 'pursuit'
   ? disk('pursuits').find((p) => p.id === n.link.id)?.goalId : goalOfItem(disk('items').find((i) => i.id === n.link.id) ?? {}));
-const expectedNotes = ({ goal = '', query = '' }) => disk('notes').filter((n) => (!goal || (goal === 'none' ? !n.link : noteGoal(n) === goal))
+const expectedNotes = ({ goal = '', query = '' }) => disk('notes').filter((n) => (!goal || (goal === 'none' ? !noteGoal(n) : noteGoal(n) === goal))
   && n.text.toLowerCase().includes(query)).map((n) => n.id).sort();
 
 // ---- what the page shows ----
@@ -106,7 +110,7 @@ const notesTimeline = async (page, { shot, check }) => {
     await setFilters(page, { status: 'all', ...f });
     const want = expectedNotes(f);
     await expect.poll(() => shownNotes(page)).toEqual(want);
-    check(`notes ${JSON.stringify(f)}: timeline and count equal notes.json`, await page.locator('#ov-note-count').textContent() === `${want.length} of ${NOTES.length} notes`, want);
+    check(`notes ${JSON.stringify(f)}: timeline and count equal notes.json`, await page.locator('#ov-note-count').textContent() === `${want.length} of ${disk('notes').length} notes`, want);
   }
   await setFilters(page, { status: 'all', goal: G1.id });
   const learning = page.locator('.ov-notes li[data-note-id="j6-n1"]');
@@ -116,14 +120,20 @@ const notesTimeline = async (page, { shot, check }) => {
   check('timeline days run newest first', days.length >= 2 && days.join() === days.toSorted().reverse().join(), days);
 };
 
-const goalsTable = async (page, { check }) => {
-  await setFilters(page, {});
+const doneHours = (pursuitIds) => sum(disk('items').filter((i) => pursuitIds.includes(i.pursuitId) && i.status === 'done'));
+const goalDoneMatches = async (page, { check }, label) => {
   for (const g of [G1, G2]) {
-    const ids = new Set(disk('pursuits').filter((p) => p.goalId === g.id).map((p) => p.id));
-    const done = sum(disk('items').filter((i) => ids.has(i.pursuitId) && i.status === 'done'));
+    const done = doneHours(disk('pursuits').filter((p) => p.goalId === g.id).map((p) => p.id));
     const cell = await page.locator(`tr[data-goal-id="${g.id}"] td`).nth(1).textContent();
-    check(`${g.title}: done hours in the goals table equal items.json (${done}h)`, cell.trim().startsWith(`${done} / `), cell);
+    check(`${label}: ${g.title} done hours in the goals table equal items.json (${done}h)`, cell.trim().startsWith(`${done} / `), cell);
   }
+};
+const goalsTable = async (page, evidence) => {
+  const { check } = evidence;
+  await setFilters(page, {});
+  await goalDoneMatches(page, evidence, 'on load');
+  const loose = await page.locator('tr[data-pursuit-id="j6-p4"] td').nth(1).textContent();
+  check('the pursuit with no goal is listed with done hours from items.json', /Pursuits with no goal/.test(await page.locator('.ov-loose').textContent()) && loose.startsWith(`${doneHours(['j6-p4'])} / 6h`), loose);
   await page.locator(`[data-action="ov-goal"][data-goal="${G2.id}"]`).click();
   await expect(page.locator('#ov-goal')).toHaveValue(G2.id);
   check('clicking a goal filters tasks and notes to it', (await shownTasks(page)).join() === expectedTasks({ goal: G2.id }).join() && (await shownNotes(page)).join() === expectedNotes({ goal: G2.id }).join());
@@ -137,13 +147,17 @@ const paceAgrees = async (page, { check }) => {
     && /^behind \d+h$/.test(overview[0]) && overview[1] === 'on track', { overview, goals });
 };
 
+// A goal task done on the Day view (T13 grade N2): the goal-hours tile and the Thesis row must follow the file.
 const doneElsewhere = async (page, evidence) => {
+  const before = expectedKpis()['goal-hours'];
   await page.locator('[data-view="day"]').click();
-  await page.locator('[data-item]', { hasText: 'Groceries' }).locator('[data-action="toggle"]').click();
-  await expect.poll(() => disk('items').find((i) => i.id === 'j6-i07').status).toBe('done');
+  await page.locator('[data-item]', { hasText: 'Outline section 2' }).locator('[data-action="toggle"]').click();
+  await expect.poll(() => disk('items').find((i) => i.id === 'j6-i13').status).toBe('done');
   await page.locator('[data-view="overview"]').click();
-  await expect(page.locator('[data-kpi="week"] b')).toHaveText(expectedKpis().week);
-  await kpisMatch(page, evidence, 'after marking Groceries done on the Day view');
+  await expect(page.locator('[data-kpi="goal-hours"] b')).toHaveText(expectedKpis()['goal-hours']);
+  evidence.check(`goal hours moved ${before} → ${expectedKpis()['goal-hours']} after a goal task was done`, before !== expectedKpis()['goal-hours']);
+  await kpisMatch(page, evidence, 'after marking Outline section 2 done on the Day view');
+  await goalDoneMatches(page, evidence, 'after the Day change');
 };
 
 const narrow = async (page, { shot, check }) => {
