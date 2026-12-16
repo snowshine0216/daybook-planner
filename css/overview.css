@@ -13,7 +13,8 @@
 .ov-wrap { overflow-x: auto; }
 .overview table { width: 100%; border-collapse: collapse; font-size: 14px; }
 .overview th { text-align: left; font-weight: 600; color: var(--muted); padding: 6px; border-bottom: 1px solid var(--line); white-space: nowrap; }
-.overview td { padding: 6px; border-bottom: 1px solid var(--line); vertical-align: top; }
+.overview td { padding: 6px; border-bottom: 1px solid var(--line); vertical-align: baseline; }
+.ov-loose td { font-weight: 600; color: var(--muted); }
 .ov-pursuit td:first-child { padding-left: 18px; color: var(--muted); }
 .overview .bar { height: 6px; border-radius: 3px; background: var(--line); overflow: hidden; margin: 2px 0 4px; max-width: 160px; }
 .overview .bar i { display: block; height: 100%; background: var(--accent); }

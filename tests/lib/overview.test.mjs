@@ -103,3 +103,31 @@ test('filters never change their inputs', () => {
   goalRows(data, CTX);
   assert.equal(JSON.stringify(data), before);
 });
+
+// T13 grade M1 / M2: pursuits from the Plan flow have no goal; notes may link to a task or pursuit with no goal.
+const loose = {
+  ...data,
+  pursuits: [...data.pursuits, { id: 'p9', goalId: null, milestoneId: null, title: 'Side project', effortHours: 6, status: 'active' }],
+  items: [...data.items, item('z', { title: 'Side hour', date: '2026-12-15', slot: 14, hours: 2, status: 'done', pursuitId: 'p9' })],
+  notes: [...data.notes,
+    { id: 'n8', date: '2026-12-16', kind: 'thought', text: 'about groceries', link: { type: 'item', id: 'd' }, createdAt: '2026-12-16T10:00:00Z' },
+    { id: 'n9', date: '2026-12-16', kind: 'thought', text: 'side idea', link: { type: 'pursuit', id: 'p9' }, createdAt: '2026-12-16T11:00:00Z' }],
+};
+
+test('goal hours count only tasks whose pursuit belongs to a goal (M1)', () => {
+  assert.deepEqual(overviewKpis(loose, TODAY).goalHours, { done: 3, target: 6 });
+  assert.deepEqual(overviewKpis(loose, TODAY).week, { done: 3, total: 5 });
+});
+
+test('"No goal" on notes means the note belongs to no goal, as for tasks (M2)', () => {
+  assert.deepEqual(ids(filterTimeline(loose.notes, { goal: 'none' }, loose)), ['n9', 'n8', 'n3']);
+  assert.deepEqual(ids(filterTimeline(loose.notes, { goal: 'g1' }, loose)), ['n2', 'n1']);
+  assert.ok(ids(filterTasks(loose.items, { status: 'all', goal: 'none' }, loose, TODAY)).includes('d'));
+});
+
+test('pursuits with no goal get their own row group so their progress is visible too', () => {
+  const rows = goalRows(loose, CTX);
+  assert.deepEqual(rows.map((r) => r.goal?.id ?? null), ['g1', 'g2', null]);
+  assert.deepEqual(rows.at(-1).pursuits.map((p) => [p.pursuit.id, p.progress.done]), [['p9', 2]]);
+  assert.equal(goalRows(data, CTX).length, 2);
+});

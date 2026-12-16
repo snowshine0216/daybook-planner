@@ -82,3 +82,17 @@ test('empty store: zero KPIs and plain empty messages, no tables of nothing', ()
   assert.match(html, /No tasks match/);
   assert.match(html, /No notes match/);
 });
+
+test('pursuits with no goal show under their own "No goal" group row; notes say which filters apply to them', () => {
+  const loose = { ...data, pursuits: [...data.pursuits, { id: 'p9', goalId: null, title: 'Side <project>', effortHours: 6, status: 'active' }] };
+  const html = overviewView({ data: loose, ctx, today: TODAY, filters: {} });
+  assert.match(html, /<tr class="ov-goal ov-loose"><td colspan="4">Pursuits with no goal<\/td><\/tr><tr class="ov-pursuit" data-pursuit-id="p9">[^]*Side &lt;project&gt;[^]*0 \/ 6h/);
+  assert.match(html, /Goal and search filter the notes; status and time filter only the tasks\./);
+});
+
+test('a long notes list says it shows the first 200', () => {
+  const many = Array.from({ length: 205 }, (_, k) => ({ id: `m${k}`, date: '2026-12-16', text: `n ${k}`, link: null, createdAt: `2026-12-16T00:00:${String(k % 60).padStart(2, '0')}Z` }));
+  const html = overviewView({ data: { ...data, notes: many }, ctx, today: TODAY, filters: {} });
+  assert.match(html, /id="ov-note-count">205 of 205 notes</);
+  assert.match(html, /ov-notes[^]*Showing the first 200/);
+});

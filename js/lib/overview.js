@@ -10,10 +10,13 @@ const hoursOf = (list) => list.reduce((a, i) => a + (Number(i.hours) || 0), 0);
 const isOverdue = (i, today) => Boolean(i.date) && i.date < today && i.status === 'open';
 const outcomeGoals = (goals) => goals.filter((g) => g.kind === 'outcome');
 
-export const overviewKpis = ({ items, notes, weekTargets }, today) => {
+// Goal hours count only tasks whose pursuit belongs to a goal (T13 grade M1): Plan-flow pursuits may have none.
+export const overviewKpis = (data, today) => {
+  const { items, notes, weekTargets } = data;
   const week = periodRange('week', today);
   const inWeek = items.filter((i) => inRange(i.date, week));
-  const goalDone = inWeek.filter((i) => i.pursuitId && i.status === 'done');
+  const goalOf = taskGoal(data);
+  const goalDone = inWeek.filter((i) => i.status === 'done' && goalOf(i));
   return {
     week: { done: inWeek.filter((i) => i.status === 'done').length, total: inWeek.length },
     goalHours: { done: hoursOf(goalDone), target: hoursOf(weekTargets.filter((t) => t.weekKey === weekKeyOf(today))) },
@@ -22,11 +25,14 @@ export const overviewKpis = ({ items, notes, weekTargets }, today) => {
   };
 };
 
-export const goalRows = (data, ctx) => outcomeGoals(data.goals).map((goal) => ({
-  goal,
-  progress: goalProgress(goal, data, ctx),
-  pursuits: data.pursuits.filter((p) => p.goalId === goal.id).map((pursuit) => ({ pursuit, progress: pursuitProgress(pursuit, data.items) })),
-}));
+const withProgress = (pursuits, items) => pursuits.map((pursuit) => ({ pursuit, progress: pursuitProgress(pursuit, items) }));
+// One row per outcome goal, then a goal: null group for pursuits that belong to no goal (Plan flow), if any.
+export const goalRows = (data, ctx) => {
+  const goals = outcomeGoals(data.goals);
+  const rows = goals.map((goal) => ({ goal, progress: goalProgress(goal, data, ctx), pursuits: withProgress(data.pursuits.filter((p) => p.goalId === goal.id), data.items) }));
+  const loose = data.pursuits.filter((p) => !goals.some((g) => g.id === p.goalId));
+  return loose.length ? [...rows, { goal: null, progress: null, pursuits: withProgress(loose, data.items) }] : rows;
+};
 
 export const taskGoal = ({ goals, pursuits }) => {
   const byPursuit = new Map(pursuits.map((p) => [p.id, goals.find((g) => g.id === p.goalId) ?? null]));
@@ -52,9 +58,14 @@ export const filterTasks = (items, { status = 'open', goal = '', when = '', quer
   return items.filter((i) => tests.every((t) => t(i))).toSorted(byWhen);
 };
 
-export const filterTimeline = (notes, { goal = '', query = '' } = {}, data) => {
-  const link = !goal ? '' : goal === 'none' ? 'none' : `goal:${goal}`;
-  return filterNotebook(notes, { link, query }, data).toSorted(newestFirst);
+// A note's goal: the goal it links to, or the goal of the pursuit or task it links to (T13 grade M2: 'none' = belongs to no goal).
+const noteGoal = (data) => {
+  const goalOf = taskGoal(data);
+  const byType = { goal: (id) => data.goals.find((g) => g.id === id), pursuit: (id) => goalOf({ pursuitId: id }), item: (id) => goalOf(data.items.find((i) => i.id === id) ?? {}) };
+  return (n) => byType[n.link?.type]?.(n.link.id) ?? null;
 };
+
+export const filterTimeline = (notes, { goal = '', query = '' } = {}, data) =>
+  filterNotebook(notes, { query }, data).filter(goalTest(goal, noteGoal(data))).toSorted(newestFirst);
 
 export const goalOptions = (goals) => [['', 'All goals'], ['none', 'No goal'], ...outcomeGoals(goals).map((g) => [g.id, g.title])];
