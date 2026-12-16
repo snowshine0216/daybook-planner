@@ -84,13 +84,13 @@ const applyAndUndo = async (page, { shot, check }, before) => {
   await shot('applied');
   const read = onDisk('items').find((i) => i.id === 'j5-read');
   check('after Apply items.json has Read paper at 19:00 today and every other task unchanged (T12 grade M1, N1)', read.date === TODAY && read.slot === 19
-    && others(onDisk('items')) === others(before), read);
+    && others(onDisk('items')) === others(before), { read, before: JSON.parse(others(before)), after: JSON.parse(others(onDisk('items'))) });
   await onDay(page, { shot, check });
   await page.locator('.proposal[data-status="applied"]').getByRole('button', { name: 'Undo' }).click();
   await expect.poll(() => onDisk('items').find((i) => i.id === 'j5-read').slot).toBe(9);
   await expect(page.locator('.proposal[data-status="undone"]')).toHaveCount(1);
   const sorted = (items) => JSON.stringify(items.toSorted((a, b) => a.id.localeCompare(b.id)));
-  check('Undo gave back items.json exactly as before Apply (T12 grade N1)', sorted(onDisk('items')) === sorted(before));
+  check('Undo gave back items.json exactly as before Apply (T12 grade N1)', sorted(onDisk('items')) === sorted(before), { before: JSON.parse(sorted(before)), after: JSON.parse(sorted(onDisk('items'))) });
 };
 
 const traced = async ({ check }) => {
