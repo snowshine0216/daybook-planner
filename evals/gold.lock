@@ -78,7 +78,7 @@
     "evals/graders/summary.mjs": "bca446dd0be0ae21ab9a25ec3fdb8e781e1c8020da83028c20902e394d7b01c5",
     "js/lib/availability.js": "9ba70fd00c2844ea7f0ac479d3d460676206039de6527c4247f62a1f1649989f",
     "js/lib/brief-facts.js": "3b37163f68e27506e077e2402529957270a52b3937baea98c5abe023671898e2",
-    "js/lib/brief-prompt.js": "b761498bcb0bb39746f66d38c9d4e383696e55459bd97bfe4654bc3ed22e8572",
+    "js/lib/brief-prompt.js": "935d61491b7534ce15138801124791462086b88c4c9339dd099dd2dc60bec335",
     "js/lib/brief-run.js": "1c85d5b606db1870ae6948dd09582ef9767101330e2b050f068b3c226d4a9dab",
     "js/lib/briefs.js": "2c24905740d50b81b9c1aac81bcaba2b530049c74ad6b84aab3da0ec68dd38ff",
     "js/lib/checkin.js": "badeb82b17acccdb3ef554ef680988271fea3f2a7627629542ffd766fd9fe408",
