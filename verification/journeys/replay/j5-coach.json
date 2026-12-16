@@ -27,7 +27,7 @@
         "choices": [
           {
             "message": {
-              "content": "{\"reply\": \"Thesis: 4h done of 20h planned. To catch up, move “Read paper” to this evening.\", \"proposal\": {\"summary\": \"Read paper tonight\", \"ops\": [{\"op\": \"move\", \"id\": \"j5-read\", \"date\": \"2026-12-16\", \"slot\": 19}]}}"
+              "content": "{\"reply\": \"Thesis: 4h done of 20h, but about 7.7h were expected by today, so you are behind 4h. Moving “Read paper” to 19:00 tonight keeps the evening for it.\", \"proposal\": {\"summary\": \"Read paper tonight\", \"ops\": [{\"op\": \"move\", \"id\": \"j5-read\", \"date\": \"2026-12-16\", \"slot\": 19}]}}"
             },
             "finish_reason": "stop"
           }

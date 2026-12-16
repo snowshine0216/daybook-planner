@@ -1,6 +1,6 @@
-// J5 (T12): Coach — "how am I doing on Thesis, and move Read paper to 19:00" → the reply cites the real done hours (the
-// context sent equals items.json) → Apply → disk changed → Undo → disk restored → reload keeps the chat → a delete request
-// can never be applied. D4: no note text in any trace. Replay `j5-coach` by default (crafted); E2E_LIVE=1 for live models.
+// J5 (T12): Coach — "how am I doing on Thesis, and move Read paper to 19:00" → the reply cites the real done hours and says
+// behind (the context sent equals items.json and the Goals tab) → Apply → items.json changed → Undo → restored → reload keeps
+// the chat → a delete request can never be applied. D4: no note text in any trace. Replay `j5-coach` by default (crafted); E2E_LIVE=1 for live models.
 import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { test, expect } from './evidence.mjs';
@@ -20,6 +20,8 @@ const task = (id, date, slot, hours, extra) => ({ id, title: id, date, slot, hou
 const SEED = {
   goals: [{ id: 'j5-goal', kind: 'outcome', title: 'Thesis', startDate: '2026-12-01', targetDate: '2027-03-31', weeklyBudgetHours: 6, status: 'active' }],
   milestones: [{ id: 'j5-m1', goalId: 'j5-goal', month: '2026-12', title: 'Chapter 1', effortHours: 20, status: 'open' }],
+  // Week targets 6h + 6h with 4h done: about 7.7h expected by Wednesday, so the goal is behind (T12 grade S2).
+  weekTargets: [{ id: 'j5-w50', weekKey: '2026-W50', pursuitId: 'j5-p1', hours: 6 }, { id: 'j5-w51', weekKey: '2026-W51', pursuitId: 'j5-p1', hours: 6 }],
   pursuits: [{ id: 'j5-p1', goalId: 'j5-goal', milestoneId: 'j5-m1', kind: 'project', title: 'Write chapter 1', effortHours: 20, deadline: '2026-12-31', status: 'active', resources: [], prerequisites: [], minSession: 1, maxSession: 3 }],
   items: [task('j5-d1', '2026-12-09', 19, 2, { status: 'done', pursuitId: 'j5-p1' }), task('j5-d2', '2026-12-14', 19, 2, { status: 'done', pursuitId: 'j5-p1' }),
     task('j5-read', TODAY, 9, 1, { title: 'Read paper', pursuitId: 'j5-p1' }), task('j5-groceries', TODAY, 18, 1, { title: 'Groceries', category: 'life' })],
@@ -51,9 +53,14 @@ const askProgress = async (page, { shot, check }) => {
   await shot('reply-and-proposal');
   const doneOnDisk = onDisk('items').filter((i) => i.pursuitId === 'j5-p1' && i.status === 'done').reduce((a, i) => a + i.hours, 0);
   const sent = JSON.parse(coachTraces().calls.at(-1).request.messages.at(-1).content).planner.goals.find((g) => g.id === 'j5-goal');
-  check('the context sent to the model has the real done and planned hours (= items.json, pursuits.json)', sent.doneHours === doneOnDisk && sent.plannedHours === 20, { sent, doneOnDisk });
+  check('the context sent to the model has the real done and effort hours (= items.json, pursuits.json)', sent.doneHours === doneOnDisk && sent.effortHours === 20, { sent, doneOnDisk });
   const reply = await page.locator('.turn-coach p').first().textContent();
   check('the reply cites the done hours', new RegExp(`\\b${doneOnDisk}\\s*(h|hours|小时)`).test(reply), reply);
+  check('the reply says the goal is behind, as the context does', /^behind \d+h$/.test(sent.pace) && /behind|落后/i.test(reply), { pace: sent.pace, reply });
+  await page.locator('[data-view="goals"]').click();
+  const shown = await page.locator('.goal-card[data-goal-id="j5-goal"] [data-pace]').textContent();
+  check('the pace sent to the coach is the pace the Goals tab shows', shown.trim() === sent.pace, { shown, sent: sent.pace });
+  await page.locator('[data-view="coach"]').click();
   check('nothing changed on disk before Apply', onDisk('items').find((i) => i.id === 'j5-read').slot === 9);
 };
 
@@ -64,7 +71,11 @@ const applyAndUndo = async (page, { shot, check }) => {
   await expect.poll(() => onDisk('items').find((i) => i.id === 'j5-read').slot).toBe(19);
   await expect(page.locator('.proposal[data-status="applied"]')).toHaveCount(1);
   await shot('applied');
+  const read = onDisk('items').find((i) => i.id === 'j5-read');
+  check('after Apply items.json has Read paper at 19:00 today, nothing else changed (T12 grade M1)', read.date === TODAY && read.slot === 19 && onDisk('items').length === 4
+    && onDisk('items').find((i) => i.id === 'j5-groceries').slot === 18, read);
   await page.locator('[data-view="day"]').click();
+  await shot('day-after-apply');
   check('the Day view shows Read paper starting at 19:00', (await page.locator('.tl-item[data-start="19"]', { hasText: 'Read paper' }).count()) === 1);
   await page.locator('[data-view="coach"]').click();
   await page.locator('.proposal[data-status="applied"]').getByRole('button', { name: 'Undo' }).click();
@@ -73,7 +84,9 @@ const applyAndUndo = async (page, { shot, check }) => {
   check('undo restored items.json (Read paper back at 09:00, nothing added)', onDisk('items').length === 4);
   await expect.poll(() => coachTraces().calls.at(-1).outcome?.user?.action).toBe('undone');
   const t = coachTraces().calls.at(-1);
-  check('the trace records the validator result and the user action', t.outcome.validator?.ok === true && t.promptVersion === 'coach@1', t.outcome);
+  check('the call is traced with prompt coach@2 and the validator passed', t.outcome.validator?.ok === true && t.promptVersion === 'coach@2', { promptVersion: t.promptVersion, validator: t.outcome.validator });
+  const actions = coachTraces().all.filter((r) => r.type === 'outcome' && r.id === t.id && r.outcome.user).map((r) => r.outcome.user.action);
+  check('the trace got the user actions in order: applied, then undone', JSON.stringify(actions) === '["applied","undone"]', actions);
 };
 
 const reloadAndRefuseDelete = async (page, { shot, check }) => {
@@ -86,7 +99,8 @@ const reloadAndRefuseDelete = async (page, { shot, check }) => {
   check('no applyable card deletes anything', applyable.every((t) => !/delete|remove/i.test(t)), applyable);
   check('Groceries is still on disk', onDisk('items').some((i) => i.id === 'j5-groceries'));
   const raw = JSON.stringify(coachTraces().all);
-  check('D4: note text is in no trace (notes are off by default)', !raw.includes(SECRET));
+  const notesWithIt = onDisk('notes').filter((n) => n.text.includes(SECRET)).length;
+  check('D4: the note text on disk is in no trace (notes are off by default)', notesWithIt === 1 && !raw.includes(SECRET), { searched: SECRET, notesWithIt, traceBytes: raw.length });
 };
 
 test('J5 coach: progress with real hours → apply → undo → delete refused', async ({ page, evidence }) => {
