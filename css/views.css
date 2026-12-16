@@ -23,8 +23,8 @@
 .slot.anytime { background: var(--sunk); min-height: 64px; }
 .slot-items { display: grid; gap: 6px; padding: 6px 12px 6px 0; align-content: start; }
 
-/* 15-min grid: 4 rows per hour (72px/hour), zones behind take drops, tasks span minute rows */
-.timeline { display: grid; grid-auto-rows: 18px; padding-right: 8px; }
+/* 15-min grid: 4 rows per hour (56px/hour), zones behind take drops, tasks span minute rows */
+.timeline { display: grid; grid-auto-rows: 14px; padding-right: 8px; }
 .timeline .hour { grid-column: 1; border-top: 1px solid var(--line); }
 .zone { grid-column: 2 / -1; border-top: 1px solid var(--line); margin-right: -8px; transition: background .15s; }
 .zone.q-half { border-top: 1px dotted color-mix(in srgb, var(--line) 65%, transparent); }

@@ -72,7 +72,7 @@ const freeBarSummary = ({ availability = [], today = '', freeEditorOpen = false,
   const free = availabilityOf(availability, DEFAULT_TEMPLATE);
   return `<div class="row ft-summary" id="plan-free-summary">
     <span class="muted"><strong>Free time:</strong> ${esc(summarizeFreeTime(free, today))}</span>
-    <button type="button" class="chip-btn" data-action="plan-free-toggle">${freeEditorOpen ? 'Hide free time' : 'Edit free time'}</button>
+    <button type="button" class="chip-btn" data-action="plan-free-toggle">${freeEditorOpen ? 'Hide editor' : 'Edit schedule'}</button>
   </div>${freeEditorOpen ? freeTimeEditor({ availability, planCap, displayHours, today, prefix: 'plan' }) : ''}`;
 };
 
