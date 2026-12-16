@@ -1,7 +1,7 @@
 // Coach grader (T15, deterministic, SPEC §7): the answer is {reply, proposal}; a proposal is given when a change was asked
 // for (and not when the user said not to), never deletes, passes the app's validator on the case's data (schema, ids,
 // pinned tasks, no overlap, no past hours), contains the asked-for change and leaves `untouched` ids alone. The reply quotes
-// only existing titles, cites the progress numbers asked for, and every hour amount in it is in the planner data.
+// only existing titles or planner values (e.g. the pace text), cites the progress numbers asked for, and every hour amount in it is in the planner data.
 import { parseCoach } from '../../js/lib/coach-prompt.js';
 import { validateProposal, OPS } from '../../js/lib/proposals.js';
 import { buildCoachContext } from '../../js/lib/context.js';
@@ -11,6 +11,7 @@ const HOURS = /(?<![\d.:\-/])(\d+(?:\.\d+)?)\s*(?:h\b|hrs?\b|hours?\b|个?小时
 const QUOTED = /["“]([^"”]{1,200})["”]/g;
 const numbersIn = (text) => (String(text).match(NUM) ?? []).map(Number);
 const valuesIn = (v) => (typeof v === 'number' ? [v] : typeof v === 'string' ? numbersIn(v) : v && typeof v === 'object' ? Object.values(v).flatMap(valuesIn) : []);
+const stringsIn = (v) => (typeof v === 'string' ? [v.toLowerCase()] : v && typeof v === 'object' ? Object.values(v).flatMap(stringsIn) : []);
 const titlesOf = (d) => [...d.items, ...d.goals, ...d.pursuits, ...d.milestones].map((x) => String(x.title).toLowerCase());
 const bare = (t) => t.trim().replace(/[.,;:!?。，；：！？]+$/, '').toLowerCase();
 
@@ -29,10 +30,11 @@ const proposalChecks = (c, proposal) => {
 
 const replyChecks = (c, reply, proposal) => {
   const { data, ctx, message } = c.input;
-  const known = new Set([...valuesIn(buildCoachContext(data, ctx)), ...numbersIn(message), ...opsOf(proposal).map((o) => Number(o?.hours))]);
+  const planner = buildCoachContext(data, ctx);
+  const known = new Set([...valuesIn(planner), ...numbersIn(message), ...opsOf(proposal).map((o) => Number(o?.hours))]);
   const said = numbersIn(reply);
   const quoted = [...reply.matchAll(QUOTED)].map((m) => bare(m[1]));
-  const titles = new Set([...titlesOf(data), bare(message)]);
+  const titles = new Set([...titlesOf(data), ...stringsIn(planner), bare(message)]);
   return [
     ...(c.expect.cites ?? []).map((any) => [`cites ${any.join(' or ')}`, any.some((n) => said.includes(n))]),
     ['quoted titles exist', quoted.every((t) => titles.has(t) || String(message).toLowerCase().includes(t))],

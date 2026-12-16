@@ -73,3 +73,9 @@ test('coach: a progress answer cites real hours; invented hours, an unknown quot
   assert.deepEqual(failed(gradeCoach(cn, { reply: '已完成3小时，应完成4.9小时。', proposal: { summary: 'x', ops: [move] } })), ['no proposal']);
   assert.deepEqual(gradeCoach(c, { proposal: null }), { pass: false, checks: [['answer is {"reply": ..., "proposal": ...}', false]], json: false });
 });
+
+test('coach: quoting a planner value (the pace text) is not a made-up title; a translated title still is (live run 2026-12-16-4)', () => {
+  const c = load('coach', 'c01-progress');
+  assert.deepEqual(failed(gradeCoach(c, { reply: 'You are behind on “Finish the thesis”: 3h done vs 4.9h. Pace says “behind 2h.”', proposal: null })), []);
+  assert.deepEqual(failed(gradeCoach(c, { reply: '目标“完成论文”已完成 3 小时，应到 4.9 小时。', proposal: null })), ['quoted titles exist']);
+});
