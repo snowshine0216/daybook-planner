@@ -54,17 +54,30 @@ const titleProblems = (text, facts) => {
   return [...text.matchAll(QUOTED)].map((m) => bare(m[1])).filter((t) => !known.has(t.toLowerCase())).map((t) => `“${t}” is not a task, pursuit or goal`);
 };
 
-// Done claims are read per clause, with the verb before or after the title, for every open task the facts name (T14 grade M1).
-const DONE = /\b(done|finished|completed?|wrapped up|ticked off|checked off|knocked out)\b/i;
-const NOT_DONE = /n't|\b(not|never|yet|still|left|remaining|open|pending)\b|to do/i;
-const CLAUSE = /[.;!?—–]|,\s*(?:while|but|and|so|whereas)\b|\s(?:while|but|whereas)\s/i;
+// A done claim (T14 re-grade D3) is (A) a past-tense verb followed by a list of titles — `you finished "A", "B", and "C"`,
+// `Done today: "A"` — or (B) titles followed by is/are … done — `"A" and "B" are both done`. A negation just before the verb
+// or a condition (once / after / if …) just before the claim makes it no claim; "get X done" and "with X done" are not claims.
+const QL = '["“][^"”]{1,200}["”]';
+const LIST = `${QL}(?:\\s*(?:,\\s*(?:and\\s+)?|,?\\s+and\\s+)${QL})*`;
+const VERB_FIRST = new RegExp(`\\b(?:finished|completed|wrapped up|ticked off|checked off|knocked out|got through|done|did)(?:\\s+today)?\\s*:?\\s*(${LIST})`, 'gi');
+const TITLES_FIRST = new RegExp(`(${LIST})\\s*,?\\s*(?:(?:which|that)\\s+)?(?:is|are|was|were|has been|have been)\\s+(?:(?:already|now|all|both)\\s+)*(?:done|finished|completed?)\\b`, 'gi');
+const NEGATED = /(?:n't|\bnot|\bnever)\s+(?:\S+\s+){0,2}$/i;
+const CONDITION = /\b(?:once|after|when|whenever|if|until|before|unless)\b(?:\s+\S+){0,3}\s*$/i;
+const NEXT_VERB = /^\s+(?:is|are|was|were|has|have|comes?|starts?|remains?|stays?|waits?|still)\b/i;
+const titlesOf = (span) => [...span.matchAll(QUOTED)].map((m) => bare(m[1]));
+
+const claims = (text, re, trimLast) => [...text.matchAll(re)].flatMap((m) => {
+  const before = text.slice(Math.max(0, m.index - 40), m.index);
+  if (CONDITION.test(before) || (trimLast && NEGATED.test(before))) return [];
+  const titles = titlesOf(m[1]);
+  return trimLast && titles.length > 1 && NEXT_VERB.test(text.slice(m.index + m[0].length)) ? titles.slice(0, -1) : titles;
+});
 const openTitles = (f) => [...(f.today ?? []), ...(f.open ?? [])].filter((b) => b.status === 'open').map((b) => b.title)
   .concat(f.top ?? [], f.overdue?.titles ?? [], (f.deferred ?? []).map((d) => d.title));
 const doneProblems = (text, facts) => {
   const open = new Set(openTitles(facts).map((t) => t.toLowerCase()));
   const outside = text.replace(/(["“])([^"”]{1,200}?)[.,;:!?]+(["”])/g, '$1$2$3'); // “Groceries.” → “Groceries”
-  const claimed = outside.split(CLAUSE).filter((c) => DONE.test(c) && !NOT_DONE.test(c))
-    .flatMap((c) => [...c.matchAll(QUOTED)].map((m) => bare(m[1]))).filter((t) => open.has(t.toLowerCase()));
+  const claimed = [...claims(outside, VERB_FIRST, true), ...claims(outside, TITLES_FIRST, false)].filter((t) => open.has(t.toLowerCase()));
   return [...new Set(claimed)].map((t) => `“${t}” is still open but the text calls it done`);
 };
 

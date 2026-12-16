@@ -96,3 +96,24 @@ test('M2: dates and times from the facts may be quoted whole; others are flagged
 test('M1: a full stop inside the quotes does not hide a done claim', () => {
   assert.deepEqual(checkBrief('You finished “Groceries.”', LIVE.evening), ['“Groceries” is still open but the text calls it done']);
 });
+
+// T14 re-grade D3: a done claim is (A) a past-tense verb followed by a list of titles, or (B) titles followed by is/are … done;
+// negations and conditions (once / after / when / if …) are not claims, and "get X done" / "with X done" are not either.
+const EVE = { kind: 'evening', done: [{ title: 'Standup', hours: 1 }, { title: 'Call the dentist', hours: 1 }], doneHours: 2,
+  open: [{ title: 'Groceries', time: '18:00', hours: 1, status: 'open' }, { title: 'Outline chapter 2', time: '19:00', hours: 1, status: 'open' }], deferred: [], notesToday: 0, goals: [] };
+const flagged = (text, facts) => checkBrief(text, facts).filter((p) => /still open/.test(p)).map((p) => p.match(/“(.+?)”/)[1]);
+test('D3: lists, a second clause without a comma, and the colon form are read as claims about exactly the titles they name', () => {
+  assert.deepEqual(flagged('Today you finished "Standup", "Call the dentist", and "Groceries".', EVE), ['Groceries']);
+  assert.deepEqual(flagged('You finished "Groceries" and still have "Outline chapter 2" at 19:00.', EVE), ['Groceries']);
+  assert.deepEqual(flagged('You completed "Groceries" and "Outline chapter 2" is pending.', EVE), ['Groceries']);
+  assert.deepEqual(flagged('You completed "Groceries"; "Outline chapter 2" is next.', EVE), ['Groceries']);
+  assert.deepEqual(flagged('Done today: "Standup" and "Groceries".', EVE), ['Groceries']);
+  assert.deepEqual(flagged('"Standup" and "Groceries" are both done.', EVE), ['Groceries']);
+  assert.deepEqual(flagged("You haven't finished \"Groceries\" yet, but \"Standup\" is done.", EVE), []);
+});
+test('D3: imperatives, conditions and "with X done" are not claims', () => {
+  const m = LIVE.morning;
+  ['Get "Groceries" done at 18:00.', 'Once "Groceries" is done, start "Outline chapter 2" at 19:00.', 'With "Standup" done, "Groceries" comes next at 18:00.',
+    '"Standup" is done and "Groceries" comes at 18:00.', 'Finish "Old report" today.', 'Try to get "Old report" done today.', 'After "Standup" is done, start with "Groceries".',
+    'Once you have finished "Groceries", start "Outline chapter 2".'].forEach((text) => assert.deepEqual(checkBrief(text, m), [], text));
+});
