@@ -41,6 +41,7 @@ export const bindEvents = ({ getState, setState, actions, dialogs, plan, ai, cop
     'review-kind': (d) => setState({ reviewKind: d.kind }),
     tag: (d) => { const s = getState(); go('notebook', { noteTag: s.view === 'notebook' && s.noteTag === d.tag ? '' : d.tag }); },
     'note-kind': (d) => setState({ noteKind: d.kind }),
+    'ov-goal': (d) => setState({ ovGoal: d.goal }),
     'note-goal': (d) => go('notebook', { noteLink: d.link, noteKind: '', noteTag: '', noteQuery: '' }),
     'goal-toggle': (d) => actions.toggleGoal(d.id),
     'goal-del': (d) => actions.deleteGoal(d.id),
@@ -129,6 +130,6 @@ export const bindEvents = ({ getState, setState, actions, dialogs, plan, ai, cop
   window.addEventListener('hashchange', () => {
     const v = location.hash.slice(1);
     const view = v === 'journal' ? 'notebook' : v;
-    if (['day', 'week', 'month', 'plan', 'goals', 'coach', 'notebook', 'review', 'traces'].includes(view) && view !== getState().view) go(view);
+    if (['day', 'week', 'month', 'plan', 'goals', 'coach', 'notebook', 'overview', 'review', 'traces'].includes(view) && view !== getState().view) go(view);
   });
 };

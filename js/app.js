@@ -23,7 +23,7 @@ import { enableResize } from './io/resize.js';
 import { openStore, openSample, COLLECTIONS } from './io/store.js';
 import { captureDrafts, restoreDrafts } from './io/preserve.js';
 
-const VIEWS = ['day', 'week', 'month', 'plan', 'goals', 'coach', 'notebook', 'review', 'traces'];
+const VIEWS = ['day', 'week', 'month', 'plan', 'goals', 'coach', 'notebook', 'overview', 'review', 'traces'];
 // Journal became Notebook (T11): old #journal bookmarks still land there.
 const hashView = () => { const h = location.hash.slice(1); return h === 'journal' ? 'notebook' : h; };
 const $ = (sel) => document.querySelector(sel);
@@ -45,6 +45,7 @@ const initialState = () => ({
   loaded: [],
   store: { kind: 'connecting', note: 'Opening your planner…' },
   noteQuery: '', noteTag: '', noteKind: '', noteLink: '', recallQuery: '',
+  ovQuery: '', ovStatus: 'open', ovGoal: '', ovWhen: '',
   editingNote: null, ai: null, aiAvailable: false, readOnly: false,
 });
 
