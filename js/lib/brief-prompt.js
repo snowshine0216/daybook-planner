@@ -73,18 +73,20 @@ const VERB_FIRST = new RegExp(`\\b(?:${VERBS})(?:\\s+today)?\\s*:?\\s*(${LIST})`
 const GOT_DONE = new RegExp(`\\b(?:got|had)\\s+(${LIST})\\s+done\\b`, 'gi');
 const TITLES_FIRST = new RegExp(`(${LIST})\\s*,?\\s*(?:(?:which|that)\\s+)?(?:is|are|was|were|has been|have been)\\s+(?:(?:already|now|all|both)\\s+)*(?:done|finished|completed?)\\b`, 'gi');
 const BARE = new RegExp(`(?:^|[.;!?:]\\s+)(${LIST})\\s*(?:[—–-]\\s*)?(?:(?:all|both)\\s+)?done\\b`, 'gi');
-// Chinese (T15 grade D4, N1): a claim needs 已 or 了 — 已完成 X, 完成了 X, X 也做完了, X 已经完成. Plans are not claims:
-// 把 X 完成, 要把 X 做完, X 完成后 (once done), X 还没做完.
+// Chinese (T15 grade D4, N1, R1, R2): a claim needs 已, 了 or the sentence ending on the verb — 已完成 X, 完成了 X,
+// X 也做完了, X 已经完成, X 完成。 Not claims: plans (把 X 完成, 都完成 X), X 完成后, X 还没做完, conditions (等/如果 X 完成了，…).
 const ZH_DONE = '(?:完成|做完|读完|写完|搞定|弄完)';
-const ZH_VERB_FIRST = new RegExp(`(?:(?:已经?|都)${ZH_DONE}了?|${ZH_DONE}了)\\s*(${LIST})`, 'g');
+const ZH_VERB_FIRST = new RegExp(`(?:已经?${ZH_DONE}了?|${ZH_DONE}了)\\s*(${LIST})`, 'g');
 const ZH_TITLES_FIRST = new RegExp(`(${LIST})\\s*(?=(?:(?:也|都|均|全部?)\\s*)*(?:已|${ZH_DONE}了))(?:(?:也|都|均|全部?|已经?)\\s*)*${ZH_DONE}`, 'g');
+const ZH_TITLES_END = new RegExp(`(?<![把将]\\s*)(${LIST})\\s*(?:(?:也|都|均|全部?)\\s*)*${ZH_DONE}(?=\\s*(?:[。！!.]|$))`, 'g');
+const ZH_CONDITION = /(?:等|如果|要是|假如|一旦|只要|待)[^。！？.!?]*$/;
 const NEGATED = /(?:n't|\bnot|\bnever)\s+(?:\S+\s+){0,2}$/i;
 const TO_BE = /\bto\s+(?:be\s+|get\s+)?$/i;
 const CONDITION = /\b(?:once|after|when|whenever|if|until|before|unless)\b(?:\s+\S+){0,3}\s*$/i;
 const NEXT_VERB = /^\s+(?:is|are|was|were|has|have|comes?|starts?|remains?|stays?|waits?|still)\b/i;
 const titlesOf = (span) => [...span.matchAll(QUOTED)].map((m) => bare(inner(m)));
 
-const notClaim = (before, rest, verbFirst) => (CONDITION.test(before) && /^[^.;!?]*,/.test(rest)) || /[?？]/.test(rest.match(/[.!?。！？]/)?.[0] ?? '')
+const notClaim = (before, rest, verbFirst) => (CONDITION.test(before) && /^[^.;!?]*,/.test(rest)) || ZH_CONDITION.test(before) || /[?？]/.test(rest.match(/[.!?。！？]/)?.[0] ?? '')
   || (verbFirst && (NEGATED.test(before) || TO_BE.test(before)));
 const claims = (text, re, verbFirst) => [...text.matchAll(re)].flatMap((m) => {
   const start = m.index + m[0].indexOf(m[0].trimStart());
@@ -109,7 +111,7 @@ const doneProblems = (text, facts) => {
   const quoted = quoteBare(text, [...titlesIn(facts), ...openTitles(facts)]);
   const outside = quoted.replace(QUOTED, (m) => m.replace(/[.,;:!?。，！？]+(?=.$)/u, '')); // “Groceries.” → “Groceries”
   const claimed = [...claims(outside, VERB_FIRST, true), ...claims(outside, GOT_DONE, false), ...claims(outside, TITLES_FIRST, false), ...claims(outside, BARE, false),
-    ...claims(outside, ZH_VERB_FIRST, false), ...claims(outside, ZH_TITLES_FIRST, false)].filter((t) => open.has(t.toLowerCase()));
+    ...claims(outside, ZH_VERB_FIRST, false), ...claims(outside, ZH_TITLES_FIRST, false), ...claims(outside, ZH_TITLES_END, false)].filter((t) => open.has(t.toLowerCase()));
   return [...new Set(claimed)].map((t) => `“${t}” is still open but the text calls it done`);
 };
 

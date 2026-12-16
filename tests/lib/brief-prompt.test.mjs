@@ -177,3 +177,11 @@ test('T15 N4: a name in 《》 must be part of a known title', () => {
   assert.deepEqual(checkBrief('今晚读《思考，快与慢》。', book), []);
   assert.deepEqual(titleIssues('目标《完成论文》落后。'), ['“完成论文” is not a task, pursuit or goal']);
 });
+
+// T15 focused re-grade R1 / R2: a Chinese condition is not a claim; a sentence ending on the verb is one.
+test('T15 R1/R2: 等/如果 … 完成了，… is a condition; 「X」完成。 and X 搞定！ are claims; 都完成 X (a plan) is not', () => {
+  const book = { ...FACTS, today: [{ title: '读《思考，快与慢》', hours: 1, status: 'open' }, { title: '买菜', hours: 1, status: 'open' }] };
+  const claims = (t) => checkBrief(t, book).filter((p) => /calls it done/.test(p)).length;
+  ['等「读《思考，快与慢》」读完了，再整理照片。', '如果「买菜」完成了，就早点休息。', '今天争取都完成「买菜」。'].forEach((t) => assert.equal(claims(t), 0, t));
+  ['「读《思考，快与慢》」完成。', '「买菜」都完成。', '读《思考，快与慢》搞定！'].forEach((t) => assert.equal(claims(t), 1, t));
+});
