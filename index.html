@@ -31,7 +31,7 @@
       <button type="button" data-view="month" aria-selected="false">Month</button>
       <button type="button" data-view="plan" aria-selected="false">Plan</button>
       <button type="button" data-view="goals" aria-selected="false">Goals</button>
-      <button type="button" data-view="journal" aria-selected="false">Journal</button>
+      <button type="button" data-view="notebook" aria-selected="false">Notebook</button>
       <button type="button" data-view="review" aria-selected="false">Review</button>
       <button type="button" data-view="traces" aria-selected="false">Traces</button>
     </nav>
@@ -59,8 +59,14 @@
       </form>
 
       <form id="capture" class="panel">
-        <label for="cap-text" class="plabel">Capture a thought <span class="for">for <span id="cap-target"></span></span></label>
-        <textarea id="cap-text" name="text" rows="3" maxlength="4000" placeholder="What's on your mind? Use #tags to group thoughts." required></textarea>
+        <label for="cap-text" class="plabel">Capture a note <span class="for">for <span id="cap-target"></span></span></label>
+        <textarea id="cap-text" name="text" rows="3" maxlength="4000" placeholder="A thought, a learning or a question. Use #tags to group notes." required></textarea>
+        <div class="row cap-meta">
+          <label class="sr" for="cap-kind">Kind</label>
+          <select id="cap-kind" name="kind"><option value="thought">Thought</option><option value="learning">Learning</option><option value="question">Question</option></select>
+          <label class="sr" for="cap-link">Linked to</label>
+          <select id="cap-link" name="link"><option value="">No link</option></select>
+        </div>
         <fieldset class="moods">
           <legend class="sr">Mood (optional)</legend>
           <label><input type="radio" name="mood" value="1"><span>Low</span></label>
@@ -69,7 +75,7 @@
           <label><input type="radio" name="mood" value="4"><span>Good</span></label>
           <label><input type="radio" name="mood" value="5"><span>Great</span></label>
         </fieldset>
-        <button class="btn" type="submit">Save thought</button>
+        <button class="btn" type="submit">Save note</button>
       </form>
 
       <div id="side-lists"></div>

@@ -120,3 +120,11 @@ body.is-dragging .tl-item, body.is-resizing .tl-item { pointer-events: none; }
 .jr-day { display: grid; gap: 8px; }
 .jr-day h2 { font-size: 20px; font-weight: 800; padding-top: 6px; }
 .jr-day h2 .link { font-size: 20px; text-decoration: none; padding: 0; }
+/* Notebook (T11): kind + link on notes, kind pills, capture meta row, goal card notes. */
+.note-link { font-size: 12px; padding: 1px 8px; border-radius: 10px; background: var(--sunk); color: var(--ink); overflow-wrap: anywhere; }
+.kind.k-learning { color: var(--health); }
+.kind.k-question { color: var(--work); }
+.kinds { display: flex; gap: 6px; flex-wrap: wrap; }
+.cap-meta select { flex: 1; min-width: 0; }
+.gc-notes summary { cursor: pointer; font-weight: 600; font-size: 14px; }
+.gc-notes ul { margin: 6px 0 0; padding-left: 18px; display: grid; gap: 4px; font-size: 14px; }

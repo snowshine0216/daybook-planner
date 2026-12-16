@@ -22,13 +22,15 @@ import { enableResize } from './io/resize.js';
 import { openStore, openSample, COLLECTIONS } from './io/store.js';
 import { captureDrafts, restoreDrafts } from './io/preserve.js';
 
-const VIEWS = ['day', 'week', 'month', 'plan', 'goals', 'journal', 'review', 'traces'];
+const VIEWS = ['day', 'week', 'month', 'plan', 'goals', 'notebook', 'review', 'traces'];
+// Journal became Notebook (T11): old #journal bookmarks still land there.
+const hashView = () => { const h = location.hash.slice(1); return h === 'journal' ? 'notebook' : h; };
 const $ = (sel) => document.querySelector(sel);
 const makeId = (prefix) => `${prefix}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
 const now = () => new Date().toISOString();
 
 const initialState = () => ({
-  view: VIEWS.includes(location.hash.slice(1)) ? location.hash.slice(1) : 'day',
+  view: VIEWS.includes(hashView()) ? hashView() : 'day',
   cursor: todayKey(),
   today: todayKey(),
   nowHour: new Date().getHours(),
@@ -40,7 +42,7 @@ const initialState = () => ({
   arrangement: null, planModel: 'deepseek-flash', planCap: 3, intakeRound: 0,
   loaded: [],
   store: { kind: 'connecting', note: 'Opening your planner…' },
-  journalQuery: '', journalTag: '', recallQuery: '',
+  noteQuery: '', noteTag: '', noteKind: '', noteLink: '', recallQuery: '',
   editingNote: null, ai: null, aiAvailable: false, readOnly: false,
 });
 
@@ -62,6 +64,15 @@ const createToast = (el) => {
   let store = null;
   const getState = () => state;
   const viewEl = $('#view');
+  // The capture form is static; only its link choices follow the data. Keep the user's pick across repaints.
+  const fillCapLink = (html) => {
+    const sel = $('#cap-link');
+    if (sel.dataset.html === html) return;
+    const keep = sel.value;
+    sel.innerHTML = html;
+    sel.dataset.html = html;
+    sel.value = [...sel.options].some((o) => o.value === keep) ? keep : '';
+  };
 
   const paint = () => {
     const out = renderApp(state);
@@ -70,12 +81,13 @@ const createToast = (el) => {
     restoreDrafts(viewEl, drafts);
     $('#side-lists').innerHTML = out.side;
     $('#foot').innerHTML = out.foot;
+    fillCapLink(out.capLinks);
     $('#period-label').textContent = out.label;
     document.querySelectorAll('[data-view]').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.view === state.view)));
     const target = targetDate();
     $('#qa-day-opt').textContent = `To ${formatShort(target)}`;
     $('#cap-target').textContent = formatShort(target);
-    $('.nav-dates').hidden = ['journal', 'plan', 'goals', 'traces'].includes(state.view);
+    $('.nav-dates').hidden = ['notebook', 'plan', 'goals', 'traces'].includes(state.view);
   };
   const setState = (patch) => {
     state = { ...state, ...(typeof patch === 'function' ? patch(state) : patch) };

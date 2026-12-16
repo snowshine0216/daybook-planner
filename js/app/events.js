@@ -3,6 +3,7 @@ import { shiftPeriod, todayKey } from '../lib/dates.js';
 import { reviewRange } from './render.js';
 import { planHandlers, planForms, planChange } from './plan-events.js';
 import { goalsHandlers, goalsChange, planFileChange } from './goals-events.js';
+import { parseLink } from '../lib/notebook.js';
 
 const VIEW_UNIT = { day: 'day', week: 'week', month: 'month' };
 
@@ -37,7 +38,9 @@ export const bindEvents = ({ getState, setState, actions, dialogs, plan, ai, cop
     defer: (d) => dialogs.openDefer(d.id),
     'open-day': (d) => d.date && go('day', { cursor: d.date }),
     'review-kind': (d) => setState({ reviewKind: d.kind }),
-    tag: (d) => { const s = getState(); go('journal', { journalTag: s.view === 'journal' && s.journalTag === d.tag ? '' : d.tag }); },
+    tag: (d) => { const s = getState(); go('notebook', { noteTag: s.view === 'notebook' && s.noteTag === d.tag ? '' : d.tag }); },
+    'note-kind': (d) => setState({ noteKind: d.kind }),
+    'note-goal': (d) => go('notebook', { noteLink: d.link, noteKind: '', noteTag: '', noteQuery: '' }),
     'goal-toggle': (d) => actions.toggleGoal(d.id),
     'goal-del': (d) => actions.deleteGoal(d.id),
     'note-del': (d) => actions.deleteNote(d.id),
@@ -77,8 +80,10 @@ export const bindEvents = ({ getState, setState, actions, dialogs, plan, ai, cop
     capture: (f) => {
       const input = f.elements.namedItem('text');
       const mood = Number(value(f, 'mood')) || null;
-      actions.capture(input.value, targetDate(), mood);
+      actions.capture({ text: input.value, date: targetDate(), mood, kind: value(f, 'kind'), link: parseLink(value(f, 'link')) });
       input.value = '';
+      f.elements.namedItem('kind').value = 'thought';
+      f.elements.namedItem('link').value = '';
       f.querySelectorAll('input[name=mood]').forEach((r) => { r.checked = false; });
     },
     goal: (f) => {
@@ -89,7 +94,7 @@ export const bindEvents = ({ getState, setState, actions, dialogs, plan, ai, cop
     reflect: (f) => actions.saveReview(reviewRange(getState()), {
       wins: value(f, 'wins'), blockers: value(f, 'blockers'), focus: value(f, 'focus'),
     }),
-    'note-edit': (f) => { actions.saveNote(f.dataset.id, value(f, 'text')); setState({ editingNote: null }); },
+    'note-edit': (f) => { actions.saveNote(f.dataset.id, value(f, 'text'), { kind: value(f, 'kind'), link: parseLink(value(f, 'link')) }); setState({ editingNote: null }); },
     ...planForms({ getState, plan }),
     'trace-label-form': (f) => { plan.traces.addLabel(f.dataset.id, value(f, 'label')).then(focusLabel); f.reset(); },
   };
@@ -119,6 +124,7 @@ export const bindEvents = ({ getState, setState, actions, dialogs, plan, ai, cop
 
   window.addEventListener('hashchange', () => {
     const v = location.hash.slice(1);
-    if (['day', 'week', 'month', 'plan', 'goals', 'journal', 'review', 'traces'].includes(v) && v !== getState().view) go(v);
+    const view = v === 'journal' ? 'notebook' : v;
+    if (['day', 'week', 'month', 'plan', 'goals', 'notebook', 'review', 'traces'].includes(view) && view !== getState().view) go(view);
   });
 };

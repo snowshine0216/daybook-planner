@@ -43,7 +43,7 @@ const daySummary = (list) => {
   return list.length ? `<p class="day-sum"><b>${done}</b> of ${list.length} done</p>` : '<p class="day-sum">Nothing planned yet</p>';
 };
 
-export const dayView = ({ key, items, notes, today, nowHour, isEmpty, editingNote }) => {
+export const dayView = ({ key, items, notes, today, nowHour, isEmpty, editingNote, ctx }) => {
   const list = itemsOn(items, key);
   const anytime = list.filter((i) => !Number.isInteger(i.slot));
   return `${isEmpty ? emptyCallout() : ''}
@@ -57,7 +57,7 @@ export const dayView = ({ key, items, notes, today, nowHour, isEmpty, editingNot
   </section>
   <section class="thoughts" aria-label="Thoughts">
     <h2>Thoughts</h2>
-    ${noteList(notesOn(notes, key), editingNote, 'No thoughts for this day yet. Capture one on the left.')}
+    ${noteList(notesOn(notes, key), editingNote, 'No notes for this day yet. Capture one on the left.', ctx)}
   </section>
 </div>`;
 };

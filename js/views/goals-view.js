@@ -4,6 +4,7 @@ import { goalProgress, paceLabel, burnup, milestoneProgress } from '../lib/progr
 import { treePanel } from './roadmap-tree.js';
 import { MODELS } from './plan-models.js';
 import { planFilePanel } from './plan-file.js';
+import { goalNotes } from './goal-notes.js';
 
 const options = (current) => MODELS.map(([v, label]) => `<option value="${esc(v)}"${v === current ? ' selected' : ''}>${esc(label)}</option>`).join('');
 const statusLine = (r) => (r?.status === 'running' ? 'Breaking it down (a slow model can take a few minutes), then checking every month and week…'
@@ -50,12 +51,12 @@ const goalCard = (g, data, ctx) => {
   return `<section class="panel goal-card" data-goal-id="${esc(g.id)}"><div class="row"><h2 class="sec">${esc(g.title)}</h2><span class="spacer"></span>
     <span class="tag ${TAG[p.status]}" data-pace="${p.status}">${esc(paceLabel(p))}</span></div>
     <p class="muted">Done <b>${p.done}h</b> of ${p.expected}h expected by today · overall ${p.done} / ${p.planned}h · target ${esc(g.targetDate)} · ${g.weeklyBudgetHours}h/week</p>
-    <div class="bar"><i style="width:${Math.min(100, Math.round((p.done / Math.max(1, p.planned)) * 100))}%"></i></div>${burnSvg(burnup(g, data, ctx))}${msList(g, data)}</section>`;
+    <div class="bar"><i style="width:${Math.min(100, Math.round((p.done / Math.max(1, p.planned)) * 100))}%"></i></div>${burnSvg(burnup(g, data, ctx))}${msList(g, data)}${goalNotes(g, data.notes, data)}</section>`;
 };
 
-export const goalsView = ({ goals, milestones, pursuits, items, weekTargets, roadmap, roadmapModel, rmZoom, round, ctx, planImport = null }) => {
+export const goalsView = ({ goals, milestones, pursuits, items, weekTargets, roadmap, roadmapModel, rmZoom, round, ctx, planImport = null, notes = [] }) => {
   const outcome = goals.filter((g) => g.kind === 'outcome');
-  const data = { milestones, pursuits, items, weekTargets };
+  const data = { milestones, pursuits, items, weekTargets, notes };
   const open = roadmap?.status === 'ready' || roadmap?.status === 'accepting';
   return `<div class="plan goals-page"><div class="gp-left">${roadmapPanel(roadmap, roadmapModel, round)}${planFilePanel(planImport)}</div>
   <div class="gp-right">${outcome.length ? `<div class="goal-cards">${outcome.map((g) => goalCard(g, data, ctx)).join('')}</div>` : ''}

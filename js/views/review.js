@@ -46,12 +46,12 @@ const recallHit = (r) => `<li><button type="button" class="hit" data-action="ope
   <span class="kind k-${r.kind}">${capitalize(r.kind)}</span><span class="txt">${esc(r.text.length > 140 ? `${r.text.slice(0, 140)}…` : r.text)}</span><span class="when">${r.date ? esc(formatShort(r.date)) : 'Inbox'}</span>
 </button></li>`;
 
-const recallBlock = (query, results, past) => `<section class="rv-recall">
+const recallBlock = (query, results, past, ctx) => `<section class="rv-recall">
   <h2>Recall</h2>
   <label class="sr" for="recall-q">Search everything</label>
-  <input id="recall-q" type="search" data-bind="recallQuery" value="${esc(query)}" placeholder="Search tasks, thoughts, reasons and reflections" autocomplete="off">
+  <input id="recall-q" type="search" data-bind="recallQuery" value="${esc(query)}" placeholder="Search tasks, notes, reasons and reflections" autocomplete="off">
   ${query.trim().length >= 2 ? (results.length ? `<ul class="hits">${results.map(recallHit).join('')}</ul>` : '<p class="empty">Nothing found.</p>') : ''}
-  ${past.length ? `<div class="otd">${past.map((g) => `<div class="otd-g"><h3>${g.label} <span>${esc(formatShort(g.key))}</span></h3>${noteList(g.notes, null, '')}</div>`).join('')}</div>` : ''}
+  ${past.length ? `<div class="otd">${past.map((g) => `<div class="otd-g"><h3>${g.label} <span>${esc(formatShort(g.key))}</span></h3>${noteList(g.notes, null, '', ctx)}</div>`).join('')}</div>` : ''}
 </section>`;
 
 export const reviewView = (m) => `<div class="rv">
@@ -70,6 +70,6 @@ export const reviewView = (m) => `<div class="rv">
     ${reflectForm(m.range, m.review)}
     ${m.aiAvailable ? aiBlock(m.ai, m.range, m.review) : ''}
   </div>
-  <section class="rv-thoughts"><h2>Thoughts this ${m.range.kind} <span class="count">${m.notes.length}</span></h2>${noteList(m.notes, m.editingNote, 'No thoughts captured in this period.')}</section>
-  ${recallBlock(m.recallQuery, m.recallResults, m.past)}
+  <section class="rv-thoughts"><h2>Notes this ${m.range.kind} <span class="count">${m.notes.length}</span></h2>${noteList(m.notes, m.editingNote, 'No notes captured in this period.', m.noteCtx)}</section>
+  ${recallBlock(m.recallQuery, m.recallResults, m.past, m.noteCtx)}
 </div>`;

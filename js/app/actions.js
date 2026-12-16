@@ -79,13 +79,13 @@ export const createActions = ({ getState, setState, getStore, toast, makeId, now
       toast(`Deleted “${i.title}”.`, () => put('items', i));
     },
     defer: (id, opts) => { const i = find('items', id); if (i) putItem(deferItem(i, opts, now()), 'Deferred.'); },
-    capture: (text, date, mood) => { if (text.trim()) put('notes', newNote({ text, date, mood }, now(), makeId('note'))); },
-    saveNote: (id, text) => { const n = find('notes', id); if (n && text.trim()) put('notes', editNote(n, text, now())); },
+    capture: (fields) => { if (fields.text.trim()) put('notes', newNote(fields, now(), makeId('note'))); },
+    saveNote: (id, text, meta) => { const n = find('notes', id); if (n && text.trim()) put('notes', editNote(n, text, now(), meta)); },
     deleteNote: (id) => {
       const n = find('notes', id);
       if (!n) return;
       remove('notes', id);
-      toast('Thought deleted.', () => put('notes', n));
+      toast('Note deleted.', () => put('notes', n));
     },
     addGoal: (period, key, title) => { if (title.trim()) put('goals', newGoal({ period, key, title }, now(), makeId('goal'))); },
     toggleGoal: (id) => { const g = find('goals', id); if (g) put('goals', toggleGoal(g, now())); },

@@ -7,7 +7,8 @@ import { periodStats, dailySeries } from '../lib/stats.js';
 import { dayView } from '../views/day.js';
 import { weekView } from '../views/week.js';
 import { monthView } from '../views/month.js';
-import { journalView } from '../views/journal.js';
+import { notebookView } from '../views/notebook.js';
+import { noteCtx, linkOptions } from '../views/thoughts.js';
 import { reviewView } from '../views/review.js';
 import { planView } from '../views/plan.js';
 import { goalsView } from '../views/goals-view.js';
@@ -29,6 +30,7 @@ export const reviewModel = (s) => {
     ai: s.ai?.rangeId === range.id ? s.ai : null,
     aiAvailable: s.aiAvailable,
     editingNote: s.editingNote,
+    noteCtx: noteCtx(s),
     recallQuery: s.recallQuery,
     recallResults: recall(s.recallQuery, s),
     past: onThisDay(s.notes, s.today),
@@ -38,7 +40,7 @@ export const reviewModel = (s) => {
 export const periodLabel = (s) => {
   if (s.view === 'week') return formatRange(periodRange('week', s.cursor));
   if (s.view === 'month') return formatRange(periodRange('month', s.cursor));
-  if (s.view === 'journal') return 'All thoughts';
+  if (s.view === 'notebook') return 'Thoughts, learnings and questions';
   if (s.view === 'plan') return 'Goals and pursuits';
   if (s.view === 'goals') return 'Goals and roadmap';
   if (s.view === 'traces') return 'LLM calls: time, cost and what went wrong';
@@ -51,20 +53,23 @@ const mainView = (s) => {
   const common = { key: s.cursor, items: s.items, goals: s.goals, today: s.today };
   if (s.view === 'week') return weekView(common);
   if (s.view === 'month') return monthView(common);
-  if (s.view === 'journal') return journalView({ notes: s.notes, query: s.journalQuery, tag: s.journalTag, editingNote: s.editingNote });
+  if (s.view === 'notebook') return notebookView({ notes: s.notes, editingNote: s.editingNote, data: s, ctx: noteCtx(s),
+    filters: { query: s.noteQuery, tag: s.noteTag, kind: s.noteKind, link: s.noteLink } });
   if (s.view === 'review') return reviewView(reviewModel(s));
   if (s.view === 'plan') return planView({ pursuits: s.pursuits, items: s.items, intake: s.intake, intakeModel: s.intakeModel, editingPursuit: s.editingPursuit,
     arrangement: s.arrangement, planModel: s.planModel, planCap: s.planCap, intakeRound: s.intakeRound, today: s.today, nowHour: s.nowHour });
   if (s.view === 'traces') return tracesView({ traces: s.traces, filters: s.traceFilters, open: s.traceOpen, status: s.tracesStatus === 'ready' ? 'ready' : 'loading', today: s.today });
   if (s.view === 'goals') return goalsView({ goals: s.goals, milestones: s.milestones, pursuits: s.pursuits, items: s.items, weekTargets: s.weekTargets,
-    roadmap: s.roadmap, roadmapModel: s.roadmapModel, rmZoom: s.rmZoom, round: s.roadmapRound, ctx: roadmapCtx(s), planImport: s.planImport });
+    roadmap: s.roadmap, roadmapModel: s.roadmapModel, rmZoom: s.rmZoom, round: s.roadmapRound, ctx: roadmapCtx(s), planImport: s.planImport, notes: s.notes });
   const isEmpty = ['items', 'notes'].every((n) => s.loaded.includes(n)) && s.items.length === 0 && s.notes.length === 0;
-  return dayView({ ...common, notes: s.notes, nowHour: s.nowHour, isEmpty, editingNote: s.editingNote });
+  return dayView({ ...common, notes: s.notes, nowHour: s.nowHour, isEmpty, editingNote: s.editingNote, ctx: noteCtx(s) });
 };
 
 export const renderApp = (s) => ({
   label: periodLabel(s),
   view: mainView(s),
   side: s.store.kind === 'connecting' ? '' : sideLists({ overdue: overdueItems(s.items, s.today), inbox: inboxItems(s.items) }),
+  // New notes go to the selected day in Day view, otherwise today (same rule as app.js targetDate).
+  capLinks: linkOptions(noteCtx(s).targets(s.view === 'day' ? s.cursor : s.today), ''),
   foot: footView({ store: s.store, readOnly: s.readOnly, hasSamples: s.items.some((i) => i.sample) || s.notes.some((n) => n.sample) }),
 });
