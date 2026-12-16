@@ -131,3 +131,35 @@ test('D9: "to be done: …", "still to get done: …" and questions are not clai
     'Have you finished "Groceries" yet?', 'Did "Groceries" get done?', 'Once you have finished "Groceries", start "Outline chapter 2".']
     .forEach((text) => assert.deepEqual(flagged(text, EVE), [], text));
 });
+
+// T15 grade D1 / D2 / D4: Chinese quote marks, Chinese length, titles named without quotes, Chinese done claims.
+const titleIssues = (text) => checkBrief(text, FACTS).filter((p) => /is not a task/.test(p));
+const doneIssues = (text) => checkBrief(text, FACTS).filter((p) => /calls it done/.test(p));
+
+test('T15 D1: titles in 「」 or 『』 are checked like titles in double quotes; 《》 inside a quoted title is part of it', () => {
+  assert.deepEqual(titleIssues('目标「完成论文」落后。'), ['“完成论文” is not a task, pursuit or goal']);
+  assert.deepEqual(titleIssues('「写引言」和『开会』。').length, 2);
+  assert.deepEqual(titleIssues('「Thesis」落后，先做『Draft intro』。'), []);
+  const book = { ...FACTS, today: [{ title: '读《思考，快与慢》', time: '20:00', hours: 1, status: 'open' }] };
+  assert.deepEqual(checkBrief('"读《思考，快与慢》"仍开放，安排在20:00。', book), []); // live run e03, both models
+});
+
+test('T15 D2: Chinese characters count toward the length (two characters = one word)', () => {
+  const long = '今天先把论文的引言写好再去休息一下'.repeat(15); // 255 characters
+  assert.match(checkBrief(long, FACTS).at(-1), /^128 words \(the limit is 120\)$/);
+  assert.deepEqual(checkBrief('今天先把论文的引言写好再去休息一下'.repeat(13), FACTS), []);
+  assert.deepEqual(checkBrief(`${'word '.repeat(100)}${'好'.repeat(40)}`, FACTS), []);
+});
+
+test('T15 D4: an open task called done without quotes is caught; a done task, a negation or a plan is not', () => {
+  assert.deepEqual(doneIssues('You already finished Draft intro and Standup.'), ['“Draft intro” is still open but the text calls it done']);
+  assert.equal(doneIssues('Draft intro is done.').length, 1);
+  assert.deepEqual([doneIssues('You have not finished Draft intro yet.'), doneIssues('Start with Draft intro at 19:00.'), doneIssues('Once Draft intro is done, rest.')], [[], [], []]);
+});
+
+test('T15 D4: Chinese done claims are caught; not yet, once-done and done tasks are not', () => {
+  ['「Draft intro」已经完成了。', '『Draft intro』也做完了。', '你已完成「Draft intro」。', 'Draft intro 和 Old report 都搞定了。']
+    .forEach((t) => assert.ok(doneIssues(t).some((p) => p.includes('Draft intro')), t));
+  ['「Draft intro」还没做完。', '完成「Draft intro」后再休息。', '「Draft intro」完成后再休息。', '「Standup」已经完成了。']
+    .forEach((t) => assert.deepEqual(doneIssues(t), [], t));
+});
