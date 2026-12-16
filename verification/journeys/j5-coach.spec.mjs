@@ -64,7 +64,17 @@ const askProgress = async (page, { shot, check }) => {
   check('nothing changed on disk before Apply', onDisk('items').find((i) => i.id === 'j5-read').slot === 9);
 };
 
-const applyAndUndo = async (page, { shot, check }) => {
+const onDay = async (page, { shot, check }) => {
+  await page.locator('[data-view="day"]').click();
+  await page.locator('.tl-item[data-start="19"]').evaluate((el) => el.scrollIntoView({ block: 'center' }));
+  await shot('day-after-apply');
+  check('the Day view shows Read paper starting at 19:00', (await page.locator('.tl-item[data-start="19"]', { hasText: 'Read paper' }).count()) === 1);
+  await page.locator('[data-view="coach"]').click();
+};
+
+// before = items.json before Apply: every other task must stay byte-equal, and Undo must give back exactly this (T12 grade N1).
+const others = (items) => JSON.stringify(items.filter((i) => i.id !== 'j5-read').toSorted((a, b) => a.id.localeCompare(b.id)));
+const applyAndUndo = async (page, { shot, check }, before) => {
   const card = page.locator('.proposal[data-status="proposed"]').first();
   await expect(card).toContainText('Read paper');
   await card.getByRole('button', { name: 'Apply' }).click();
@@ -72,22 +82,20 @@ const applyAndUndo = async (page, { shot, check }) => {
   await expect(page.locator('.proposal[data-status="applied"]')).toHaveCount(1);
   await shot('applied');
   const read = onDisk('items').find((i) => i.id === 'j5-read');
-  check('after Apply items.json has Read paper at 19:00 today, nothing else changed (T12 grade M1)', read.date === TODAY && read.slot === 19 && onDisk('items').length === 4
-    && onDisk('items').find((i) => i.id === 'j5-groceries').slot === 18, read);
-  await page.locator('[data-view="day"]').click();
-  await shot('day-after-apply');
-  check('the Day view shows Read paper starting at 19:00', (await page.locator('.tl-item[data-start="19"]', { hasText: 'Read paper' }).count()) === 1);
-  await page.locator('[data-view="coach"]').click();
+  check('after Apply items.json has Read paper at 19:00 today and every other task unchanged (T12 grade M1, N1)', read.date === TODAY && read.slot === 19
+    && others(onDisk('items')) === others(before), read);
+  await onDay(page, { shot, check });
   await page.locator('.proposal[data-status="applied"]').getByRole('button', { name: 'Undo' }).click();
   await expect.poll(() => onDisk('items').find((i) => i.id === 'j5-read').slot).toBe(9);
   await expect(page.locator('.proposal[data-status="undone"]')).toHaveCount(1);
-  check('undo restored items.json (Read paper back at 09:00, nothing added)', onDisk('items').length === 4);
+  const sorted = (items) => JSON.stringify(items.toSorted((a, b) => a.id.localeCompare(b.id)));
+  check('Undo gave back items.json exactly as before Apply (T12 grade N1)', sorted(onDisk('items')) === sorted(before));
 };
 
 const traced = async ({ check }) => {
   await expect.poll(() => coachTraces().calls.at(-1).outcome?.user?.action).toBe('undone');
   const t = coachTraces().calls.at(-1);
-  check('the call is traced with prompt coach@2 and the validator passed', t.outcome.validator?.ok === true && t.promptVersion === 'coach@2', { promptVersion: t.promptVersion, validator: t.outcome.validator });
+  check('the call is traced with prompt coach@3 and the validator passed', t.outcome.validator?.ok === true && t.promptVersion === 'coach@3', { promptVersion: t.promptVersion, validator: t.outcome.validator });
   const actions = coachTraces().all.filter((r) => r.type === 'outcome' && r.id === t.id && r.outcome.user).map((r) => r.outcome.user.action);
   check('the trace got the user actions in order: applied, then undone', JSON.stringify(actions) === '["applied","undone"]', actions);
 };
@@ -110,7 +118,7 @@ test('J5 coach: progress with real hours → apply → undo → delete refused',
   test.setTimeout(600_000);
   await seed(page);
   await askProgress(page, evidence);
-  await applyAndUndo(page, evidence);
+  await applyAndUndo(page, evidence, onDisk('items'));
   await traced(evidence);
   await reloadAndRefuseDelete(page, evidence);
 });
