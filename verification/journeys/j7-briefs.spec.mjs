@@ -8,7 +8,9 @@ import { foldTraces } from '../../js/lib/traces.js';
 
 const DATA = process.env.DAYBOOK_DATA_DIR;
 const WED = '2026-12-16';
+const THU = '2026-12-17';
 const SUN = '2026-12-20';
+const LONG = 'Readthewholeappendixofthethesisbeforefriday'.repeat(2);
 const SECRET = 'SECRET-J7 note text';
 const onDisk = (name) => (existsSync(join(DATA, `${name}.json`)) ? JSON.parse(readFileSync(join(DATA, `${name}.json`), 'utf8')) : []);
 const traceRecords = () => readdirSync(join(DATA, 'traces')).filter((f) => f.endsWith('.jsonl'))
@@ -23,7 +25,7 @@ const SEED = {
   pursuits: [{ id: 'j7-p1', goalId: 'j7-goal', milestoneId: 'j7-m1', kind: 'project', title: 'Write chapter 1', effortHours: 12, deadline: '2027-01-31', status: 'active', resources: [], prerequisites: [], minSession: 1, maxSession: 2 }],
   weekTargets: [{ id: 'j7-w51', weekKey: '2026-W51', pursuitId: 'j7-p1', hours: 3 }, { id: 'j7-w52', weekKey: '2026-W52', pursuitId: 'j7-p1', hours: 4 }],
   items: [task('j7-pages', 'Morning pages', WED, 8, 1, { status: 'done' }), task('j7-draft', 'Draft intro', WED, 19, 2, { pursuitId: 'j7-p1' }),
-    task('j7-groceries', 'Groceries', WED, 18, 1), task('j7-old', 'Old report', '2026-12-10', 10, 1)],
+    task('j7-groceries', 'Groceries', WED, 18, 1), task('j7-old', 'Old report', '2026-12-10', 10, 1), task('j7-long', LONG, THU, 20, 1)],
   notes: [{ id: 'j7-note', text: SECRET, date: WED, kind: 'thought', link: null, tags: [], createdAt: 'x', updatedAt: 'x' }],
   briefs: [], availability: [], settings: [], // settings cleared: briefs on, as by default
 };
@@ -76,6 +78,32 @@ const evening = async (page, { shot, check }) => {
   await shot('evening');
 };
 
+// M4/N3/N4 (T14 grade): two tabs open Thursday 07:30 at the same time at 390px. One claim, one generation (one plan
+// traceId; a repair shares it); a tab that saw the pending record catches up when it becomes visible; no sideways scroll.
+const thursdayPlans = () => new Set(foldTraces(traceRecords()).filter((t) => t.job === 'brief.morning' && JSON.stringify(t.request).includes(THU)).map((t) => t.traceId));
+const openTab = async (page, bad) => {
+  const t = await page.context().newPage();
+  t.on('response', (r) => { if (r.status() >= 400 && !(r.status() === 409 && /\/api\/data\/briefs\//.test(r.url()))) bad.push(`${r.status()} ${r.url()}`); });
+  t.on('pageerror', (e) => bad.push(String(e)));
+  await t.setViewportSize({ width: 390, height: 844 });
+  await t.clock.setFixedTime(new Date(`${THU}T07:30:00+08:00`));
+  return t;
+};
+const twoTabs = async (page, { check, dir }) => {
+  const bad = [];
+  const tabs = [await openTab(page, bad), await openTab(page, bad)];
+  await Promise.all(tabs.map((t) => t.goto('/')));
+  await expect.poll(() => onDisk('briefs').find((b) => b.id === `morning:${THU}`)?.status).toBe('ready');
+  for (const t of tabs) await t.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+  for (const t of tabs) await expect(t.locator('.brief[data-brief="morning"]')).toHaveAttribute('data-status', 'ready');
+  check('two tabs at once: one Thursday morning record and one generation (one plan id) in the traces', onDisk('briefs').filter((b) => b.id === `morning:${THU}`).length === 1 && thursdayPlans().size === 1, [...thursdayPlans()]);
+  const widths = await Promise.all(tabs.map((t) => t.evaluate(() => [document.documentElement.scrollWidth, ...[...document.querySelectorAll('.brief')].map((b) => b.scrollWidth - b.clientWidth)])));
+  check('390px: an unbroken task title wraps inside the card (no sideways scroll)', widths.every(([w, ...over]) => w <= 390 && over.every((o) => o <= 0)), widths);
+  await tabs[0].screenshot({ path: join(dir, 'two-tabs-390.png'), fullPage: true });
+  check('the two tabs had no errors (a 409 on the lost claim is the expected answer)', bad.length === 0, bad);
+  await Promise.all(tabs.map((t) => t.close()));
+};
+
 const nextWeekHours = () => onDisk('items').filter((i) => i.pursuitId === 'j7-p1' && i.date >= '2026-12-21' && i.date <= '2026-12-27').reduce((a, i) => a + i.hours, 0);
 const sunday = async (page, { shot, check }) => {
   await at(page, `${SUN}T09:00:00+08:00`);
@@ -101,6 +129,7 @@ test('J7 briefs: one per period after reloads, evening summary, Sunday check-in 
   await morning(page, evidence);
   await regenerate(page, evidence);
   await evening(page, evidence);
+  await twoTabs(page, evidence);
   await sunday(page, evidence);
   const leaked = traceRecords().filter((r) => String(r.job ?? '').startsWith('brief.') && JSON.stringify(r).includes(SECRET));
   evidence.check('D4: no note text in any brief trace', leaked.length === 0, leaked.length);
