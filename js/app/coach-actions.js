@@ -1,7 +1,7 @@
 // Coach actions (T12): send a message (LLM via the gateway) → reply + checked proposal → apply / dismiss / undo.
 // Store writes only here. The proposal is checked again against the current data before it is applied.
 import { buildCoachContext } from '../lib/context.js';
-import { buildCoachMessages, parseCoach, COACH_VERSION } from '../lib/coach-prompt.js';
+import { buildCoachMessages, parseCoach, COACH_VERSION, COACH_REPAIR } from '../lib/coach-prompt.js';
 import { validateProposal } from '../lib/proposals.js';
 import { applyOps, undoOps } from './proposal-apply.js';
 import { newChat, addTurns, updateTurn, latestChat, historyOf } from '../lib/chats.js';
@@ -15,8 +15,6 @@ const checked = (raw, s) => {
   return { summary: String(raw.summary ?? '').slice(0, 200), ops: v.ops, errors: v.errors, status: v.ok ? 'proposed' : 'invalid' };
 };
 
-const REPAIR = { role: 'user', content: 'Your last answer was not valid JSON. Answer again with only the JSON object {"reply": ..., "proposal": ...}.' };
-
 // One repair round for a non-JSON answer (live: deepseek once sent an empty body), in the same trace as the first call.
 const ask = async (deps, chat, text, model) => {
   const s = deps.getState();
@@ -25,7 +23,7 @@ const ask = async (deps, chat, text, model) => {
   const body = { model, json: true, promptVersion: COACH_VERSION, messages };
   const first = await deps.llm.call('coach.chat', body);
   if (first.ok || first.status !== 'json_invalid') return { r: first, parsed: first.ok ? parseCoach(first.json) : { ok: false }, repaired: false };
-  const r = await deps.llm.call('coach.chat', { ...body, messages: [...messages, REPAIR], traceId: first.traceId, parentId: first.id });
+  const r = await deps.llm.call('coach.chat', { ...body, messages: [...messages, COACH_REPAIR], traceId: first.traceId, parentId: first.id });
   return { r, parsed: r.ok ? parseCoach(r.json) : { ok: false }, repaired: true };
 };
 

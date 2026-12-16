@@ -23,6 +23,9 @@ export const buildCoachMessages = ({ context, history, message }) => [
   { role: 'user', content: JSON.stringify({ planner: context, message }) },
 ];
 
+// The one repair round for a non-JSON answer (shared by the app and the coach eval).
+export const COACH_REPAIR = Object.freeze({ role: 'user', content: 'Your last answer was not valid JSON. Answer again with only the JSON object {"reply": ..., "proposal": ...}.' });
+
 // → { ok, reply, proposal }: ok when there is reply text. An empty proposal (no ops) counts as none.
 export const parseCoach = (json) => {
   const reply = typeof json?.reply === 'string' ? json.reply.trim().slice(0, 4000) : '';
