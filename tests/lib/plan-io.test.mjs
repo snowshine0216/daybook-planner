@@ -133,3 +133,27 @@ test('T17: preview uses distinct remapped ids and prunes unreferenced copies bes
   assert.deepEqual(diffImport(plan, state).kept, [{ kind: 'pursuit', title: 'Unused renamed', as: 'Unused' }]);
   assert.equal(mergePlan(plan, state, (p) => `${p}-${++n}`).writes.length, 2);
 });
+
+test('T17: prototype property names stay literal ids unless explicitly remapped', () => {
+  for (const id of ['constructor', 'toString', '__proto__']) {
+    const plan = { schema: PLAN_SCHEMA, goals: [], milestones: [], weekTargets: [], blocks: [],
+      pursuits: [{ id, title: 'Foundation', effortHours: 1 }, { id: 'dependent', title: 'Advanced', effortHours: 1, prerequisites: [id] }] };
+    assert.equal(parsePlanFile(JSON.stringify(plan)).ok, true);
+    const { writes } = mergePlan(plan, EMPTY, makeId);
+    assert.deepEqual(writes.find(([, d]) => d.id === 'dependent')[1].prerequisites, [id]);
+    const state = { ...EMPTY, pursuits: [{ id, title: 'Renamed' }] };
+    const renamed = mergePlan(plan, state, (p) => `${p}-new`).writes;
+    assert.deepEqual(renamed.find(([, d]) => d.id === 'dependent')[1].prerequisites, ['pur-new']);
+  }
+});
+
+test('T17: a long dependency chain is preserved, independent renamed copies are pruned', () => {
+  const pursuits = Array.from({ length: 2000 }, (_, i) => ({ id: `p${i}`, title: `Part ${i}`, effortHours: 1, prerequisites: i ? [`p${i - 1}`] : [] }));
+  const plan = { schema: PLAN_SCHEMA, goals: [], milestones: [], weekTargets: [], blocks: [], pursuits };
+  const state = { ...EMPTY, pursuits: pursuits.slice(0, -1).map((p) => ({ ...p, title: `${p.title} renamed` })) };
+  const merged = mergePlan(plan, state, (prefix, id) => `${prefix}-${id}-new`);
+  assert.equal(merged.writes.length, 2000);
+  assert.deepEqual(merged.writes.at(-1)[1].prerequisites, ['pur-p1998-new']);
+  const isolated = { ...plan, pursuits: pursuits.map((p) => ({ ...p, prerequisites: [] })) };
+  assert.equal(mergePlan(isolated, state, (prefix, id) => `${prefix}-${id}-new`).writes.length, 1);
+});

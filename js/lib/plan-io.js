@@ -28,9 +28,10 @@ export const exportPlan = (state, now) => {
 
 // Same thing = same id and the same title (week targets: same pursuit and week). Same id, other thing = a clash → new id.
 const sameThing = (name, a, b) => (name === 'weekTargets' ? a.pursuitId === b.pursuitId && a.weekKey === b.weekKey : a.title === b.title);
+const mapped = (map, id) => Object.hasOwn(map, id) ? map[id] : id;
 const relink = (map) => (d) => ({ ...d,
-  ...(d.goalId ? { goalId: map[d.goalId] ?? d.goalId } : {}), ...(d.milestoneId ? { milestoneId: map[d.milestoneId] ?? d.milestoneId } : {}),
-  ...(d.pursuitId ? { pursuitId: map[d.pursuitId] ?? d.pursuitId } : {}), ...(Array.isArray(d.prerequisites) ? { prerequisites: d.prerequisites.map((x) => map[x] ?? x) } : {}) });
+  ...(d.goalId ? { goalId: mapped(map, d.goalId) } : {}), ...(d.milestoneId ? { milestoneId: mapped(map, d.milestoneId) } : {}),
+  ...(d.pursuitId ? { pursuitId: mapped(map, d.pursuitId) } : {}), ...(Array.isArray(d.prerequisites) ? { prerequisites: d.prerequisites.map((x) => mapped(map, x)) } : {}) });
 
 // One pass per list in link order (a goal's new id is known before its milestones are checked).
 const plan2writes = (plan, state, makeId) => PLAN_LISTS.reduce((acc, name) => {
@@ -48,12 +49,27 @@ const plan2writes = (plan, state, makeId) => PLAN_LISTS.reduce((acc, name) => {
 // Resolve all ids before checking dependencies, including references between pursuits in the same list.
 const written = (r) => r.op === 'add' || r.op === 'remap';
 const ancestors = ['pursuits', 'milestones', 'goals'];
-const linksTo = (d, id) => d.goalId === id || d.milestoneId === id || d.pursuitId === id || (d.prerequisites ?? []).includes(id);
+const dependencies = (d) => [d.goalId, d.milestoneId, d.pursuitId, ...(d.prerequisites ?? [])].filter(Boolean);
+const ancestorCopy = (r) => r.op === 'remap' && ancestors.includes(r.name);
+
+// Local queue and Set keep this traversal bounded to reachable rows and their links.
+const neededCopies = (rows, candidates) => {
+  const queue = rows.filter((r) => written(r) && !ancestorCopy(r));
+  const seen = new Set();
+  for (let i = 0; i < queue.length; i += 1) {
+    for (const id of dependencies(queue[i].d)) {
+      const row = candidates.get(id);
+      if (!row || seen.has(row)) continue;
+      seen.add(row);
+      queue.push(row);
+    }
+  }
+  return seen;
+};
 const keepEmptyCopies = (rows) => {
-  const candidates = rows.filter((r) => r.op === 'remap' && ancestors.includes(r.name));
-  const roots = rows.filter((r) => written(r) && !candidates.includes(r));
-  const needed = candidates.reduce((acc) => [...acc, ...candidates.filter((r) => !acc.includes(r) && acc.some((c) => linksTo(c.d, r.id)))], roots);
-  return rows.map((r) => (candidates.includes(r) && !needed.includes(r) ? { ...r, op: 'kept' } : r));
+  const candidates = new Map(rows.filter(ancestorCopy).map((r) => [r.id, r]));
+  const needed = neededCopies(rows, candidates);
+  return rows.map((r) => (ancestorCopy(r) && !needed.has(r) ? { ...r, op: 'kept' } : r));
 };
 const planRows = (plan, state, makeId) => {
   const { map, rows } = plan2writes(plan, state, makeId);
