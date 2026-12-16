@@ -168,8 +168,10 @@ const narrow = async (page, { shot, check }) => {
   check('390px wide: the Overview page does not scroll sideways', over <= 0, over);
   const narrowCtl = await page.locator('.ov-filters input, .ov-filters select').evaluateAll((els) => els.filter((e) => e.clientWidth < 120).map((e) => `${e.id} ${e.clientWidth}px`));
   check('390px wide: search and every filter select stay readable (at least 120px)', narrowCtl.length === 0, narrowCtl);
-  const split = await page.locator('.ov-tasks td button.link').evaluateAll((bs) => bs.filter((b) => b.getClientRects().length > 1).map((b) => b.textContent));
-  check('390px wide: a task date never breaks across lines', split.length === 0, split);
+  const split = await page.locator('.ov-tasks td button.link, .ov-target').evaluateAll((els) => els.filter((e) => {
+    const r = document.createRange(); r.selectNodeContents(e); return new Set([...r.getClientRects()].map((x) => Math.round(x.top))).size > 1;
+  }).map((e) => e.textContent));
+  check('390px wide: a task date or goal target date never breaks across lines', split.length === 0, split);
   await shot('narrow', { fullPage: true });
 };
 
