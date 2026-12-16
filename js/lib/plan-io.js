@@ -38,27 +38,31 @@ const plan2writes = (plan, state, makeId) => PLAN_LISTS.reduce((acc, name) => {
   const rows = plan[name].map(relink(acc.map)).map((d) => {
     const old = here.get(d.id);
     if (!old) return { d, op: 'add' };
-    return sameThing(name, old, d) ? { d, op: 'skip' } : { d, op: 'remap', id: makeId(PREFIX[name]) };
+    return sameThing(name, old, d) ? { d, op: 'skip' } : { d, op: 'remap', id: makeId(PREFIX[name], d.id) };
   });
   const map = Object.fromEntries(rows.filter((r) => r.op === 'remap').map((r) => [r.d.id, r.id]));
   return { map: { ...acc.map, ...map }, rows: [...acc.rows, ...rows.map((r) => ({ ...r, name }))] };
 }, { map: {}, rows: [] });
 
-// A goal, month or pursuit whose id is here under another title (edited by hand) and that brings nothing new under it
-// would be an empty copy: keep the user's instead (T8 grade S4). Children first, so a kept pursuit can leave its month empty.
+// Keep renamed ancestors and prerequisite chains only when a new write needs them.
+// Resolve all ids before checking dependencies, including references between pursuits in the same list.
 const written = (r) => r.op === 'add' || r.op === 'remap';
-const linksTo = (d, id) => d.goalId === id || d.milestoneId === id || d.pursuitId === id;
-const keepEmptyCopies = (rows) => ['pursuits', 'milestones', 'goals'].reduce((acc, name) => acc.map((r) => (r.name === name && r.op === 'remap'
-  && !acc.some((c) => written(c) && linksTo(c.d, r.id)) ? { ...r, op: 'kept' } : r)), rows);
+const ancestors = ['pursuits', 'milestones', 'goals'];
+const linksTo = (d, id) => d.goalId === id || d.milestoneId === id || d.pursuitId === id || (d.prerequisites ?? []).includes(id);
+const keepEmptyCopies = (rows) => {
+  const candidates = rows.filter((r) => r.op === 'remap' && ancestors.includes(r.name));
+  const roots = rows.filter((r) => written(r) && !candidates.includes(r));
+  const needed = candidates.reduce((acc) => [...acc, ...candidates.filter((r) => !acc.includes(r) && acc.some((c) => linksTo(c.d, r.id)))], roots);
+  return rows.map((r) => (candidates.includes(r) && !needed.includes(r) ? { ...r, op: 'kept' } : r));
+};
 const planRows = (plan, state, makeId) => {
   const { map, rows } = plan2writes(plan, state, makeId);
-  return { map, rows: keepEmptyCopies(rows) };
+  return { map, rows: keepEmptyCopies(rows.map((r) => ({ ...r, d: relink(map)(r.d) }))) };
 };
 
 export const mergePlan = (plan, state, makeId) => {
-  const { map, rows } = planRows(plan, state, makeId);
-  const fix = relink(map);
-  const writes = rows.filter(written).map((r) => [STORE[r.name], fix({ ...r.d, id: r.op === 'remap' ? r.id : r.d.id })]);
+  const { rows } = planRows(plan, state, makeId);
+  const writes = rows.filter(written).map((r) => [STORE[r.name], { ...r.d, id: r.op === 'remap' ? r.id : r.d.id }]);
   return { writes, remapped: rows.filter((r) => r.op === 'remap').length, skipped: rows.filter((r) => !written(r)).length };
 };
 
@@ -69,7 +73,7 @@ const KIND = { goals: 'goal', milestones: 'milestone', pursuits: 'pursuit' };
 const keptList = (rows, state) => rows.filter((r) => r.op === 'kept')
   .map((r) => ({ kind: KIND[r.name], title: (state[STORE[r.name]] ?? []).find((d) => d.id === r.d.id)?.title ?? '', as: r.d.title }));
 export const diffImport = (plan, state) => {
-  const { rows } = planRows(plan, state, (p) => `${p}-preview`);
+  const { rows } = planRows(plan, state, (p, id) => `${p}-${id}-preview`);
   const add = rows.filter(written).reduce((a, r) => ({ ...a, [r.name]: a[r.name] + 1 }), zero());
   const conflicts = TITLED.flatMap(([name, kind]) => rows.filter((r) => r.name === name && written(r))
     .filter((r) => (state[name] ?? []).some((d) => d.title === r.d.title && d.id !== r.d.id)).map((r) => ({ kind, title: r.d.title })));

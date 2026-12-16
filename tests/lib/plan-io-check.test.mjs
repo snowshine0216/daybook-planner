@@ -38,3 +38,14 @@ test('T8 grade N1/N2: ids the server would refuse, a weekly goal and an unlinked
   assert.deepEqual(check({ blocks: [...FILE.blocks, { id: 'it-9', title: 'Dentist', date: '2026-12-18', slot: 9, hours: 1 }] }).errors,
     ['Block “Dentist 2026-12-18”: a block must belong to a pursuit (pursuitId).']);
 });
+
+test('T17: malformed prerequisite containers and entries become named errors before link traversal', () => {
+  for (const prerequisites of ['pur-1', {}, 2, false, [null], [7], [{}], ['']]) {
+    const result = check({ pursuits: at(FILE.pursuits, 1, { prerequisites }) });
+    assert.equal(result.ok, false, JSON.stringify(prerequisites));
+    assert.match(result.errors.join(), /Pursuit “Retrieval pipeline”.*prerequisites must be a list of ids/);
+  }
+  for (const prerequisites of [undefined, null, [], ['pur-1']]) {
+    assert.equal(check({ pursuits: at(FILE.pursuits, 1, { prerequisites }) }).ok, true);
+  }
+});

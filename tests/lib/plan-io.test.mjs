@@ -104,3 +104,32 @@ test('T8 grade S4: an edited goal that brings a new milestone is added as its ow
   const m = mergePlan(edited, STATE, (p) => `${p}-new`);
   assert.deepEqual(m.writes.map(([c, x]) => [c, x.id, x.goalId ?? null]), [['goals', 'goal-new', null], ['milestones', 'ms-9', 'goal-new']]);
 });
+
+test('T17: prerequisite-only remaps survive pruning, including chains and preview counts', () => {
+  const pursuit = (id, title, prerequisites = []) => ({ id, title, prerequisites, effortHours: 1 });
+  const plan = { schema: PLAN_SCHEMA, goals: [], milestones: [], weekTargets: [], blocks: [],
+    pursuits: [pursuit('a', 'Foundation'), pursuit('b', 'Intermediate', ['a']), pursuit('c', 'Advanced', ['b'])] };
+  const state = { ...EMPTY, pursuits: [pursuit('a', 'Foundation renamed'), pursuit('b', 'Intermediate renamed')] };
+  assert.equal(parsePlanFile(JSON.stringify(plan)).ok, true);
+  const result = mergePlan(plan, state, (p) => `${p}-${++n}`);
+  assert.equal(result.writes.length, 3);
+  const merged = applyWrites(state, result.writes);
+  const foundation = merged.pursuits.find((p) => p.title === 'Foundation');
+  const intermediate = merged.pursuits.find((p) => p.title === 'Intermediate');
+  assert.deepEqual(intermediate.prerequisites, [foundation.id]);
+  assert.deepEqual(merged.pursuits.find((p) => p.title === 'Advanced').prerequisites, [intermediate.id]);
+  assert.equal(merged.pursuits.find((p) => p.id === 'a').title, 'Foundation renamed');
+  assert.deepEqual(diffImport(plan, state).add, { goals: 0, milestones: 0, pursuits: 3, weekTargets: 0, blocks: 0 });
+  assert.deepEqual(diffImport(plan, state).kept, []);
+  assert.equal(parsePlanFile(JSON.stringify({ ...plan, pursuits: merged.pursuits })).ok, true);
+});
+
+test('T17: preview uses distinct remapped ids and prunes unreferenced copies beside prerequisite chains', () => {
+  const pursuit = (id, title, prerequisites = []) => ({ id, title, prerequisites, effortHours: 1 });
+  const plan = { schema: PLAN_SCHEMA, goals: [], milestones: [], weekTargets: [], blocks: [],
+    pursuits: [pursuit('unused', 'Unused'), pursuit('a', 'Foundation'), pursuit('b', 'Advanced', ['a'])] };
+  const state = { ...EMPTY, pursuits: [pursuit('unused', 'Unused renamed'), pursuit('a', 'Foundation renamed')] };
+  assert.equal(diffImport(plan, state).add.pursuits, 2);
+  assert.deepEqual(diffImport(plan, state).kept, [{ kind: 'pursuit', title: 'Unused renamed', as: 'Unused' }]);
+  assert.equal(mergePlan(plan, state, (p) => `${p}-${++n}`).writes.length, 2);
+});

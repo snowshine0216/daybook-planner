@@ -87,6 +87,41 @@ const markdownRoadmap = async (page, { check }) => {
   check('a .md file goes into the roadmap box for the breakdown, not the JSON importer', (await page.locator('#plan-import-preview').count()) === 0);
 };
 
+const prerequisitePlan = () => ({ schema: 'daybook.plan/v1', goals: [], milestones: [], weekTargets: [], blocks: [],
+  pursuits: [{ id: 'j13-a', title: 'Foundation', effortHours: 1, prerequisites: [] },
+    { id: 'j13-b', title: 'Intermediate', effortHours: 1, prerequisites: ['j13-a'] },
+    { id: 'j13-c', title: 'Advanced', effortHours: 1, prerequisites: ['j13-b'] }] });
+
+const malformedPrerequisite = async (page, { check, shot }, plan) => {
+  const bad = { ...plan, pursuits: plan.pursuits.map((p, i) => i === 2 ? { ...p, prerequisites: 'j13-b' } : p) };
+  await choose(page, 'malformed.json', JSON.stringify(bad));
+  await expect(page.locator('#plan-import-preview')).toContainText('prerequisites must be a list of ids');
+  check('malformed prerequisites show a named import error and no Merge action', await page.getByRole('button', { name: 'Merge into my plan' }).count() === 0);
+  await shot('invalid-prerequisites', { fullPage: true });
+  await page.getByRole('button', { name: 'Close', exact: true }).click();
+};
+
+const prerequisiteMerge = async (page, { check, shot }, plan) => {
+  await choose(page, 'prerequisites.json', JSON.stringify(plan));
+  await expect(page.locator('#plan-import-preview')).toContainText('+3 pursuits');
+  await page.getByRole('button', { name: 'Merge into my plan' }).click();
+  await expect(page.locator('#plan-import-preview')).toHaveCount(0);
+  const rows = JSON.parse(readFileSync(join(process.env.DAYBOOK_DATA_DIR, 'pursuits.json'), 'utf8'));
+  const [a, b, c] = ['Foundation', 'Intermediate', 'Advanced'].map((title) => rows.find((p) => p.title === title));
+  check('merge keeps prerequisite-only copies and their full chain on disk', Boolean(a && b && c) && b.prerequisites.join() === a.id && c.prerequisites.join() === b.id
+    && rows.find((p) => p.id === 'j13-a').title === 'Foundation renamed');
+  await shot('prerequisites-merged', { fullPage: true });
+};
+
+const prerequisiteImport = async (page, evidence) => {
+  await clear(page);
+  const plan = prerequisitePlan();
+  for (const p of plan.pursuits.slice(0, 2)) await api(page, 'PUT', `/api/data/pursuits/${p.id}`, { ...p, title: `${p.title} renamed` });
+  await page.reload();
+  await malformedPrerequisite(page, evidence, plan);
+  await prerequisiteMerge(page, evidence, plan);
+};
+
 test('J13 plan file: export → import → merge → round trip → replace', async ({ page, evidence }) => {
   test.setTimeout(180_000);
   await seed(page);
@@ -95,4 +130,5 @@ test('J13 plan file: export → import → merge → round trip → replace', as
   await importAgain(page, evidence, first);
   await replaceIt(page, evidence, first);
   await markdownRoadmap(page, evidence);
+  await prerequisiteImport(page, evidence);
 });
