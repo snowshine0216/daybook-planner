@@ -11,6 +11,7 @@ import { createGateway } from '../server/llm.mjs';
 import { createRegistry, replayEnv } from '../server/providers.mjs';
 import { loadReplay, replayFetch } from '../server/replay.mjs';
 import { KINDS, briefId, briefRefusal, pendingBrief, isLocked, stampOf } from '../js/lib/briefs.js';
+import { settingsPatch } from '../js/lib/settings.js';
 import { runBrief } from '../js/lib/brief-run.js';
 import { roadmapCtx } from '../js/lib/plan-ctx.js';
 
@@ -38,7 +39,7 @@ const report = (r) => [`${TITLE[r.kind]} for ${r.period} (${r.model}, trace ${r.
 
 // Claim the period like a tab does (a conditional write), then write the brief only if nobody changed it since.
 const claimAndRun = async (store, s, kind, now) => {
-  const model = flag('--model') ?? 'deepseek-flash';
+  const model = flag('--model') ?? settingsPatch(s.settings).briefModel;
   const pending = { ...pendingBrief(kind, s.today, now, model), rev: randomUUID() };
   const claimed = await store.put('briefs', pending, { ifUpdated: stampOf(s.briefs.find((b) => b.id === pending.id)) }).then(() => true, (e) => { if (e.code === 'CONFLICT') return false; throw e; });
   if (!claimed) return null;

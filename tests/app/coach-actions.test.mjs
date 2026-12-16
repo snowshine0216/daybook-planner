@@ -132,3 +132,14 @@ test('T12 grade N2: if a save fails half-way, what was saved is rolled back and 
   assert.equal(turnOf(box).proposal.status, 'proposed');
 });
 
+
+test('opting out keeps earlier note-derived answers out of future prompts, including repairs', async () => {
+  const { box, coach } = harness([OK({ reply: 'I read SECRET' }), OK({ reply: 'ok' })]);
+  box.state.notesOptIn = true;
+  await coach.send('read notes', 'deepseek-flash');
+  assert.match(JSON.stringify(box.calls[0].body), /SECRET/);
+  box.state.notesOptIn = false;
+  await coach.send('next', 'deepseek-flash');
+  assert.equal(JSON.stringify(box.calls[1].body).includes('SECRET'), false);
+  assert.equal(currentChat(box.state).turns.length, 4);
+});

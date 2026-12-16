@@ -88,3 +88,14 @@ test('D7: the CLI names an interrupted apply truthfully (finish it on the card),
     assert.match(r.stdout, /Apply was interrupted.*Apply or Undo on its card/s);
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
+
+test('Settings selects the brief model unless --model overrides it', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'daybook-brief-'));
+  try {
+    seed(dir);
+    writeFileSync(join(dir, 'settings.json'), JSON.stringify([{ id: 'models', brief: 'qwen-nothink' }]));
+    const args = ['--kind', 'morning', '--at', '2026-12-16T07:30:00+08:00'];
+    assert.match(run(dir, ...args).stdout, /qwen-nothink/);
+    assert.match(run(dir, ...args, '--force', '--model', 'deepseek-flash').stdout, /deepseek-flash/);
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});

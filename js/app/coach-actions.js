@@ -19,10 +19,12 @@ const checked = (raw, s) => {
 const ask = async (deps, chat, text, model) => {
   const s = deps.getState();
   const context = buildCoachContext(s, roadmapCtx(s), { notesOptIn: s.notesOptIn === true });
-  const messages = buildCoachMessages({ context, history: historyOf(chat), message: text });
+  // A reply may quote a note. On opt-out, resume history after the last such reply.
+  const start = context.notesShared ? 0 : chat.turns.findLastIndex((t) => t.notesShared) + 1;
+  const messages = buildCoachMessages({ context, history: historyOf({ turns: chat.turns.slice(start) }), message: text });
   const body = { model, json: true, promptVersion: COACH_VERSION, messages };
   const { r, repaired } = await coachTurn((job, b) => deps.llm.call(job, b), body);
-  return { r, parsed: r.ok ? parseCoach(r.json) : { ok: false }, repaired };
+  return { r, notesShared: context.notesShared, parsed: r.ok ? parseCoach(r.json) : { ok: false }, repaired };
 };
 
 const send = (deps) => async (text, model) => {
@@ -31,11 +33,11 @@ const send = (deps) => async (text, model) => {
   const asked = addTurns(before, [{ id: deps.makeId('turn'), role: 'user', text: text.trim() }], deps.now());
   deps.put('chats', asked);
   deps.setState((s) => ({ coachModel: model, coach: { ...(s.coach ?? {}), status: 'running', error: null, chatId: asked.id } }));
-  const { r, parsed, repaired } = await ask(deps, before, text.trim(), model);
+  const { r, parsed, repaired, notesShared } = await ask(deps, before, text.trim(), model);
   if (!parsed.ok) { setCoach(deps, { status: 'error', error: r.ok ? 'The coach answered without a reply.' : r.error ?? r.status }); return; }
   const proposal = parsed.proposal ? checked(parsed.proposal, deps.getState()) : null;
   deps.llm.outcome(r.id, { validator: proposal ? { ok: proposal.status === 'proposed', errors: proposal.errors, ops: proposal.ops.length } : { proposal: false } });
-  const turn = { id: deps.makeId('turn'), role: 'coach', text: parsed.reply, model, callId: r.id, traceId: r.traceId, ms: r.ms, proposal, ...(repaired ? { repaired } : {}) };
+  const turn = { id: deps.makeId('turn'), role: 'coach', notesShared, text: parsed.reply, model, callId: r.id, traceId: r.traceId, ms: r.ms, proposal, ...(repaired ? { repaired } : {}) };
   // The chat as it is now: the user may have applied or undone an earlier card while waiting (T12 grade D1).
   const latest = deps.getState().chats.find((c) => c.id === asked.id) ?? asked;
   await deps.put('chats', addTurns(latest, [turn], deps.now()));
