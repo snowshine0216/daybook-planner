@@ -1,0 +1,170 @@
+{
+  "id": "w03-checkin-nothing-next",
+  "suite": "summary",
+  "tags": [
+    "weekly"
+  ],
+  "input": {
+    "kind": "weekly",
+    "data": {
+      "items": [
+        {
+          "id": "a",
+          "title": "Draft the post",
+          "date": "2026-12-16",
+          "slot": 19,
+          "hours": 2,
+          "category": "growth",
+          "notes": "",
+          "status": "done",
+          "doneAt": null,
+          "defers": [],
+          "pursuitId": "p1"
+        }
+      ],
+      "notes": [],
+      "goals": [
+        {
+          "id": "g1",
+          "kind": "outcome",
+          "title": "Write a blog post",
+          "startDate": "2026-11-30",
+          "targetDate": "2027-06-30",
+          "weeklyBudgetHours": 6,
+          "status": "active"
+        }
+      ],
+      "pursuits": [
+        {
+          "id": "p1",
+          "goalId": "g1",
+          "milestoneId": null,
+          "kind": "project",
+          "title": "Draft the post",
+          "effortHours": 20,
+          "deadline": "2027-06-30",
+          "status": "active",
+          "resources": [],
+          "prerequisites": [],
+          "minSession": 1,
+          "maxSession": 2
+        }
+      ],
+      "milestones": [],
+      "weekTargets": [
+        {
+          "id": "p1-2026-W51",
+          "weekKey": "2026-W51",
+          "pursuitId": "p1",
+          "hours": 2
+        }
+      ],
+      "availability": [],
+      "today": "2026-12-20",
+      "nowHour": 9
+    },
+    "ctx": {
+      "today": "2026-12-20",
+      "nowHour": 9,
+      "availability": {
+        "byDay": {
+          "0": [
+            [
+              9,
+              12
+            ],
+            [
+              14,
+              18
+            ]
+          ],
+          "1": [
+            [
+              7,
+              8
+            ],
+            [
+              19,
+              22
+            ]
+          ],
+          "2": [
+            [
+              7,
+              8
+            ],
+            [
+              19,
+              22
+            ]
+          ],
+          "3": [
+            [
+              7,
+              8
+            ],
+            [
+              19,
+              22
+            ]
+          ],
+          "4": [
+            [
+              7,
+              8
+            ],
+            [
+              19,
+              22
+            ]
+          ],
+          "5": [
+            [
+              7,
+              8
+            ],
+            [
+              19,
+              22
+            ]
+          ],
+          "6": [
+            [
+              9,
+              12
+            ],
+            [
+              14,
+              18
+            ]
+          ]
+        }
+      },
+      "overrides": {},
+      "dailyCapHours": 3,
+      "committed": {
+        "months": {},
+        "weeks": {
+          "2026-W51": 2
+        }
+      }
+    }
+  },
+  "expect": {
+    "stats": {
+      "goals": [
+        {
+          "title": "Write a blog post",
+          "pace": "on track",
+          "doneHoursThisWeek": 2,
+          "targetHoursThisWeek": 2,
+          "targetHoursNextWeek": 0
+        }
+      ],
+      "nextWeek": {
+        "hours": 0,
+        "blocks": 0
+      }
+    }
+  }
+}
