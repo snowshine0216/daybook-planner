@@ -167,5 +167,7 @@ const createToast = (el) => {
     const h = new Date().getHours();
     if (t !== state.today || h !== state.nowHour) { setState({ today: t, nowHour: h }); plan.briefs.runDue(); }
   }, 60000);
+  // Another tab (or the CLI) may have written a brief this tab only saw pending: re-read briefs when the tab comes back.
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) store?.refresh?.(['briefs']); });
   boot();
 }

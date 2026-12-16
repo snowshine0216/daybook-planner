@@ -55,3 +55,8 @@ test('weekly check-in: per goal done / target this week and next week target, an
 test('no briefs: nothing at all', () => {
   assert.equal(briefsView({ briefs: [], running: {} }), '');
 });
+
+test('N3: a pending card this tab is not running (a reload or a closed tab ended the run) offers Regenerate', () => {
+  const html = briefsView({ briefs: [{ id: MORNING.id, kind: 'morning', status: 'pending', startedAt: MORNING.startedAt }], running: {} });
+  assert.match(html, /data-action="brief-regen" data-kind="morning"/);
+});
