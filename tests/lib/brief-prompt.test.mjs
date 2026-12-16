@@ -60,3 +60,39 @@ test('punctuation inside the quotes and a quoted fact (the pace) are not unknown
   assert.deepEqual(checkBrief('Start with “Draft intro,” then “Old report.” “Thesis” is “behind 2h”.', FACTS), []);
   assert.deepEqual(checkBrief('Then “Write report.”', FACTS), ['“Write report” is not a task, pursuit or goal']);
 });
+
+// T14 grade M1: done claims are found per clause (verb before or after the title), for every open task the facts name
+// (today, open, overdue, deferred), and a negation or a clause about another task is not blamed on the open one.
+const LIVE = {
+  morning: { kind: 'morning', today: [{ title: 'Standup', time: '09:00', hours: 1, status: 'done' }, { title: 'Groceries', time: '18:00', hours: 1, status: 'open' },
+    { title: 'Outline chapter 2', time: '19:00', hours: 1, status: 'open' }], top: ['Groceries', 'Outline chapter 2'], overdue: { count: 1, titles: ['Old report'] }, inbox: 0,
+  goals: [{ title: 'Finish the thesis', status: 'behind', pace: 'behind 2h', doneHours: 3, expectedHours: 4.9 }] },
+  evening: { kind: 'evening', done: [{ title: 'Standup', hours: 1 }], doneHours: 1, open: [{ title: 'Groceries', time: '18:00', hours: 1, status: 'open' }],
+    deferred: [{ title: 'Old report', reason: 'too tired' }], notesToday: 1, goals: [] },
+};
+test('M1: an open task called done is caught whatever the word order; faithful contrasts and negations pass', () => {
+  const bad = [['Today you completed "Groceries".', LIVE.evening], ['Nice work: you already finished "Outline chapter 2".', LIVE.morning],
+    ['"Old report" is done, nice.', LIVE.morning], ['You also wrapped up "Old report" — it is done.', LIVE.evening]];
+  bad.forEach(([text, facts]) => assert.equal(checkBrief(text, facts).filter((p) => /still open/.test(p)).length, 1, text));
+  const good = [['"Groceries" is still open, while "Standup" is done.', LIVE.evening], ['"Outline chapter 2" is not done yet, so start at 19:00.', LIVE.morning],
+    ['You completed "Standup".', LIVE.evening]];
+  good.forEach(([text, facts]) => assert.deepEqual(checkBrief(text, facts), [], text));
+});
+
+// T14 grade M2: digits inside dates, the ISO week and quoted titles are not quantities; a date or time must be one in the facts.
+const WEEKLY = { kind: 'weekly', week: '2026-W51', goals: [{ title: 'Finish the thesis', status: 'behind', pace: 'behind 4h', doneHoursThisWeek: 1, targetHoursThisWeek: 3, targetHoursNextWeek: 4 }],
+  nextWeek: { blocks: 2, hours: 4, plan: [{ title: 'Outline chapter 2', date: '2026-12-21', time: '19:00–21:00', hours: 2 }] } };
+test('M2: numbers that only appear inside dates, times or the week key are flagged', () => {
+  assert.deepEqual(checkBrief('"Finish the thesis" is behind 12h; you have done 16 hours.', { ...LIVE.morning, date: '2026-12-16' }),
+    ['the number 12 is not in your data', 'the number 16 is not in your data']);
+  assert.deepEqual(checkBrief('Next week asks for 21 hours.', WEEKLY), ['the number 21 is not in your data']);
+  assert.deepEqual(checkBrief('You did 51 hours this week.', WEEKLY), ['the number 51 is not in your data']);
+});
+test('M2: dates and times from the facts may be quoted whole; others are flagged; a title\'s own digits are fine', () => {
+  assert.deepEqual(checkBrief('Work on "Outline chapter 2" on 2026-12-21 from 19:00–21:00: 2 blocks, 4h.', WEEKLY), []);
+  assert.deepEqual(checkBrief('Then 2026-12-23 at 07:00.', WEEKLY), ['the date 2026-12-23 is not in your data', 'the time 07:00 is not in your data']);
+});
+
+test('M1: a full stop inside the quotes does not hide a done claim', () => {
+  assert.deepEqual(checkBrief('You finished “Groceries.”', LIVE.evening), ['“Groceries” is still open but the text calls it done']);
+});

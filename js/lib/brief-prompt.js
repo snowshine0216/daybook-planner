@@ -24,26 +24,49 @@ export const parseBrief = (json) => {
   return text ? { ok: true, text } : { ok: false, text: '' };
 };
 
-const NUM = /\d+(?:\.\d+)?/g;
-const numbers = (s) => new Set((String(s).match(NUM) ?? []).map(Number));
 const QUOTED = /["“]([^"”]{1,200})["”]/g;
-// Every string in the facts (titles, the pace, reasons) may be quoted; trailing punctuation inside the quotes is not part of it.
+const DATE = /\b\d{4}-\d{2}-\d{2}\b/g;
+const TIME = /\b\d{1,2}:\d{2}\b/g;
+const WEEK = /\b\d{4}-W\d{2}\b/g;
+const NUM = /\d+(?:\.\d+)?/g;
 const stringsIn = (v) => (typeof v === 'string' ? [v] : v && typeof v === 'object' ? Object.values(v).flatMap(stringsIn) : []);
+const valuesIn = (v) => (typeof v === 'number' ? [v] : v && typeof v === 'object' ? Object.values(v).flatMap(valuesIn) : []);
+const tokens = (strings, re) => new Set(strings.flatMap((x) => x.match(re) ?? []));
 const bare = (t) => t.trim().replace(/[.,;:!?]+$/, '');
-const openTitles = (facts) => [...(facts.today ?? []), ...(facts.open ?? [])].filter((b) => b.status === 'open').map((b) => b.title);
-const esc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+const unquoted = (text) => text.replace(QUOTED, ' ');
 
+// Quantities are the facts' numbers (and the pace text, e.g. "behind 2h"); digits inside dates, times, the week key or a
+// quoted title are not quantities (T14 grade M2). A date or time in the text must be one the facts hold.
 const numberProblems = (text, facts) => {
-  const known = numbers(JSON.stringify(facts));
-  return [...numbers(text)].filter((n) => !known.has(n)).map((n) => `the number ${n} is not in your data`);
+  const strings = stringsIn(facts);
+  const known = { date: tokens(strings, DATE), time: tokens(strings, TIME), week: tokens(strings, WEEK) };
+  const qty = new Set([...valuesIn(facts), ...(facts.goals ?? []).flatMap((g) => (String(g.pace).match(NUM) ?? []).map(Number))]);
+  const t = unquoted(text);
+  const bad = (kind, re) => (t.match(re) ?? []).filter((x) => !known[kind].has(x)).map((x) => `the ${kind} ${x} is not in your data`);
+  const rest = t.replace(DATE, ' ').replace(TIME, ' ').replace(WEEK, ' ');
+  return [...bad('date', DATE), ...bad('time', TIME), ...bad('week', WEEK),
+    ...[...new Set((rest.match(NUM) ?? []).map(Number))].filter((n) => !qty.has(n)).map((n) => `the number ${n} is not in your data`)];
 };
+
+// Any string in the facts (titles, the pace, reasons) may be quoted; trailing punctuation inside the quotes is not part of it.
 const titleProblems = (text, facts) => {
   const known = new Set(stringsIn(facts).map((t) => t.toLowerCase()));
   return [...text.matchAll(QUOTED)].map((m) => bare(m[1])).filter((t) => !known.has(t.toLowerCase())).map((t) => `“${t}” is not a task, pursuit or goal`);
 };
-const doneProblems = (text, facts) => openTitles(facts)
-  .filter((t) => new RegExp(`["“]${esc(t)}[.,;:!?]?["”][^.!?]{0,40}\\b(done|finished|completed)\\b`, 'i').test(text))
-  .map((t) => `“${t}” is still open but the text calls it done`);
+
+// Done claims are read per clause, with the verb before or after the title, for every open task the facts name (T14 grade M1).
+const DONE = /\b(done|finished|completed?|wrapped up|ticked off|checked off|knocked out)\b/i;
+const NOT_DONE = /n't|\b(not|never|yet|still|left|remaining|open|pending)\b|to do/i;
+const CLAUSE = /[.;!?—–]|,\s*(?:while|but|and|so|whereas)\b|\s(?:while|but|whereas)\s/i;
+const openTitles = (f) => [...(f.today ?? []), ...(f.open ?? [])].filter((b) => b.status === 'open').map((b) => b.title)
+  .concat(f.top ?? [], f.overdue?.titles ?? [], (f.deferred ?? []).map((d) => d.title));
+const doneProblems = (text, facts) => {
+  const open = new Set(openTitles(facts).map((t) => t.toLowerCase()));
+  const outside = text.replace(/(["“])([^"”]{1,200}?)[.,;:!?]+(["”])/g, '$1$2$3'); // “Groceries.” → “Groceries”
+  const claimed = outside.split(CLAUSE).filter((c) => DONE.test(c) && !NOT_DONE.test(c))
+    .flatMap((c) => [...c.matchAll(QUOTED)].map((m) => bare(m[1]))).filter((t) => open.has(t.toLowerCase()));
+  return [...new Set(claimed)].map((t) => `“${t}” is still open but the text calls it done`);
+};
 
 export const checkBrief = (text, facts) => {
   const words = text.split(/\s+/).filter(Boolean).length;
