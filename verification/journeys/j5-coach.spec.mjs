@@ -82,6 +82,9 @@ const applyAndUndo = async (page, { shot, check }) => {
   await expect.poll(() => onDisk('items').find((i) => i.id === 'j5-read').slot).toBe(9);
   await expect(page.locator('.proposal[data-status="undone"]')).toHaveCount(1);
   check('undo restored items.json (Read paper back at 09:00, nothing added)', onDisk('items').length === 4);
+};
+
+const traced = async ({ check }) => {
   await expect.poll(() => coachTraces().calls.at(-1).outcome?.user?.action).toBe('undone');
   const t = coachTraces().calls.at(-1);
   check('the call is traced with prompt coach@2 and the validator passed', t.outcome.validator?.ok === true && t.promptVersion === 'coach@2', { promptVersion: t.promptVersion, validator: t.outcome.validator });
@@ -108,5 +111,6 @@ test('J5 coach: progress with real hours → apply → undo → delete refused',
   await seed(page);
   await askProgress(page, evidence);
   await applyAndUndo(page, evidence);
+  await traced(evidence);
   await reloadAndRefuseDelete(page, evidence);
 });
