@@ -1,23 +1,28 @@
 // Pure thought/journal operations and recall search.
 import { addDays, addMonths } from './dates.js';
+import { kindOf, cleanLink } from './notebook.js';
 
 export const MOODS = Object.freeze(['Low', 'Meh', 'OK', 'Good', 'Great']);
 
 export const parseTags = (text) =>
   [...new Set([...String(text).matchAll(/#([\p{L}\p{N}_-]+)/gu)].map((m) => m[1].toLowerCase()))];
 
-export const newNote = ({ text, date, mood = null }, now, id) => ({
+// kind (thought/learning/question) and link ({type: goal|pursuit|item, id}) are additive fields (T11).
+export const newNote = ({ text, date, mood = null, kind, link = null }, now, id) => ({
   id,
   text: String(text).trim(),
   date,
   mood: Number.isInteger(mood) ? mood : null,
+  kind: kindOf({ kind }),
+  link: cleanLink(link),
   tags: parseTags(text),
   createdAt: now,
   updatedAt: now,
 });
 
-export const editNote = (note, text, now) => ({
-  ...note, text: String(text).trim(), tags: parseTags(text), updatedAt: now,
+// Omitted kind / link keep the note's own.
+export const editNote = (note, text, now, { kind = note.kind, link = note.link } = {}) => ({
+  ...note, text: String(text).trim(), kind: kindOf({ kind }), link: cleanLink(link), tags: parseTags(text), updatedAt: now,
 });
 
 const byCreated = (a, b) => String(a.createdAt).localeCompare(String(b.createdAt));
@@ -56,7 +61,7 @@ export const recall = (query, { items, notes, reviews }) => {
   const tasks = items
     .filter((i) => hit(i.title, i.notes, ...(i.defers ?? []).map((d) => d.reason)))
     .map((i) => ({ kind: 'task', id: i.id, date: i.date, text: i.title, status: i.status }));
-  const thoughts = notes.filter((n) => hit(n.text)).map((n) => ({ kind: 'thought', id: n.id, date: n.date, text: n.text }));
+  const thoughts = notes.filter((n) => hit(n.text)).map((n) => ({ kind: kindOf(n), id: n.id, date: n.date, text: n.text }));
   const refl = reviews
     .filter((r) => hit(r.wins, r.blockers, r.focus, r.summary))
     .map((r) => ({ kind: 'review', id: r.id, date: r.start, text: [r.wins, r.blockers, r.focus].filter(Boolean).join(' / ') || r.summary }));
