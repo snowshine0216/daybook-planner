@@ -34,7 +34,13 @@ const date = (x) => typeof x === 'string' && DATE.test(x);
 const txt = (x) => typeof x === 'string' && x.trim() !== '';
 const within = (x, lo, hi) => typeof x === 'number' && Number.isFinite(x) && x >= lo && x <= hi;
 const whole = (x, lo, hi) => Number.isInteger(x) && x >= lo && x <= hi;
-const timeOk = (b) => (b.slot == null ? true : whole(b.slot, 0, 23) && b.slot + b.hours <= 24) && whole(b.hours, 1, 12);
+const timeOk = (b) => {
+  if (Number.isInteger(b.durationMin)) {
+    const okDur = whole(b.durationMin, 5, 720);
+    return b.startMin == null ? okDur : whole(b.startMin, 0, 1439) && okDur && b.startMin + b.durationMin <= 1440;
+  }
+  return (b.slot == null ? true : whole(b.slot, 0, 23) && b.slot + b.hours <= 24) && whole(b.hours, 1, 12);
+};
 const RULES = {
   goals: ['Goal', (d) => [[d.kind === 'outcome', 'only outcome goals (kind "outcome") belong in a plan file'], [txt(d.title), 'title must be text'], [date(d.startDate) && date(d.targetDate), 'startDate and targetDate must be YYYY-MM-DD'],
     [within(d.weeklyBudgetHours, 0, 84), 'weeklyBudgetHours must be 0-84']]],

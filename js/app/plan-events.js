@@ -1,11 +1,23 @@
 // Plan tab DOM events → plan actions. Reads form fields; no logic beyond collecting values.
 const val = (form, name) => form.elements.namedItem(name)?.value ?? '';
-const FIELDS = ['kind', 'title', 'effortHours', 'deadline', 'minSession', 'maxSession', 'resources'];
+const FIELDS = ['kind', 'title', 'schedule', 'effortHours', 'sessionMinutes', 'timesPerWeek', 'deadline', 'minSession', 'maxSession', 'resources'];
 
 const readRow = (form, prefix, base) => {
   const v = Object.fromEntries(FIELDS.map((f) => [f, val(form, `${prefix}.${f}`)]));
-  return { ...base, ...v, effortHours: Number(v.effortHours), minSession: Number(v.minSession), maxSession: Number(v.maxSession),
-    deadline: v.deadline || null, resources: v.resources.split(/\s+/).filter(Boolean) };
+  const recurring = v.schedule && v.schedule !== 'one_off';
+  const rec = recurring ? { cadence: v.schedule, sessionMinutes: Number(v.sessionMinutes) || 30, ...(v.schedule === 'weekly' ? { timesPerWeek: Number(v.timesPerWeek) || 3 } : {}) } : null;
+  return {
+    ...base,
+    kind: v.kind || base.kind,
+    title: v.title,
+    scheduleType: recurring ? 'recurring' : 'one_off',
+    ...(rec ? { recurrence: rec } : { recurrence: undefined }),
+    effortHours: Number(v.effortHours),
+    minSession: Number(v.minSession),
+    maxSession: Number(v.maxSession),
+    deadline: v.deadline || null,
+    resources: v.resources.split(/\s+/).filter(Boolean),
+  };
 };
 
 // The draft rows as typed: add / drop re-render the form, so they take the typed values with them.
@@ -29,7 +41,6 @@ export const planHandlers = ({ getState, setState, plan }) => ({
   ...weekHandlers(plan.week),
 });
 
-// Proposed-week grid (T6). Cells carry date/slot (or hour), blocks carry their index.
 const weekHandlers = (week) => ({
   'wp-mode': (d) => week.setMode(d.mode),
   'wp-shorter': (d) => week.nudge(Number(d.i), -1),
@@ -41,8 +52,17 @@ const weekHandlers = (week) => ({
   'wp-free-save': (d) => week.saveFree(d.kind),
 });
 
-// The cap box has no draft restore (a stale default once overwrote a late-loaded cap, T7 re-grade NEW-3): it saves on change.
+const toggleSchedRow = (el) => {
+  const tr = el.closest('tr');
+  if (!tr) return;
+  const rec = el.value !== 'one_off';
+  tr.querySelector('[data-sched-oneoff]')?.toggleAttribute('hidden', rec);
+  tr.querySelector('[data-sched-rec]')?.toggleAttribute('hidden', !rec);
+  tr.querySelector('[data-sched-weekly]')?.toggleAttribute('hidden', el.value !== 'weekly');
+};
+
 export const planChange = (plan) => (el) => {
+  if (el.dataset?.pursuitSched !== undefined) { toggleSchedRow(el); return true; }
   if (el.id !== 'plan-cap') return false;
   plan.setCap(el.value);
   return true;

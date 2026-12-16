@@ -1,7 +1,8 @@
 // Plan flow (pure, D1): planner state → scheduler input, then propose → validate → one repair → greedy fallback.
 // The LLM call and the clock are injected. Spans and per-call validator outcomes are returned for the caller to trace.
-import { lastDate, windowsFor, windowToMin } from './availability.js';
-import { formatMin } from './time.js';
+import { lastDate, windowsFor, windowToMin, horizonDates } from './availability.js';
+import { formatMin, isTimedItem, itemStartMin, itemDurationMin } from './time.js';
+import { blockStartMin, blockDurationMin, isRecurringPursuit } from './schedule-blocks.js';
 import { weekKeyOf } from './roadmap-weeks.js';
 import { weekday, startOfWeek } from './dates.js';
 import { inputErrors } from './schedule-input.js';
@@ -26,7 +27,7 @@ const dayNo = (d) => Date.UTC(...d.split('-').map((n, i) => Number(n) - (i === 1
 
 // Hours already planned for pursuits per date: they count toward the cap (T5 grade B1). Today counts every linked block, done or
 // passed (T5 re-grade NS2: the cap is pursuit hours on that day); later days count the open ones.
-const linkedIn = (items, today, end) => items.filter((i) => i.pursuitId && Number.isInteger(i.slot) && i.date >= today && i.date <= end);
+const linkedIn = (items, today, end) => items.filter((i) => i.pursuitId && isTimedItem(i) && i.date >= today && i.date <= end);
 const plannedByDate = (items, today, end) => linkedIn(items, today, end)
   .filter((i) => i.date === today || i.status !== 'done')
   .reduce((acc, i) => ({ ...acc, [i.date]: (acc[i.date] ?? 0) + itemHours(i) }), {});
@@ -57,18 +58,26 @@ const targetShare = (p, targets, items, { today, nowHour, end }) => {
   return ask(p, Math.max(0, Math.min(p.effortHours, want)));
 };
 
-const toAsk = (pursuits, items, weekTargets, w) => toScheduleInput(pursuits, items, w.today, w.nowHour)
-  .map((p) => targetShare(p, weekTargets, items, w) ?? share(p, items, w)).filter((p) => p.effortHours > 0);
+const toAsk = (pursuits, items, weekTargets, w, dates) => toScheduleInput(pursuits, items, w.today, w.nowHour, dates)
+  .map((p) => (isRecurringPursuit(p) ? p : targetShare(p, weekTargets, items, w) ?? share(p, items, w)))
+  .filter((p) => isRecurringPursuit(p) || p.effortHours > 0);
+
+const busyEntry = (i) => {
+  const [startMin, durationMin] = [itemStartMin(i), itemDurationMin(i)];
+  return startMin % 60 === 0 && durationMin % 60 === 0
+    ? { date: i.date, slot: startMin / 60, hours: durationMin / 60, title: i.title }
+    : { date: i.date, slot: Math.floor(startMin / 60), hours: itemHours(i), startMin, durationMin, title: i.title };
+};
 
 // Busy = every timed task in the horizon (linked blocks included); today starts after the current hour.
 export const buildScheduleInput = ({ today, nowHour = 0, pursuits, items, template = DEFAULT_TEMPLATE, overrides = {}, pins = [], days = HORIZON_DAYS, weekTargets = [] }) => {
   const availability = template.byDay ? { byDay: template.byDay, ...(template.ranges?.length ? { ranges: template.ranges } : {}) } : { weekday: template.weekday, weekend: template.weekend };
   const base = { start: today, days, availability, dailyCapHours: template.dailyCapHours, overrides };
+  const dates = horizonDates(base);
   const end = lastDate(base);
-  const busy = items.filter((i) => i.date && i.date >= today && i.date <= end && Number.isInteger(i.slot))
-    .map((i) => ({ date: i.date, slot: i.slot, hours: itemHours(i), title: i.title }));
+  const busy = items.filter((i) => i.date && i.date >= today && i.date <= end && isTimedItem(i)).map(busyEntry);
   return { ...base, overrides: { ...overrides, [today]: clip(windowsFor(base, today), nowHour + 1) }, busy, planned: plannedByDate(items, today, end),
-    pursuits: toAsk(pursuits, items, weekTargets, { today, nowHour, end, days }), pins };
+    pursuits: toAsk(pursuits, items, weekTargets, { today, nowHour, end, days }, dates), pins };
 };
 
 const codes = (vs) => vs.map((v) => v.code);
@@ -129,6 +138,7 @@ export const arrange = async ({ input, model, call, clock, traceId }) => {
 
 // Accepted blocks become ordinary task items linked to their pursuit (pursuitId) and to this plan (planId, for undo).
 export const proposalToItems = (proposal, pursuits, now, makeId, planId) => proposal.blocks.map((b) => ({
-  ...newItem({ title: pursuits.find((p) => p.id === b.pursuitId)?.title ?? b.pursuitId, date: b.date, slot: b.slot, hours: b.hours, category: 'growth' }, now, makeId()),
+  ...newItem({ title: pursuits.find((p) => p.id === b.pursuitId)?.title ?? b.pursuitId, date: b.date,
+    startMin: blockStartMin(b), durationMin: blockDurationMin(b), category: 'growth' }, now, makeId()),
   pursuitId: b.pursuitId, planId, pinned: Boolean(b.pinned),
 }));

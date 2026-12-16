@@ -25,7 +25,7 @@ test('understand sends the intake job through the gateway client and shows draft
   const { box, plan } = harness();
   await plan.understand(TEXT, 'qwen3.8-flash');
   const [job, body] = box.calls[0];
-  assert.deepEqual([job, body.model, body.json, body.promptVersion], ['intake.parse', 'qwen3.8-flash', true, 'intake@1']);
+  assert.deepEqual([job, body.model, body.json, body.promptVersion], ['intake.parse', 'qwen3.8-flash', true, 'intake@2']);
   assert.equal(box.state.intake.status, 'ready');
   assert.equal(box.state.intake.drafts.length, 3);
   assert.equal(box.state.intakeModel, 'qwen3.8-flash');

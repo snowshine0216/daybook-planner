@@ -6,6 +6,7 @@ import { addDays } from './dates.js';
 import { goalProgress, paceLabel } from './progress.js';
 import { pursuitProgress } from './pursuits.js';
 import { kindOf, linkValue } from './notebook.js';
+import { itemStartMin, itemDurationMin, formatMin } from './time.js';
 
 const MAX_TASKS = 150;
 const MAX_NOTES = 40;
@@ -19,13 +20,21 @@ const goalRow = (g, data, pace) => {
 
 const pursuitRow = (p, items) => {
   const pr = pursuitProgress(p, items);
-  return { id: p.id, title: p.title, goalId: p.goalId ?? null, kind: p.kind, effortHours: p.effortHours, doneHours: pr.done,
+  return { id: p.id, title: p.title, goalId: p.goalId ?? null, kind: p.kind,
+    ...(p.scheduleType === 'recurring' ? { scheduleType: 'recurring', recurrence: p.recurrence } : {}),
+    effortHours: p.effortHours, doneHours: pr.done,
     scheduledHours: pr.planned, remainingHours: pr.remaining, deadline: p.deadline, status: p.status };
 };
 
-const taskRow = (i, today) => ({ id: i.id, title: clip(i.title, 140), date: i.date, slot: i.slot, hours: i.hours, status: i.status, category: i.category,
-  pursuitId: i.pursuitId ?? null, ...(i.pinned ? { pinned: true } : {}), ...(i.date && i.date < today && i.status !== 'done' ? { overdue: true } : {}),
-  ...(i.defers?.length ? { deferrals: i.defers.length, lastDeferReason: clip(i.defers.at(-1).reason, 120) } : {}) });
+const taskRow = (i, today) => {
+  const sm = itemStartMin(i);
+  const dm = itemDurationMin(i);
+  return { id: i.id, title: clip(i.title, 140), date: i.date, slot: i.slot, hours: i.hours,
+    ...(sm !== null && (sm % 60 !== 0 || dm % 60 !== 0) ? { time: formatMin(sm), startMin: sm, durationMin: dm } : {}),
+    status: i.status, category: i.category,
+    pursuitId: i.pursuitId ?? null, ...(i.pinned ? { pinned: true } : {}), ...(i.date && i.date < today && i.status !== 'done' ? { overdue: true } : {}),
+    ...(i.defers?.length ? { deferrals: i.defers.length, lastDeferReason: clip(i.defers.at(-1).reason, 120) } : {}) };
+};
 
 const inWindow = (i, today) => {
   if (!i.date) return i.status !== 'done';

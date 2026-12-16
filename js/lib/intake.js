@@ -1,12 +1,12 @@
-// Intake (pure): free-text goals → draft pursuits. The LLM proposes; this code keeps links honest
-// (only URLs that appear in the user's text, copied verbatim) and flags gaps for the user instead of guessing.
-import { KINDS, normalizePursuit } from './pursuits.js';
-import { validDate } from './schedule-input.js';
+// Intake (pure): free-text goals → draft pursuits (one-off or recurring). The LLM proposes; this code keeps links
+// honest (only URLs that appear in the user's text, copied verbatim) and flags gaps instead of guessing.
+import { KINDS, CADENCES, normalizePursuit } from './pursuits.js';
+import { validDate } from './dates-check.js';
 import { daysBetween } from './dates.js';
 import { extractLinks } from './links.js';
 import { honestLinks, dedupeLinks, attachLeftovers } from './intake-links.js';
 
-export const INTAKE_VERSION = 'intake@1';
+export const INTAKE_VERSION = 'intake@2';
 export const extractUrls = extractLinks;
 const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 const dayName = (d) => WEEKDAYS[new Date(`${d}T12:00:00Z`).getUTCDay()];
@@ -14,13 +14,14 @@ const MAX_DAY = 12;
 
 const SYSTEM = [
   'You turn a person\'s free-text list of goals (English or Chinese) into pursuits they can schedule.',
-  'Return JSON only: {"pursuits":[{"kind":"' + KINDS.join('|') + '","title":"short, in the user\'s language",',
-  '"effortHours":integer total hours of focused work,"deadline":"YYYY-MM-DD" or null,"minSession":integer hours,"maxSession":integer hours,',
+  'Return JSON only: {"pursuits":[{"kind":"' + KINDS.join('|') + '","title":"short, in the user\'s language","scheduleType":"one_off|recurring",',
+  '"effortHours":integer total hours (for one_off),"deadline":"YYYY-MM-DD" or null,"minSession":integer hours,"maxSession":integer hours,',
+  '"recurrence":{"cadence":"' + CADENCES.join('|') + '","days":[0..6 optional],"timesPerWeek":1..7 optional,"sessionMinutes":multiple of 15 (15..720)} (for recurring only),',
   '"resources":[links],"prerequisites":[titles of other pursuits in this list that must be done first],"assumptions":"one sentence"}]}',
   'Rules: one pursuit per distinct goal; keep the user\'s order.',
+  'Recurring habits: when the user says every day / daily / weekdays / 每日 / 每天 / 每周N次, set scheduleType:"recurring" with recurrence and deadline:null unless an end date is given. Round sessionMinutes to a 15-min step (e.g. 30 min → 30, 20 min → 15 or 30, explain in assumptions).',
+  'One-off goals: set scheduleType:"one_off", realistic integer effortHours, sessions 1-2h, and deadline resolved against today (no date → null; never invent one).',
   'Links: copy every URL from the text exactly, character for character, into the pursuit it belongs to. Never invent or "fix" a link.',
-  'Deadlines: resolve relative dates ("next Friday", "下周五", "月底前") against today. No date given → null. Never invent one.',
-  'Effort: a realistic estimate; say how you estimated it in "assumptions". Sessions: usually 1-2h; videos and reading 1-2h, practice 1h.',
 ].join('\n');
 
 export const buildIntakeMessages = (text, today) => [
@@ -30,16 +31,16 @@ export const buildIntakeMessages = (text, today) => [
 
 const warn = (index, field, message, draftId = null) => ({ index, field, message, draftId });
 const titleOf = (raw) => String(raw?.title ?? '').trim();
-
-// "2026-12-25T00:00:00Z" means 2026-12-25.
 const dateOf = (d) => (typeof d === 'string' && /^\d{4}-\d{2}-\d{2}(T|$)/.test(d) ? d.slice(0, 10) : d);
 
-const deadlineWarnings = (deadline, today) => {
+const deadlineWarnings = (raw, deadline, today) => {
+  if (raw.scheduleType === 'recurring') return validDate(deadline) && deadline < today ? [['deadline', `End date ${deadline} is in the past. Set a new one or leave blank.`]] : [];
   if (!validDate(deadline)) return [['deadline', 'No deadline given. Set one before saving.']];
   return deadline < today ? [['deadline', `Deadline ${deadline} is in the past. Set a new one.`]] : [];
 };
 
 const effortWarnings = (raw, deadline, today) => {
+  if (raw.scheduleType === 'recurring') return [];
   const n = Number(raw.effortHours);
   if (!(Number.isFinite(n) && n >= 1)) return [['effortHours', 'No effort estimate. Set to 1h; please check.']];
   const h = Math.min(Math.round(n), 1000);
@@ -57,7 +58,6 @@ const draftOf = (raw, k, text, today) => {
   return { draftId: `d${k + 1}`, ...base, assumptions: String(raw.assumptions ?? '').slice(0, 300) };
 };
 
-// Follows "after" edges; adding me → id makes a cycle when id already (transitively) comes after me.
 const reaches = (edges, from, to) => {
   const walk = (id, seen) => id === to || (!seen.includes(id) && (edges[id] ?? []).some((n) => walk(n, [...seen, id])));
   return walk(from, []);
@@ -76,7 +76,7 @@ const resolvePrereqs = (entries, drafts) => entries.reduce((acc, { raw }, k) => 
 const entryWarnings = (raw, k, drafts, pre, text, today) => {
   const d = drafts[k];
   const dupe = drafts.slice(0, k).some((x) => x.title.toLowerCase() === d.title.toLowerCase());
-  return [...deadlineWarnings(dateOf(raw.deadline), today), ...effortWarnings(raw, dateOf(raw.deadline), today),
+  return [...deadlineWarnings(raw, dateOf(raw.deadline), today), ...effortWarnings(raw, dateOf(raw.deadline), today),
     ...honestLinks(raw.resources, text).dropped.map((r) => ['resources', `Dropped a link that is not in your text: ${r}`]),
     ...pre[k].unknown.map((n) => ['prerequisites', `Unknown prerequisite "${n}" was dropped.`]),
     ...pre[k].cyclic.map((id) => ['prerequisites', `"${d.title}" after "${drafts.find((x) => x.draftId === id)?.title}" would make a loop; dropped.`]),
@@ -100,10 +100,9 @@ export const parseIntake = (json, { text, today }) => {
   return { drafts: attached.drafts, warnings: [...own, ...deduped.warnings, ...attached.warnings] };
 };
 
-const COMPARED = ['kind', 'title', 'effortHours', 'deadline', 'minSession', 'maxSession', 'resources'];
+const COMPARED = ['kind', 'title', 'scheduleType', 'recurrence', 'effortHours', 'deadline', 'minSession', 'maxSession', 'resources'];
 const changed = (a, b) => { const [x, y] = [normalizePursuit(a), normalizePursuit(b)]; return COMPARED.filter((k) => JSON.stringify(x[k]) !== JSON.stringify(y[k])); };
 
-// What the user did with the drafts: written to the trace outcome so error analysis can see which fields the model gets wrong.
 export const reviewOutcome = (proposed, saved) => {
   const byId = Object.fromEntries(proposed.map((d) => [d.draftId, d]));
   const kept = saved.filter((s) => byId[s.draftId]);

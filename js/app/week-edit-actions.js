@@ -5,6 +5,7 @@ import { editFree, freeOverrides, keepForWeek, saveAsTemplate } from '../lib/fre
 import { buildScheduleInput } from '../lib/plan-flow.js';
 import { horizonDates } from '../lib/availability.js';
 import { addDays } from '../lib/dates.js';
+import { isRecurringPursuit, blockDurationMin } from '../lib/schedule-blocks.js';
 
 const GRID_FROM = 6;
 
@@ -39,7 +40,10 @@ const shift = (deps) => (i, days, hours) => {
 
 const add = (deps) => (pursuitId, date, slot) => editProposal(deps, (input, p) => {
   const pursuit = input.pursuits.find((x) => x.id === pursuitId) ?? input.pursuits[0];
-  return pursuit ? addBlock(input, p, { pursuitId: pursuit.id, date, slot, hours: pursuit.minSession ?? 1 }) : p;
+  if (!pursuit) return p;
+  return isRecurringPursuit(pursuit)
+    ? addBlock(input, p, { pursuitId: pursuit.id, date, startMin: slot * 60, durationMin: pursuit.sessionMinutes })
+    : addBlock(input, p, { pursuitId: pursuit.id, date, slot, hours: pursuit.minSession ?? 1 });
 });
 
 const toggleFree = (deps) => (date, hour) => edit(deps, (a) => {
@@ -76,7 +80,11 @@ export const createWeekEditActions = (deps) => ({
   move: move(deps),
   shift: shift(deps),
   resize: (i, hours) => editProposal(deps, (input, p) => resizeBlock(input, p, i, hours)),
-  nudge: (i, delta) => editProposal(deps, (input, p) => (p.blocks[i] ? resizeBlock(input, p, i, p.blocks[i].hours + delta) : p)),
+  nudge: (i, delta) => editProposal(deps, (input, p) => {
+    const b = p.blocks[i];
+    if (!b) return p;
+    return b.durationMin !== undefined ? resizeBlock(input, p, i, blockDurationMin(b) + delta * 15, true) : resizeBlock(input, p, i, b.hours + delta);
+  }),
   remove: (i) => editProposal(deps, (input, p) => removeBlock(input, p, i)),
   add: add(deps),
   undo: () => edit(deps, undoEdit),

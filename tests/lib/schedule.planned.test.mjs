@@ -39,5 +39,5 @@ test('the cap check text counts planned hours; the prompt explains planned, per-
   assert.match(system, /planned\[date\]/);
   assert.match(system, /byDay/);
   assert.match(system, /laterHours/);
-  assert.equal(SCHEDULE_VERSION, 'schedule@2');
+  assert.equal(SCHEDULE_VERSION, 'schedule@3');
 });

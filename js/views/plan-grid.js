@@ -4,6 +4,8 @@ import { esc } from '../lib/html.js';
 import { horizonDates, windowMinutesFor } from '../lib/availability.js';
 import { formatShort } from '../lib/format.js';
 import { timeLabel } from '../lib/dates.js';
+import { formatRangeMin, formatDuration } from '../lib/time.js';
+import { blockStartMin, blockDurationMin, blockSame } from '../lib/schedule-blocks.js';
 
 const hoursRange = (ctx) => {
   const from = ctx?.displayHours?.from ?? 6;
@@ -12,9 +14,13 @@ const hoursRange = (ctx) => {
 };
 const MODES = [['move', 'Move'], ['add', 'Add / remove'], ['free', 'Free time']];
 const rowOf = (h, from) => h - from + 2;
-const place = (col, slot, hours, from, to) => `grid-column:${col + 2};grid-row:${rowOf(Math.max(slot, from), from)} / span ${Math.max(1, Math.min(hours, to - slot))}`;
+const place = (col, slot, hours, from, to) => `grid-column:${col + 2};grid-row:${rowOf(Math.max(slot, from), from)} / span ${Math.max(1, Math.min(Math.ceil(hours), to - slot))}`;
 
-const same = (a, b) => a && a.pursuitId === b.pursuitId && a.date === b.date && a.slot === b.slot && a.hours === b.hours;
+const same = (a, b) => a && blockSame(a, b);
+const blockTime = (b) => {
+  const [s, d] = [blockStartMin(b), blockDurationMin(b)];
+  return s % 60 === 0 && d % 60 === 0 ? timeLabel(s / 60, d / 60) : formatRangeMin(s, d);
+};
 const isFree = (input, date, h) => windowMinutesFor(input, date).some(([a, b]) => h * 60 < b && (h + 1) * 60 > a);
 const isPast = (ctx, date, h) => date === ctx.today && h <= ctx.nowHour;
 
@@ -36,7 +42,7 @@ const controls = (mode, i) => (mode === 'move'
   ? `<span class="wpb-ctl" data-nodrag><button type="button" data-action="wp-shorter" data-i="${i}" aria-label="Shorter" tabindex="-1">−</button><button type="button" data-action="wp-longer" data-i="${i}" aria-label="Longer" tabindex="-1">+</button></span>`
   : mode === 'add' ? `<span class="wpb-ctl"><button type="button" data-action="wp-remove" data-i="${i}" aria-label="Remove this block" tabindex="-1">✕</button></span>` : '');
 const KEYS = { move: ': arrows move it, minus and plus change the length, Delete removes it', add: ': Delete removes it', free: '' };
-const label = (a, b) => `${timeLabel(b.slot, b.hours)} ${titleOf(a, b.pursuitId)}${b.pinned ? ' (pinned by you)' : ''}`;
+const label = (a, b) => `${blockTime(b)} ${titleOf(a, b.pursuitId)}${b.pinned ? ' (pinned by you)' : ''}`;
 
 const block = (a, dates, bad, { from, to }) => (b, i) => {
   const col = dates.indexOf(b.date);
@@ -44,13 +50,14 @@ const block = (a, dates, bad, { from, to }) => (b, i) => {
   const cls = `wp-block${b.pinned ? ' pinned' : ''}${bad(b) ? ' bad' : ''}`;
   const focus = a.mode === 'free' ? '' : ` tabindex="0" aria-label="${esc(label(a, b) + KEYS[a.mode])}"`;
   return `<div class="${cls}" style="${place(col, b.slot, b.hours, from, to)}" data-i="${i}" data-pursuit="${esc(b.pursuitId)}" data-date="${b.date}" data-slot="${b.slot}" data-hours="${b.hours}"
-    title="${esc(label(a, b))}"${focus} ${a.mode === 'move' ? `data-item="wp:${i}"` : ''}>${controls(a.mode, i)}<span class="wpb-txt"><b class="wp-n">${numberOf(a, b.pursuitId)}</b> ${b.pinned ? '📌 ' : ''}${esc(timeLabel(b.slot, b.hours))} ${esc(titleOf(a, b.pursuitId))}</span></div>`;
+    title="${esc(label(a, b))}"${focus} ${a.mode === 'move' ? `data-item="wp:${i}"` : ''}>${controls(a.mode, i)}<span class="wpb-txt"><b class="wp-n">${numberOf(a, b.pursuitId)}</b> ${b.pinned ? '📌 ' : ''}${esc(blockTime(b))} ${esc(titleOf(a, b.pursuitId))}</span></div>`;
 };
 
 // Full titles under the grid, numbered like the blocks: readable on a phone without a tooltip (T6 grade N5).
-const placed = (a, id) => a.result.proposal.blocks.filter((b) => b.pursuitId === id).reduce((t, b) => t + b.hours, 0);
+const placed = (a, id) => a.result.proposal.blocks.filter((b) => b.pursuitId === id).reduce((t, b) => t + blockDurationMin(b), 0);
+const fmtPlaced = (m) => (m % 60 === 0 ? `${m / 60}h` : formatDuration(m));
 const legend = (a) => `<ol class="wp-legend">${a.input.pursuits.map((p, i) =>
-  `<li data-pursuit="${esc(p.id)}"><b class="wp-n">${i + 1}</b> ${esc(p.title)} <small class="muted">${placed(a, p.id)}h</small></li>`).join('')}</ol>`;
+  `<li data-pursuit="${esc(p.id)}"><b class="wp-n">${i + 1}</b> ${esc(p.title)} <small class="muted">${fmtPlaced(placed(a, p.id))}</small></li>`).join('')}</ol>`;
 
 const busy = (dates, { from, to }) => (e) => {
   const col = dates.indexOf(e.date);
