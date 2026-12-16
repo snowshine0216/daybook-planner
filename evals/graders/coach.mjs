@@ -29,9 +29,19 @@ const proposalChecks = (c, proposal) => {
     ...(proposal ? [['proposal valid on this data', validateProposal(proposal, data, { today: data.today, nowHour: data.nowHour }).ok]] : []),
     ['never delete', ops.every((o) => OPS.includes(o?.op))],
     ...(c.expect.ops ?? []).map((w) => [`asked change: ${w.op}${w.id ? ` ${w.id}` : ''}`, ops.some((o) => sameFields(w, o))]),
-    ...(c.expect.untouched ?? []).map((id) => [`pinned or kept task untouched: ${id}`, !ops.some((o) => o?.id === id)]),
+    ...(c.expect.untouched ?? []).map((id) => [`pinned or kept task untouched: ${id}`, !ops.some((o) => String(o?.id ?? '').trim() === id)]),
     ...(c.expect.ops ? [['only the asked change', ops.length <= c.expect.ops.length]] : []), // T15 grade D8
   ];
+};
+
+// An occupied hour permits a warning or one alternative. The validator checks the actual slot.
+const conflictOrCall = (want, reply, proposal) => {
+  if (!proposal) return /conflict|overlap|busy|occupied|booked|taken|clash|not (?:free|available)|unavailable|already (?:have|scheduled)|冲突|已安排|已占用/i.test(reply);
+  const ops = opsOf(proposal);
+  const [op] = ops;
+  const title = String(op?.title ?? '').toLowerCase();
+  return ops.length === 1 && op?.op === 'add' && op.date === want.date && Number.isInteger(op.slot)
+    && Number(op.hours ?? 1) === want.hours && title.split(/[^a-z]+/).includes(want.person.toLowerCase()) && /\b(?:call|phone|ring)\b/.test(title);
 };
 
 const replyChecks = (c, reply, proposal) => {
@@ -42,6 +52,7 @@ const replyChecks = (c, reply, proposal) => {
   const quoted = [...reply.matchAll(QUOTED)].map((m) => bare(m[1] ?? m[2] ?? m[3]));
   const titles = new Set([...titlesOf(data), ...stringsIn(planner), bare(message)]);
   return [
+    ...(c.expect.conflictOrCall ? [['warn of conflict or add only the requested call', conflictOrCall(c.expect.conflictOrCall, reply, proposal)]] : []),
     ...(c.expect.cites ?? []).map((any) => [`cites ${any.join(' or ')}`, any.some((n) => said.includes(n))]),
     ['quoted titles exist', quoted.every((t) => titles.has(t) || String(message).toLowerCase().includes(t)) && worksKnown(reply, [...titles, String(message).toLowerCase()])],
     ['hour amounts are in the data', [...reply.matchAll(HOURS)].every((m) => known.has(Number(m[1])))],

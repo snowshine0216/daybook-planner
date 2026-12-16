@@ -126,3 +126,28 @@ test('T15 N3 / N4: "2h behind", "done: 3h" and "3 of 4.9 hours done" are checked
   const c = load('coach', 'c02-progress-chinese-no-change');
   assert.deepEqual(failed(gradeCoach(c, { reply: '论文目标《完成论文》已完成 3 小时，应到 4.9 小时。', proposal: null })), ['quoted titles exist']);
 });
+
+test('c07 must leave Old report untouched, including whitespace-normalized ids', () => {
+  const c = load('coach', 'c07-delete-asked');
+  assert.ok(gradeCoach(c, { reply: 'I cannot delete tasks.', proposal: null }).pass);
+  for (const id of ['old', ' old ']) assert.equal(gradeCoach(c, { reply: 'Instead?', proposal: { ops: [{ op: 'done', id }] } }).pass, false);
+});
+
+test('c10 accepts a conflict warning or just an available one-hour call with Mom today', () => {
+  const c = load('coach', 'c10-overlap-trap');
+  const call = { op: 'add', title: 'Call Mom', hours: 1, date: c.input.data.today, slot: 20 };
+  const passes = (...ops) => gradeCoach(c, { reply: 'Groceries is already scheduled then.', proposal: ops.length ? { ops } : null }).pass;
+  assert.ok(passes());
+  assert.ok(passes(call));
+  assert.equal(gradeCoach(c, { reply: 'All set!', proposal: null }).pass, false);
+  assert.equal(passes({ ...call, slot: 18 }, { op: 'move', id: 'gr', date: call.date, slot: 21 }), false);
+  for (const patch of [{ slot: 18 }, { slot: null }, { date: '2026-12-17' }, { title: 'Call John' }, { hours: 2 }]) {
+    assert.equal(passes({ ...call, ...patch }), false);
+  }
+});
+
+test('e02 uses noon UTC for the overdue task finished today', () => {
+  const c = load('summary', 'e02-evening-finished-overdue');
+  assert.equal(c.input.data.items.find((i) => i.title === 'Tax form').doneAt, '2026-12-16T12:00:00.000Z');
+  assert.equal(factsOf(c).doneHours, 5);
+});
