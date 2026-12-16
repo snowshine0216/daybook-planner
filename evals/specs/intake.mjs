@@ -33,4 +33,16 @@ export const SPECS = [
     expect: [E(['rust'], 'skill', { effortHours: 8, deadline: '2027-01-15', links: [] })] },
   { id: 'i12-chinese-links', text: '看完李沐的《动手学深度学习》第2章 https://zh.d2l.ai/chapter_preliminaries/index.html ，大约5小时，1月10日前',
     expect: [E(['动手学深度学习', 'd2l', '第2章'], 'book', { effortHours: 5, deadline: '2027-01-10', links: ['https://zh.d2l.ai/chapter_preliminaries/index.html'] })] },
+  { id: 'i13-daily-habits-mix', text: '1. Finish watching https://www.youtube.com/watch?v=7_kbBlaCQ9k by Dec 18th\n2. Every day read 《万万没想到》 30 min\n3. 每日百词斩',
+    expect: [
+      E(['youtube', '7_kbblacq9k', '视频', 'watch'], 'video', { scheduleType: 'one_off', deadline: '2026-12-18', links: ['https://www.youtube.com/watch?v=7_kbBlaCQ9k'] }),
+      E(['万万没想到', 'read', '阅读'], ['book', 'practice'], { scheduleType: 'recurring', cadence: 'daily', sessionMinutes: 30, deadline: null }),
+      E(['百词斩'], 'practice', { scheduleType: 'recurring', cadence: 'daily', deadline: null }),
+    ] },
+  { id: 'i14-weekly-weekdays-habits', text: '1. Weekdays: review flashcards 30 min\n2. Gym 3 times a week, 45 min each\n3. Finish SQL book (4h) by Dec 24',
+    expect: [
+      E(['flashcard', 'card'], SKILL, { scheduleType: 'recurring', cadence: 'weekdays', sessionMinutes: 30, deadline: null }),
+      E(['gym', 'workout'], ['practice', 'other'], { scheduleType: 'recurring', cadence: 'weekly', sessionMinutes: 45, deadline: null }),
+      E(['sql'], 'book', { scheduleType: 'one_off', effortHours: 4, deadline: '2026-12-24' }),
+    ] },
 ];

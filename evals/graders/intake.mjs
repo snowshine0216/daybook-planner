@@ -16,6 +16,9 @@ const goalChecks = (drafts, e) => {
     [`${e.match[0]}: kind ${named(e.kind)}`, anyOf(e.kind).includes(d.kind)],
     ...('effortHours' in e ? [[`${e.match[0]}: effort ≈ ${e.effortHours}h`, near(d.effortHours, e.effortHours)]] : []),
     ...('deadline' in e ? [[`${e.match[0]}: deadline ${named(e.deadline)}`, anyOf(e.deadline).includes(d.deadline || null)]] : []),
+    ...('scheduleType' in e ? [[`${e.match[0]}: scheduleType ${e.scheduleType}`, (d.scheduleType ?? 'one_off') === e.scheduleType]] : []),
+    ...('cadence' in e ? [[`${e.match[0]}: cadence ${named(e.cadence)}`, anyOf(e.cadence).includes(d.recurrence?.cadence ?? null)]] : []),
+    ...('sessionMinutes' in e ? [[`${e.match[0]}: sessionMinutes ${named(e.sessionMinutes)}`, anyOf(e.sessionMinutes).includes(d.recurrence?.sessionMinutes ?? null)]] : []),
     ...(e.links ?? []).map((l) => [`${e.match[0]}: link ${l}`, (d.resources ?? []).includes(l)]),
   ];
 };

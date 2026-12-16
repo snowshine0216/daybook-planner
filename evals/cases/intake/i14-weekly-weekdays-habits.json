@@ -1,0 +1,48 @@
+{
+  "id": "i14-weekly-weekdays-habits",
+  "suite": "intake",
+  "tags": [],
+  "input": {
+    "text": "1. Weekdays: review flashcards 30 min\n2. Gym 3 times a week, 45 min each\n3. Finish SQL book (4h) by Dec 24",
+    "today": "2026-12-16"
+  },
+  "expect": [
+    {
+      "match": [
+        "flashcard",
+        "card"
+      ],
+      "kind": [
+        "skill",
+        "practice"
+      ],
+      "scheduleType": "recurring",
+      "cadence": "weekdays",
+      "sessionMinutes": 30,
+      "deadline": null
+    },
+    {
+      "match": [
+        "gym",
+        "workout"
+      ],
+      "kind": [
+        "practice",
+        "other"
+      ],
+      "scheduleType": "recurring",
+      "cadence": "weekly",
+      "sessionMinutes": 45,
+      "deadline": null
+    },
+    {
+      "match": [
+        "sql"
+      ],
+      "kind": "book",
+      "scheduleType": "one_off",
+      "effortHours": 4,
+      "deadline": "2026-12-24"
+    }
+  ]
+}

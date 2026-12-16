@@ -39,4 +39,17 @@ export const SPECS = [
   { id: 's23-chinese', tags: ['chinese'], pursuits: [P('p1', '读《深入理解计算机系统》第3章', 5, '2026-12-22'), P('p2', '跑步 5 公里', 3, '2026-12-21', { maxSession: 1 })] },
   { id: 's24-mixed-cn-en', tags: ['chinese', 'pins'], pursuits: [P('p1', 'LLM eval 项目', 6, '2026-12-22'), P('p2', '复习 SQL window functions', 3, '2026-12-20')],
     pins: [{ pursuitId: 'p1', date: '2026-12-17', slot: 19, hours: 2 }] },
+  { id: 's25-daily-habits-30m', tags: ['recurring', 'minutes'], template: { weekday: [['07:00', '08:00'], ['19:00', '22:00']], weekend: [['09:00', '12:00'], ['14:00', '18:00']], dailyCapHours: 4 },
+    pursuits: [
+      P('v1', 'Watch YouTube video', 2, '2026-12-18'),
+      { id: 'r1', title: '每日阅读 30min', kind: 'book', status: 'active', scheduleType: 'recurring', recurrence: { cadence: 'daily', sessionMinutes: 30 }, deadline: null, prerequisites: [], resources: [] },
+      { id: 'r2', title: '每日百词斩', kind: 'practice', status: 'active', scheduleType: 'recurring', recurrence: { cadence: 'daily', sessionMinutes: 15 }, deadline: null, prerequisites: [], resources: [] },
+    ] },
+  { id: 's26-weekly-habit-and-range', tags: ['recurring', 'minutes'], template: { byDay: { 0: [['09:30', '12:00']], 1: [['19:00', '21:30']], 2: [['19:00', '21:30']], 3: [['19:00', '21:30']], 4: [['19:00', '21:30']], 5: [['19:00', '21:30']], 6: [['09:30', '12:00']] },
+    ranges: [{ id: 'r-hol', label: 'Break', from: '2026-12-21', to: '2026-12-22', byDay: { 1: [['10:00', '12:00']], 2: [['10:00', '12:00']] } }], dailyCapHours: 3 },
+    pursuits: [
+      P('p1', 'SQL book', 4, '2026-12-22'),
+      { id: 'r1', title: 'Weekdays flashcards', kind: 'practice', status: 'active', scheduleType: 'recurring', recurrence: { cadence: 'weekdays', sessionMinutes: 30 }, deadline: null, prerequisites: [], resources: [] },
+      { id: 'r2', title: 'Workout 3x/wk', kind: 'practice', status: 'active', scheduleType: 'recurring', recurrence: { cadence: 'weekly', timesPerWeek: 3, sessionMinutes: 45 }, deadline: null, prerequisites: [], resources: [] },
+    ] },
 ];

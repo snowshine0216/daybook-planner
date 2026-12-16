@@ -50,7 +50,7 @@ test('the spend cap stops new runs and the report says so', () => {
   const res = JSON.parse(readFileSync(join(dir, 'out/results.json'), 'utf8'));
   assert.equal(res.rows.length, 1);
   assert.equal(res.meta.stopped, true);
-  assert.match(readFileSync(join(dir, 'out/report.md'), 'utf8'), /Runs: 1 of 12 \(stopped at the ¥0\.000001 spend cap\)/);
+  assert.match(readFileSync(join(dir, 'out/report.md'), 'utf8'), /Runs: 1 of 14 \(stopped at the ¥0\.000001 spend cap\)/);
 });
 
 test('bad options are refused before any call', () => {
