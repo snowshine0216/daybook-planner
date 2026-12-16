@@ -1,4 +1,5 @@
 // Entry point: state container, painting, store subscriptions.
+import { createCoachLock } from './io/coach-lock.js';
 import { settingsPatch } from './lib/settings.js';
 import { settingsApi } from './io/settings-api.js';
 import { createSettingsActions } from './app/settings-actions.js';
@@ -123,7 +124,7 @@ const createToast = (el) => {
     settings: createSettingsActions({ ...planDeps, api: settingsApi, reload: reloadAfterWipe }),
     roadmap: createRoadmapActions({ ...planDeps, afterAccept: afterRoadmap }),
     io: createPlanIoActions({ ...planDeps, download: downloadText, planApi, refresh: (names) => store?.refresh?.(names) }),
-    traces: createTracesActions({ getState, setState, toast, api: tracesApi }), coach: createCoachActions(planDeps), briefs: createBriefActions(planDeps) };
+    traces: createTracesActions({ getState, setState, toast, api: tracesApi }), coach: createCoachActions({ ...planDeps, withProposalLock: createCoachLock(navigator.locks) }), briefs: createBriefActions(planDeps) };
   const copyJson = async () => {
     const data = Object.fromEntries(COLLECTIONS.map((c) => [c, state[c]]));
     try {

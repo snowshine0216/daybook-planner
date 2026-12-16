@@ -93,3 +93,20 @@ test('failed final Undo mark retains undoing until its chat save succeeds', asyn
   await coach.undo(id, turn);
   assert.equal(turnOf(box).proposal.status, 'undone');
 });
+
+test('a held browser lock blocks both Apply and Undo without changing recovery state', async () => {
+  const { box, coach } = harness([OK({ reply: 'ok', proposal: { ops: [{ op: 'add', title: 'Walk', date: null, slot: null, hours: 1 }] } })]);
+  await coach.send('add Walk', 'deepseek-flash');
+  const { id } = currentChat(box.state), turn = turnOf(box).id, lock = box.deps.withProposalLock;
+  box.deps.withProposalLock = async () => false;
+  await coach.apply(id, turn);
+  assert.equal(box.state.items.length, 2);
+  assert.equal(turnOf(box).proposal.status, 'proposed');
+  assert.match(box.toasts.at(-1), /changing in another window/);
+  box.deps.withProposalLock = lock;
+  await coach.apply(id, turn);
+  box.deps.withProposalLock = async () => false;
+  await coach.undo(id, turn);
+  assert.equal(box.state.items.length, 3);
+  assert.equal(turnOf(box).proposal.status, 'applied');
+});

@@ -17,6 +17,7 @@ const harness = (results) => {
   const queue = [...results];
   let n = 0;
   const deps = {
+    withProposalLock: async (_id, run) => { await run(); return true; },
     getState: () => box.state,
     setState: (p) => { box.state = { ...box.state, ...(typeof p === 'function' ? p(box.state) : p) }; },
     put: async (name, doc) => { if (name === 'items' && doc.id === box.failOn && doc.slot !== 14) return false; colls(name, (l) => [...l.filter((d) => d.id !== doc.id), doc]); return true; },

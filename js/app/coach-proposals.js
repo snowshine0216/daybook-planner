@@ -3,6 +3,13 @@ import { validateProposal, applyProposal } from '../lib/proposals.js';
 import { undoOps } from './proposal-apply.js';
 import { proposalOf, changeProposal, reportCoach } from './coach-store.js';
 
+const locked = async (deps, chatId, turnId, run) => {
+  try {
+    const ok = await deps.withProposalLock(`${chatId}:${turnId}`, run);
+    if (!ok) deps.toast('This proposal is changing in another window. Try again when it finishes.');
+  } catch { deps.toast('Could not change this proposal. Use a supported browser and try again.'); }
+};
+
 const busy = async (deps, id, run) => {
   if (deps.getState().coach?.busy?.[id]) return;
   const set = (on) => deps.setState((s) => ({ coach: { ...s.coach, busy: { ...s.coach?.busy, [id]: on } } }));
@@ -78,9 +85,9 @@ const runApply = async (deps, chatId, turnId) => {
   if (token) await write(deps, chatId, turnId, token, plan, p.status === 'applying');
 };
 
-export const applyCoach = (deps) => (chatId, turnId) => busy(deps, turnId, () => runApply(deps, chatId, turnId));
+export const applyCoach = (deps) => (chatId, turnId) => busy(deps, turnId, () => locked(deps, chatId, turnId, () => runApply(deps, chatId, turnId)));
 
-export const undoCoach = (deps) => (chatId, turnId) => busy(deps, turnId, async () => {
+export const undoCoach = (deps) => (chatId, turnId) => busy(deps, turnId, () => locked(deps, chatId, turnId, async () => {
   const p = proposalOf(deps, chatId, turnId);
   if (!['applied', 'applying', 'undoing'].includes(p?.status)) return;
   const token = await claim(deps, chatId, turnId, (x) => x === p, { status: 'undoing' });
@@ -91,7 +98,7 @@ export const undoCoach = (deps) => (chatId, turnId) => busy(deps, turnId, async 
     reportCoach(deps, chatId, turnId, { action: 'undone' });
     deps.toast('Undone.');
   }
-});
+}));
 
 export const dismissCoach = (deps) => async (chatId, turnId) => {
   const saved = await changeProposal(deps, chatId, turnId, (p) => ['proposed', 'invalid'].includes(p.status), { status: 'dismissed' });

@@ -136,25 +136,34 @@ const raceCard = async (page) => {
   await page.reload();
 };
 
+const heldApply = async (page) => {
+  let release, reached;
+  const gate = new Promise((r) => { release = r; });
+  const started = new Promise((r) => { reached = r; });
+  await page.route('**/api/data/items/**', async (r) => {
+    if (r.request().method() === 'PUT') { reached(); await gate; }
+    await r.continue();
+  });
+  await page.locator('[data-proposal="j5-race"]').getByRole('button', { name: 'Apply', exact: true }).click();
+  await started;
+  return release;
+};
+
 const raceApply = async (page, check) => {
   await raceCard(page);
+  const release = await heldApply(page);
   const other = await page.context().newPage();
   await other.goto('/#coach');
   const card = (p) => p.locator('[data-proposal="j5-race"]');
-  await expect(card(other).getByRole('button', { name: 'Apply', exact: true })).toBeVisible();
-  // Hold the second window's stale claim until the first finishes. Its expected 409 is confined to that window.
-  let release;
-  const gate = new Promise((resolve) => { release = resolve; });
-  await other.route('**/api/data/chats/**', async (r) => { if (r.request().method() === 'PUT') await gate; await r.continue(); });
-  const second = card(other).getByRole('button', { name: 'Apply', exact: true }).click();
-  await card(page).getByRole('button', { name: 'Apply', exact: true }).click();
-  await expect.poll(() => onDisk('chats')[0].turns.find((t) => t.id === 'j5-race').proposal.status).toBe('applied');
-  const rejected = other.waitForResponse((r) => r.url().includes('/api/data/chats/') && r.status() === 409);
-  release();
-  await second;
-  await rejected;
-  await expect.poll(() => onDisk('chats')[0].turns.find((t) => t.id === 'j5-race').proposal.status).toBe('applied');
-  check('two Coach windows create only one added task', onDisk('items').filter((i) => i.title === 'J5 recovery walk').length === 1);
+  await expect(card(other).locator('.pstate')).toHaveText('Apply was interrupted');
+  await card(other).getByRole('button', { name: 'Undo', exact: true }).click();
+  await expect(other.locator('.toast-msg')).toContainText('changing in another window');
+  check('active Coach Apply cannot be undone by a second window', onDisk('chats')[0].turns.find((t) => t.id === 'j5-race').proposal.status === 'applying');
+  await release();
+  await expect(card(page).locator('.pstate')).toHaveText('Applied');
+  await page.unroute('**/api/data/items/**');
+  check('two Coach windows create only one tracked added task', onDisk('items').filter((i) => i.title === 'J5 recovery walk').length === 1
+    && onDisk('chats')[0].turns.find((t) => t.id === 'j5-race').proposal.undo.length === 1);
   await other.close();
   await page.reload();
 };
