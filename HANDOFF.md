@@ -25,7 +25,9 @@
   - J10b flake fixed (`6dea189`): its keyboard step raced the cell's refocus frame (seen once in ~5 full runs).
   - T15 (evals summary + coach): **PASS** on re-grade and focused re-grade (verdict `verification/verdicts/T15.md`; graded `7ee09bf`; final verify `20261216T073604Z` after R1/R2). 5 suites (`SUITES`). Summary: 10 hand-counted datasets; the grader rebuilds the facts with the app code, checks them against the hand stats, then the app's `checkBrief` plus pace / done / expected hours in their place. Coach: 10 chat turns; proposal policy, asked op, untouched ids, only the asked change, validator, cites, quoted titles, hour amounts from hour fields. Flows run the app's own pipelines (`runBrief`, `coachTurn`). Judge `judge@3` (binary). First grade FAIL: 「」 quotes invisible (false passes). Fixes also tightened the app's brief checks (CJK quotes and length, unquoted and Chinese done claims; re-grade N1: a Chinese claim needs 已 or 了). Unit tests run in UTC. Live run `evals/results/2026-12-16-6`: summary 100% both models; coach qwen 100%, deepseek 93% (c02: a derived 16h, a translated title); total T15 spend ≈ ¥1.7. `-4`/`-5` are earlier runs (re-graded in `T15-regrade.txt`). Known limits in SPEC §15 "T15 re-grade".
   - **Open for Snow (gold, ask-first):** c07 (delete asked) passes with a `done` op and c10 (call at 18:00) passes with an extra Groceries move under `proposal: 'any'`; tighten to `untouched: ['old']` / only-the-add? e02's `doneAt` 05:00Z is "today" only from UTC−5 east; move it to 12:00Z?
-  - Next: T16 (Settings: proactive switches UI, `notesOptIn` switch, typed-DELETE wipe with trash snapshot; J9 opt-in off → no note text in any trace).
+  - T15 recommendations pending gold approval. Require no change for c07. For c10 allow a conflict explanation or only a valid alternative call proposal, leaving Groceries unchanged. Use noon UTC for e02 with an explicit timezone. No gold changes made.
+  - T16 **PASS** on independent grade (`verification/verdicts/T16.md`). Full verification `20261216T074945Z` at `8938acf` passed 638 unit tests and 17 journeys. J9 uses disposable data and replay for the three consent states, saved model defaults, switches, diagnostics, separate typed deletions and trash snapshot. Close other tabs and finish CLI writes before wiping. The write queue is per server process.
+  - Next: T17 (full eval run and review).
 - Active owned worktrees: none.
 
 ## Evidence and decisions
@@ -47,6 +49,7 @@
 | T12 | `20261216T011758Z` | PASS on third grade (first FAIL: disk check after Apply; second FAIL: Apply during a pending reply lost) |
 | T13 | `20261216T015122Z` | PASS on re-grade (first FAIL: goal hours counted goal-less pursuits; "No goal" dropped notes) |
 | T14 | `20261216T054736Z` | PASS on fifth grade (`7a7c785`; three FAILs first, see Active work) |
+| T16 | `20261216T074945Z` | PASS, J9 13 checks, independent verdict at `8938acf` |
 | T15 | `20261216T073604Z` | PASS on re-grade (first FAIL: 「」 quotes); N1–N4, R1/R2 fixed after; nits R3–R5 in SPEC §15 |
 
 Unit totals and journeys: 624 unit tests (`npm test` runs in UTC). Journeys (16):
@@ -105,13 +108,13 @@ Known gaps and nits, carried forward:
 ## Resume
 
 Remaining work, in dependency order:
-1. T16 (Settings: notes opt-in switch sets `notesOptIn`) → T17 (T17 runs `--suite all --repeats 3` with qwen-nothink too).
+1. T17 runs `--suite all --repeats 3` with qwen-nothink too. Coach calibration labels are deferred at Snow’s request.
 2. Whenever Snow labels the calibration files: `npm run eval -- --report-only evals/results/2026-12-16` and commit the report.
 
 Gotchas:
 - A journey that seeds data through the API must reload the page; a hash change alone keeps the old state.
 - Playwright runs the journeys in file order (j0, j1, j10, j10b, j11, j12, j12b, j13, j14, j2, j3, j4).
-- Notes have additive `kind` + `link`; a goal's notes include notes linked to its pursuits and to their tasks (`js/lib/notebook.js`). The legacy coach prompt (`js/lib/coach.js`, Claude review summary) still sends note text: T16 adds the opt-in. Replay files load in name order, and the first match wins. Each journey clears its own collections first.
+- Notes have additive `kind` + `link`; a goal's notes include notes linked to its pursuits and to their tasks (`js/lib/notebook.js`). The legacy review summary receives no note text. The Planning Coach uses the explicit Settings opt-in. Replay files load in name order, and the first match wins. Each journey clears its own collections first.
 - Gate commits on the real exit code (`npx playwright test; echo $?`), never on `| tail`. A chain like `cmd; echo $?; git commit` does NOT gate: use `rc=$?; [ $rc -eq 0 ] && git commit` (slipped once in T12, `a0d042d`).
 - Journeys that call the coach: `E2E_LIVE=1` with keys loaded runs them live; check ops on disk, not words in cards (a live coach says "instead of deleting it").
 - Regexes in tests must not hold a lone `"`, because `check-rules` counts it as a string start.

@@ -6,10 +6,10 @@ Only actions that can't be undone ask for human confirmation. Everything else is
 
 | Door | Guard | Test |
 |---|---|---|
-| Delete all data | typed `DELETE`; server rejects bulk delete without a confirm token; final snapshot to `data/trash/` | T1 server test, J9 |
+| Delete all data | typed `DELETE`; server rejects bulk delete without a confirm token; final snapshot to `data/trash/` | T1 and T16 server tests, J9 |
 | Import → replace everything | typed `REPLACE`; snapshot first; server rejects replace without the token | T8 server test, J13 |
-| Delete traces | typed `DELETE TRACES` | T16 |
-| Send note text to an LLM provider | Settings opt-in, default OFF; context builder omits note text when off | T12 unit test, J9 (asserted on `data/traces`) |
+| Delete traces | typed `DELETE TRACES` separately from planner reset | T16 server tests, J9 |
+| Send note text to an LLM provider | Settings opt-in, default OFF; context omits notes and note-based chat history when off, server checks stored consent before forwarding coach notes | T12 unit test, J9 (asserted on `data/traces`) |
 | LLM deletes data | impossible: proposal schema has no `delete` op | T12 unit test |
 | LLM moves a pinned block | validator flags it; the proposal is repaired or replaced by the greedy fallback | T3 unit test, J11 |
 
