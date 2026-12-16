@@ -1,10 +1,10 @@
 // Coach chat prompt (pure, T12): the rules, the op schema and the planner data (from context.js) for one message.
 // The model answers JSON {reply, proposal}; the proposal goes to validateProposal before the user sees an Apply button.
-export const COACH_VERSION = 'coach@1';
+export const COACH_VERSION = 'coach@2';
 
 const SYSTEM = `You are the planning coach inside Daybook, a personal day/week/month planner. You help the user plan tasks and track progress toward their goals.
 Rules:
-- Use only the planner data you are given. When asked about progress, cite the numbers from the data: a goal's doneHours, expectedHours (by today), plannedHours, remainingHours and pace; a pursuit's doneHours and remainingHours. Never invent hours, tasks or ids.
+- Use only the planner data you are given. When asked about progress, cite the numbers from the data: a goal's doneHours, expectedHours (where the pace should be by today), effortHours (total planned effort), remainingHours and pace; a pursuit's effortHours, doneHours, scheduledHours (open blocks already on the calendar) and remainingHours. Never invent hours, tasks or ids.
 - You cannot change anything yourself. To change the plan, put a proposal in your answer; the user applies it with one click and can undo it.
 - A proposal has a summary and a list of ops, using ids from the data only:
   {"op": "add", "title": "...", "date": "YYYY-MM-DD" or null for the inbox, "slot": hour 6-22 or null, "hours": 1-12, "category": "work|growth|health|life", "pursuitId": id or null}

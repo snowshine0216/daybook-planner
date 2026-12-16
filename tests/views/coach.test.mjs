@@ -35,7 +35,9 @@ test('form, running and error states, and the notes privacy line', () => {
   assert.match(view({ coach: { status: 'running' } }), /Thinking/);
   assert.match(view({ coach: { status: 'running' } }), /type="submit"[^>]*disabled/);
   assert.match(view({ coach: { status: 'error', error: 'timed <out>' } }), /timed &lt;out&gt;/);
-  assert.match(view(), /Note text is not shared/);
+  assert.match(view(), /Note text is never sent to the model/);
+  assert.doesNotMatch(view(), /Settings/, 'T12 grade S3: no Settings tab before T16');
+  assert.match(view({ chat: chat([turn('applied')]) }), /<span class="pstate ok">Applied/, 'T12 grade N1: not the #tag link style');
   assert.match(view({ notesShared: true }), /Your notes are shared/);
 });
 

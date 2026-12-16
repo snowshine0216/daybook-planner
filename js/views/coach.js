@@ -9,9 +9,9 @@ const btn = (action, label, chatId, t, cls = '') => `<button type="button" class
 const STATE = { applied: 'Applied', undone: 'Undone', dismissed: 'Dismissed', invalid: 'Can’t be applied' };
 const actionsOf = (p, chatId, t) => {
   if (p.status === 'proposed') return `${btn('coach-apply', 'Apply', chatId, t, 'primary')}${btn('coach-dismiss', 'Dismiss', chatId, t)}`;
-  if (p.status === 'applied') return `<span class="tag ok">Applied</span>${btn('coach-undo', 'Undo', chatId, t)}`;
-  if (p.status === 'invalid') return `<span class="tag bad">${STATE.invalid}</span>${btn('coach-dismiss', 'Dismiss', chatId, t)}`;
-  return `<span class="tag">${STATE[p.status] ?? esc(p.status)}</span>`;
+  if (p.status === 'applied') return `<span class="pstate ok">Applied</span>${btn('coach-undo', 'Undo', chatId, t)}`;
+  if (p.status === 'invalid') return `<span class="pstate bad">${STATE.invalid}</span>${btn('coach-dismiss', 'Dismiss', chatId, t)}`;
+  return `<span class="pstate">${STATE[p.status] ?? esc(p.status)}</span>`;
 };
 
 const card = (p, chatId, t, titles) => `<section class="proposal" data-proposal="${esc(t.id)}" data-status="${esc(p.status)}">
@@ -38,7 +38,7 @@ const pastChats = (chats, current) => {
 
 const sees = (notesShared) => `<aside class="panel coach-sees"><h2 class="sec">What the coach sees</h2>
   <p class="muted">Your goals with pace and hours, pursuits, and tasks from 7 days back to 7 days ahead, plus the inbox and overdue tasks.</p>
-  <p class="muted">${notesShared ? 'Your notes are shared with the model.' : 'Note text is not shared (default). Settings can turn it on.'}</p>
+  <p class="muted">${notesShared ? 'Your notes are shared with the model.' : 'Note text is never sent to the model (the default).'}</p>
   <p class="muted">Every call is in Traces with its time and cost.</p></aside>`;
 
 export const coachView = ({ chat, chats, coach, model, items, notesShared }) => {

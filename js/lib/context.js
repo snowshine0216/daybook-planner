@@ -1,5 +1,7 @@
 // Coach context (pure, T12): the only data the coach model sees. Goals with pace in real hours, pursuits, tasks from 7 days
 // back to 7 days ahead plus the inbox and overdue ones. Note text only when the user opted in (SPEC D4, default off).
+// Hour names mean one thing each (T12 grade S1): effortHours = total planned effort, scheduledHours = open blocks on the
+// calendar, expectedHours = where the pace should be by today.
 import { addDays } from './dates.js';
 import { goalProgress, paceLabel } from './progress.js';
 import { pursuitProgress } from './pursuits.js';
@@ -12,13 +14,13 @@ const clip = (s, n) => (String(s ?? '').length > n ? `${String(s).slice(0, n)}â€
 const goalRow = (g, data, pace) => {
   const p = goalProgress(g, data, pace);
   return { id: g.id, title: g.title, startDate: g.startDate, targetDate: g.targetDate, weeklyBudgetHours: g.weeklyBudgetHours,
-    doneHours: p.done, expectedHours: p.expected, plannedHours: p.planned, remainingHours: p.remaining, pace: paceLabel(p) };
+    doneHours: p.done, expectedHours: p.expected, effortHours: p.planned, remainingHours: p.remaining, pace: paceLabel(p) };
 };
 
 const pursuitRow = (p, items) => {
   const pr = pursuitProgress(p, items);
   return { id: p.id, title: p.title, goalId: p.goalId ?? null, kind: p.kind, effortHours: p.effortHours, doneHours: pr.done,
-    plannedHours: pr.planned, remainingHours: pr.remaining, deadline: p.deadline, status: p.status };
+    scheduledHours: pr.planned, remainingHours: pr.remaining, deadline: p.deadline, status: p.status };
 };
 
 const taskRow = (i, today) => ({ id: i.id, title: clip(i.title, 140), date: i.date, slot: i.slot, hours: i.hours, status: i.status, category: i.category,

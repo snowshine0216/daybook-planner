@@ -15,3 +15,6 @@
 .coach-form { display: grid; gap: 8px; }
 .coach-form textarea { width: 100%; }
 @media (max-width: 900px) { .coach-page { grid-template-columns: minmax(0, 1fr); } .turn { max-width: 100%; } }
+.pstate { font-size: 13px; font-weight: 700; padding: 2px 8px; border-radius: 10px; background: var(--sunk); color: var(--ink); align-self: center; }
+.pstate.ok { background: color-mix(in srgb, var(--health) 18%, var(--panel)); }
+.pstate.bad { background: color-mix(in srgb, var(--accent) 16%, var(--panel)); color: var(--accent); }

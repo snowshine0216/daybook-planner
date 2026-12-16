@@ -31,7 +31,7 @@ const turnOf = (box) => currentChat(box.state).turns.at(-1);
 test('send: one coach.chat call with the context; reply + checked proposal stored in the chat; items untouched until Apply', async () => {
   const { box, coach } = harness([OK({ reply: 'Move a to 10?', proposal: { summary: 'later start', ops: [{ op: 'move', id: 'a', date: TODAY, slot: 10 }] } })]);
   await coach.send('push my morning task', 'deepseek-flash');
-  assert.deepEqual(box.calls.map((c) => [c.job, c.body.promptVersion, c.body.json]), [['coach.chat', 'coach@1', true]]);
+  assert.deepEqual(box.calls.map((c) => [c.job, c.body.promptVersion, c.body.json]), [['coach.chat', 'coach@2', true]]);
   assert.ok(!JSON.stringify(box.calls[0].body.messages).includes('SECRET'), 'D4: notes not sent by default');
   const chat = currentChat(box.state);
   assert.deepEqual(chat.turns.map((t) => t.role), ['user', 'coach']);

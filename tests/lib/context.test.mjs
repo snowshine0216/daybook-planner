@@ -21,15 +21,16 @@ const data = {
   notes: [{ id: 'n1', date: TODAY, kind: 'learning', text: 'SECRET learning text', link: { type: 'goal', id: 'g1' }, tags: [] }],
 };
 
-test('goal pace carries the real hours from progress (done, expected, planned) and the pace label', () => {
+test('goal pace carries the real hours from progress (done, expected, effort) and the pace label; one meaning per hour name', () => {
   const c = buildCoachContext(data, PACE);
   assert.equal(c.today, TODAY);
   assert.equal(c.goals.length, 1, 'only outcome goals');
   const g = c.goals[0];
-  assert.deepEqual([g.id, g.title, g.doneHours, g.plannedHours, g.remainingHours], ['g1', 'Thesis', 4, 20, 16]);
+  assert.deepEqual([g.id, g.title, g.doneHours, g.effortHours, g.remainingHours], ['g1', 'Thesis', 4, 20, 16]);
+  assert.ok(!JSON.stringify(c).includes('plannedHours'), 'T12 grade S1: no field called planned with two meanings');
   assert.equal(typeof g.expectedHours, 'number');
   assert.match(g.pace, /on track|behind \d+h|at risk/);
-  assert.deepEqual(c.pursuits.map((p) => [p.id, p.doneHours, p.remainingHours, p.deadline]), [['p1', 4, 16, '2026-12-31']]);
+  assert.deepEqual(c.pursuits.map((p) => [p.id, p.effortHours, p.doneHours, p.scheduledHours, p.remainingHours, p.deadline]), [['p1', 20, 4, 2, 16, '2026-12-31']]);
 });
 
 test('tasks: 7 days back to 7 ahead, the inbox and overdue open ones; no task notes; last defer reason kept', () => {
