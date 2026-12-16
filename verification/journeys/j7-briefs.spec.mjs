@@ -81,12 +81,12 @@ const evening = async (page, { shot, check }) => {
 // M4/N3/N4 (T14 grade): two tabs open Thursday 07:30 at the same time at 390px. One claim, one generation (one plan
 // traceId; a repair shares it); a tab that saw the pending record catches up when it becomes visible; no sideways scroll.
 const thursdayPlans = () => new Set(foldTraces(traceRecords()).filter((t) => t.job === 'brief.morning' && JSON.stringify(t.request).includes(THU)).map((t) => t.traceId));
-const openTab = async (page, bad) => {
+const openTab = async (page, bad, iso = `${THU}T07:30:00+08:00`) => {
   const t = await page.context().newPage();
   t.on('response', (r) => { if (r.status() >= 400 && !(r.status() === 409 && /\/api\/data\/briefs\//.test(r.url()))) bad.push(`${r.status()} ${r.url()}`); });
   t.on('pageerror', (e) => bad.push(String(e)));
   await t.setViewportSize({ width: 390, height: 844 });
-  await t.clock.setFixedTime(new Date(`${THU}T07:30:00+08:00`));
+  await t.clock.setFixedTime(new Date(iso));
   return t;
 };
 const twoTabs = async (page, { check, dir }) => {
@@ -105,6 +105,20 @@ const twoTabs = async (page, { check, dir }) => {
 };
 
 const nextWeekHours = () => onDisk('items').filter((i) => i.pursuitId === 'j7-p1' && i.date >= '2026-12-21' && i.date <= '2026-12-27').reduce((a, i) => a + i.hours, 0);
+// D2 (T14 re-grade): a second window still showing Apply cannot apply the same check-in again.
+const applyTwice = async (page, card, check) => {
+  const bad = [];
+  const other = await openTab(page, bad, `${SUN}T09:00:00+08:00`);
+  await other.goto('/');
+  await expect(other.locator('.brief[data-brief="weekly"] [data-action="brief-apply"]')).toBeVisible();
+  await card.locator('[data-action="brief-apply"]').click();
+  await expect.poll(nextWeekHours).toBe(4);
+  check('Apply writes next week\'s 4h target as blocks of the pursuit in items.json', nextWeekHours() === 4);
+  await other.locator('.brief[data-brief="weekly"] [data-action="brief-apply"]').click();
+  await expect(other.locator('.brief[data-brief="weekly"] .proposal')).toHaveAttribute('data-status', 'applied');
+  check('D2: Apply in a second window that still showed Apply adds nothing; it now shows Applied', nextWeekHours() === 4 && bad.length === 0, { hours: nextWeekHours(), bad });
+  await other.close();
+};
 const sunday = async (page, { shot, check }) => {
   await at(page, `${SUN}T09:00:00+08:00`);
   const card = page.locator('.brief[data-brief="weekly"]');
@@ -112,15 +126,25 @@ const sunday = async (page, { shot, check }) => {
   check('Sunday: the check-in shows this week against its target and next week', /0 \/ 3h this week · 4h next week/.test(await card.textContent()));
   check('nothing is written before Apply', nextWeekHours() === 0);
   await shot('sunday-checkin');
-  await card.locator('[data-action="brief-apply"]').click();
-  await expect.poll(nextWeekHours).toBe(4);
-  check('Apply writes next week\'s 4h target as blocks of the pursuit in items.json', nextWeekHours() === 4);
+  await applyTwice(page, card, check);
   await card.locator('[data-action="brief-undo"]').click();
   await expect.poll(nextWeekHours).toBe(0);
   await expect.poll(() => briefCalls('brief.weekly').at(-1)?.outcome?.user?.action).toBe('undone');
   const w = briefCalls('brief.weekly').at(-1);
   check('Undo takes them back; the check-in trace records applied then undone', nextWeekHours() === 0 && w?.outcome?.user?.action === 'undone', w?.outcome);
   check('one check-in record for the week', onDisk('briefs').filter((b) => b.kind === 'weekly').length === 1);
+};
+
+// D1 (T14 re-grade): Monday still shows last week's open check-in, without Regenerate (it would take this week's period).
+const monday = async (page, { shot, check }) => {
+  const w = onDisk('briefs').find((b) => b.id === 'weekly:2026-W51');
+  await api(page, 'PUT', `/api/data/briefs/${encodeURIComponent(w.id)}`, { ...w, proposal: { ...w.proposal, status: 'proposed' }, updatedAt: 'reset-by-J7' });
+  await at(page, '2026-12-21T09:00:00+08:00');
+  const card = page.locator('.brief[data-brief="weekly"]');
+  await expect(card.locator('[data-action="brief-apply"]')).toBeVisible();
+  check('D1: Monday shows last week\'s check-in with Apply and no Regenerate', await card.locator('[data-action="brief-regen"]').count() === 0);
+  check('D1: no check-in for this week is written on Monday', !onDisk('briefs').some((b) => b.id === 'weekly:2026-W52'));
+  await shot('monday-last-checkin');
 };
 
 test('J7 briefs: one per period after reloads, evening summary, Sunday check-in as a proposal', async ({ page, evidence }) => {
@@ -131,6 +155,7 @@ test('J7 briefs: one per period after reloads, evening summary, Sunday check-in 
   await evening(page, evidence);
   await twoTabs(page, evidence);
   await sunday(page, evidence);
+  await monday(page, evidence);
   const leaked = traceRecords().filter((r) => String(r.job ?? '').startsWith('brief.') && JSON.stringify(r).includes(SECRET));
   evidence.check('D4: no note text in any brief trace', leaked.length === 0, leaked.length);
 });
