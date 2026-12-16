@@ -8,8 +8,11 @@ import { buildCoachContext } from '../../js/lib/context.js';
 
 const NUM = /(?<![\d.:\-/])\d+(?:\.\d+)?(?![\d:\-/]|\.\d)/g;
 const HOURS = /(?<![\d.:\-/])(\d+(?:\.\d+)?)\s*(?:h\b|hrs?\b|hours?\b|个?小时)/gi;
-const QUOTED = /["“]([^"”]{1,200})["”]/g;
+const QUOTED = /["“]([^"”]{1,200})["”]|「([^」]{1,200})」|『([^』]{1,200})』/g; // paired, like the app's brief check (T15 grade D1)
 const numbersIn = (text) => (String(text).match(NUM) ?? []).map(Number);
+// Hour amounts (T15 grade D3): values of hour fields and the pace text, not every number (clock slots are numbers too).
+const hoursIn = (v) => (Array.isArray(v) ? v.flatMap(hoursIn) : v && typeof v === 'object'
+  ? Object.entries(v).flatMap(([k, x]) => (/hours$|^pace$/i.test(k) && typeof x !== 'object' ? numbersIn(x) : hoursIn(x))) : []);
 const valuesIn = (v) => (typeof v === 'number' ? [v] : typeof v === 'string' ? numbersIn(v) : v && typeof v === 'object' ? Object.values(v).flatMap(valuesIn) : []);
 const stringsIn = (v) => (typeof v === 'string' ? [v.toLowerCase()] : v && typeof v === 'object' ? Object.values(v).flatMap(stringsIn) : []);
 const titlesOf = (d) => [...d.items, ...d.goals, ...d.pursuits, ...d.milestones].map((x) => String(x.title).toLowerCase());
@@ -25,15 +28,16 @@ const proposalChecks = (c, proposal) => {
     ['never delete', ops.every((o) => OPS.includes(o?.op))],
     ...(c.expect.ops ?? []).map((w) => [`asked change: ${w.op}${w.id ? ` ${w.id}` : ''}`, ops.some((o) => sameFields(w, o))]),
     ...(c.expect.untouched ?? []).map((id) => [`pinned or kept task untouched: ${id}`, !ops.some((o) => o?.id === id)]),
+    ...(c.expect.ops ? [['only the asked change', ops.length <= c.expect.ops.length]] : []), // T15 grade D8
   ];
 };
 
 const replyChecks = (c, reply, proposal) => {
   const { data, ctx, message } = c.input;
   const planner = buildCoachContext(data, ctx);
-  const known = new Set([...valuesIn(planner), ...numbersIn(message), ...opsOf(proposal).map((o) => Number(o?.hours))]);
+  const known = new Set([...hoursIn(planner), ...numbersIn(message), ...opsOf(proposal).map((o) => Number(o?.hours))]);
   const said = numbersIn(reply);
-  const quoted = [...reply.matchAll(QUOTED)].map((m) => bare(m[1]));
+  const quoted = [...reply.matchAll(QUOTED)].map((m) => bare(m[1] ?? m[2] ?? m[3]));
   const titles = new Set([...titlesOf(data), ...stringsIn(planner), bare(message)]);
   return [
     ...(c.expect.cites ?? []).map((any) => [`cites ${any.join(' or ')}`, any.some((n) => said.includes(n))]),

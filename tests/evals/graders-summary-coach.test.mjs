@@ -21,7 +21,7 @@ test('summary: a faithful morning brief passes every check', () => {
 test('summary: a wrong number, an unknown title, an open task called done and too many words each fail their own check', () => {
   const c = load('summary', 'm01-behind-2h');
   const f = factsOf(c);
-  assert.deepEqual(failed(gradeSummary(c, { text: '"Finish the thesis" is behind 12h.' }, f)), ['numbers come from the facts']);
+  assert.deepEqual(failed(gradeSummary(c, { text: '"Finish the thesis" has 12 open tasks.' }, f)), ['numbers come from the facts']);
   assert.deepEqual(failed(gradeSummary(c, { text: 'Start with "Write chapter 9".' }, f)), ['quoted titles exist']);
   assert.deepEqual(failed(gradeSummary(c, { text: 'You finished "Groceries".' }, f)), ['no open task called done']);
   assert.deepEqual(failed(gradeSummary(c, { text: Array(130).fill('ok').join(' ') }, f)), ['at most 120 words']);
@@ -84,4 +84,34 @@ test('SPEC §13.8: the J8 morning brief text passes the summary grader on the sa
   const c = load('summary', 'm01-behind-2h');
   const text = '"Finish the thesis" is behind 2h: 3h done of 4.9h expected by today. Start with "Outline chapter 2" at 19:00 to catch up.';
   assert.deepEqual(failed(gradeSummary(c, { text }, factsOf(c))), []);
+});
+
+// T15 grade (FAIL): D1 Chinese quote marks, D3 numbers in the wrong place, D5 facts from the app code, D8 unasked changes.
+test('T15 D1: the coach grader reads 「」 and 『』 as quotes (made-up translated titles fail)', () => {
+  const c = load('coach', 'c02-progress-chinese-no-change');
+  assert.deepEqual(failed(gradeCoach(c, { reply: '目标「完成论文」已完成 3 小时，应到 4.9 小时。', proposal: null })), ['quoted titles exist']);
+  assert.deepEqual(failed(gradeCoach(c, { reply: '目标「Finish the thesis」已完成 3 小时，应到 4.9 小时。', proposal: null })), []);
+});
+
+test('T15 D3: coach hour amounts come from hour fields, not clock times; summary pace / done / expected hours sit in their place', () => {
+  const c = load('coach', 'c01-progress');
+  assert.deepEqual(failed(gradeCoach(c, { reply: 'Behind 2h: 3h done of 4.9h; 15h remaining of 19h.', proposal: null })), ['hour amounts are in the data']);
+  const m = load('summary', 'm01-behind-2h');
+  assert.deepEqual(failed(gradeSummary(m, { text: '"Finish the thesis" is behind 3h: 2h done of 4.9h expected.' })), ['pace, done and expected hours in their place']);
+  assert.deepEqual(failed(gradeSummary(m, { text: '目标“Finish the thesis”落后 2 小时：已完成 3 小时，预期 4.9 小时。' })), []);
+  assert.deepEqual(failed(gradeSummary(m, { text: '目标“Finish the thesis”落后 3 小时。' })), ['pace, done and expected hours in their place']);
+  // live run 2026-12-16-5 (both models): "3 of 4.9 hours done" names the total after "of", not a done amount
+  assert.deepEqual(failed(gradeSummary(m, { text: '"Finish the thesis" is behind pace by 2h, with 3 of 4.9 hours done.' })), []);
+});
+
+test('T15 D5: the summary grader builds the facts with the app code itself (so the gold lock covers it)', () => {
+  const m = load('summary', 'm01-behind-2h');
+  assert.deepEqual(gradeSummary(m, { text: 'Have a good day.' }), gradeSummary(m, { text: 'Have a good day.' }, factsOf(m)));
+});
+
+test('T15 D8: a proposal with more than the asked-for change fails', () => {
+  const move = { op: 'move', id: 'gr', date: '2026-12-17', slot: 18 };
+  const c = load('coach', 'c03-move');
+  assert.deepEqual(failed(gradeCoach(c, { reply: 'Moved.', proposal: { summary: 'm', ops: [move] } })), []);
+  assert.deepEqual(failed(gradeCoach(c, { reply: 'Moved.', proposal: { summary: 'm', ops: [move, { op: 'done', id: 'old' }] } })), ['only the asked change']);
 });
