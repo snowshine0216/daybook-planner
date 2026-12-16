@@ -31,7 +31,8 @@
 }
 .is-done .title { text-decoration: line-through; text-decoration-color: var(--rule); color: var(--muted); font-weight: 500; }
 .meta { display: flex; gap: 8px; flex-wrap: wrap; font-size: 13px; color: var(--muted); }
-.meta .t { font-weight: 700; color: var(--ink); }
+.meta .t { font-weight: 700; color: var(--ink); font-variant-numeric: tabular-nums; }
+.meta .rep { color: var(--growth); font-weight: 700; }
 .meta .def { color: var(--accent); font-weight: 600; }
 .defer {
   min-height: 34px; padding: 0 10px; border: 1px solid var(--line); background: var(--panel); border-radius: 7px;

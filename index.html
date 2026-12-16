@@ -62,7 +62,7 @@
           </select>
           <button class="btn primary" type="submit">Add</button>
         </div>
-        <p class="hint">Add @14 for 14:00 and #work, #growth, #health or #life for an area.</p>
+        <p class="hint">Add @9:30, @9:30-10:00 or @14 30m for time and #work, #growth, #health or #life for an area.</p>
       </form>
 
       <form id="capture" class="panel">
@@ -103,9 +103,10 @@
     <input id="ed-title" maxlength="200" required>
     <div class="two three">
       <div><label for="ed-date">Date</label><input id="ed-date" type="date"></div>
-      <div><label for="ed-slot">Time</label><select id="ed-slot"></select></div>
-      <div><label for="ed-hours">Length</label><select id="ed-hours"></select></div>
+      <div><label for="ed-slot">Time <button type="button" class="link small" id="ed-slot-clear">Any time</button></label><input id="ed-slot" type="time" step="60" list="ed-time-list"><datalist id="ed-time-list"></datalist></div>
+      <div><label for="ed-dur">Length (min)</label><input id="ed-dur" type="number" min="5" max="720" step="1" list="ed-dur-list"><datalist id="ed-dur-list"></datalist></div>
     </div>
+    <div class="chips" id="ed-dur-chips"></div>
     <label for="ed-cat">Area</label>
     <select id="ed-cat"></select>
     <label for="ed-notes">Notes</label>

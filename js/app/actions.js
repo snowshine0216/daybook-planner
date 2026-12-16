@@ -1,5 +1,6 @@
 // Turns user intents into store writes. The store is the only side effect here.
 import { newItem, moveItem, toggleDone, deferItem, editItem, placementFor } from '../lib/model.js';
+import { itemStartMin, formatDuration } from '../lib/time.js';
 import { newNote, editNote } from '../lib/notes.js';
 import { newGoal, toggleGoal } from '../lib/goals.js';
 import { upsertReview } from '../lib/reviews.js';
@@ -35,14 +36,14 @@ export const createActions = ({ getState, setState, getStore, toast, makeId, now
     const item = find('items', id);
     if (!item) return;
     const place = placementFor(item, zone);
-    if (place.date === item.date && place.slot === item.slot) return;
+    if (place.date === item.date && place.startMin === itemStartMin(item)) return;
     putItem(moveItem(item, place, now()), place.date ? 'Moved.' : 'Moved to inbox.');
   };
 
   const quickAdd = (text, date) => {
-    const { title, slot, hours, category } = parseQuickAdd(text);
+    const { title, slot, startMin, hours, durationMin, category } = parseQuickAdd(text);
     if (!title) return;
-    put('items', newItem({ title, date, slot, hours, category: category ?? 'work' }, now(), makeId('item')));
+    put('items', newItem({ title, date, slot, startMin, hours, durationMin, category: category ?? 'work' }, now(), makeId('item')));
   };
 
   const loadExamples = async () => {
@@ -59,9 +60,9 @@ export const createActions = ({ getState, setState, getStore, toast, makeId, now
     toast('Example items removed.');
   };
 
-  const resize = (id, hours) => {
+  const resize = (id, durationMin) => {
     const item = find('items', id);
-    if (item) putItem(editItem(item, { hours }, now()), `Now ${hours} hour${hours > 1 ? 's' : ''}.`);
+    if (item) putItem(editItem(item, { durationMin }, now()), `Now ${formatDuration(durationMin)}.`);
   };
 
   return {

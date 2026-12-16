@@ -1,5 +1,8 @@
 // Pure task (item) operations. Every function returns new data.
 import { addDays, startOfWeek } from './dates.js';
+import {
+  DAY_MINUTES, clampDurationMin, isTimedItem, itemStartMin, itemDurationMin, itemEndMin, minToHours,
+} from './time.js';
 
 export const CATEGORIES = Object.freeze([
   { id: 'work', label: 'Work' },
@@ -15,73 +18,114 @@ export const MAX_HOURS = 12;
 
 const CATEGORY_IDS = CATEGORIES.map((c) => c.id);
 export const normalizeCategory = (c) => (CATEGORY_IDS.includes(c) ? c : 'work');
-const slotFor = (date, slot) => (date && Number.isInteger(slot) ? slot : null);
 
-// A length in whole hours: at least 1, at most MAX_HOURS, never past midnight.
+const startMinFor = (date, startMin, slot) => {
+  if (!date) return null;
+  if (Number.isInteger(startMin) && startMin >= 0 && startMin < DAY_MINUTES) return startMin;
+  return Number.isInteger(slot) && slot >= 0 && slot <= 23 ? slot * 60 : null;
+};
+
+const durationFrom = (fields, startMin) => {
+  if (Number.isInteger(fields.durationMin)) return clampDurationMin(fields.durationMin, startMin);
+  const h = Number(fields.hours);
+  if (Number.isFinite(h) && h > 0) return clampDurationMin(Math.round(h * 60), startMin);
+  return clampDurationMin(60, startMin);
+};
+
+// Whole-hour clamp preserved for callers expecting integer hours (e.g. legacy grids).
 export const clampHours = (hours, slot) => {
   const max = Number.isInteger(slot) ? Math.min(MAX_HOURS, 24 - slot) : MAX_HOURS;
   const n = Math.round(Number(hours)) || 1;
   return Math.min(Math.max(n, 1), max);
 };
-export const itemHours = (item) => clampHours(item.hours, item.slot);
-export const endHour = (item) => item.slot + itemHours(item);
+export const itemHours = (item) => minToHours(itemDurationMin(item));
+export const endHour = (item) => Math.ceil(itemEndMin(item) / 60);
 
-export const newItem = (fields, now, id) => ({
-  id,
-  title: String(fields.title ?? '').trim(),
-  date: fields.date ?? null,
-  slot: slotFor(fields.date, fields.slot),
-  hours: clampHours(fields.hours, slotFor(fields.date, fields.slot)),
-  category: normalizeCategory(fields.category),
-  notes: fields.notes ?? '',
-  status: 'open',
-  doneAt: null,
-  defers: [],
-  sample: Boolean(fields.sample),
-  createdAt: now,
-  updatedAt: now,
+const timeFields = (startMin, durationMin) => ({
+  slot: startMin === null ? null : Math.floor(startMin / 60),
+  startMin,
+  durationMin,
+  hours: minToHours(durationMin),
 });
 
-export const moveItem = (item, { date, slot }, now) => {
-  const next = slotFor(date, slot);
-  return { ...item, date: date ?? null, slot: next, hours: clampHours(item.hours, next), updatedAt: now };
+export const newItem = (fields, now, id) => {
+  const date = fields.date ?? null;
+  const startMin = startMinFor(date, fields.startMin, fields.slot);
+  return {
+    id, title: String(fields.title ?? '').trim(), date,
+    ...timeFields(startMin, durationFrom(fields, startMin)),
+    category: normalizeCategory(fields.category), notes: fields.notes ?? '',
+    status: 'open', doneAt: null, defers: [], sample: Boolean(fields.sample),
+    createdAt: now, updatedAt: now,
+  };
+};
+
+export const moveItem = (item, { date, slot, startMin }, now) => {
+  const nextMin = startMinFor(date, startMin, slot);
+  const durationMin = clampDurationMin(itemDurationMin(item), nextMin);
+  return {
+    ...item,
+    date: date ?? null,
+    slot: nextMin === null ? null : Math.floor(nextMin / 60),
+    startMin: nextMin,
+    durationMin,
+    hours: minToHours(durationMin),
+    updatedAt: now,
+  };
 };
 
 export const toggleDone = (item, now) => (item.status === 'done'
   ? { ...item, status: 'open', doneAt: null, updatedAt: now }
   : { ...item, status: 'done', doneAt: now, updatedAt: now });
 
-export const deferItem = (item, { reason, toDate, toSlot = null }, now) => ({
-  ...moveItem(item, { date: toDate, slot: toSlot }, now),
+export const deferItem = (item, { reason, toDate, toSlot = null, toStartMin = null }, now) => ({
+  ...moveItem(item, { date: toDate, slot: toSlot, startMin: toStartMin }, now),
   status: 'open',
   doneAt: null,
   defers: [...(item.defers ?? []), {
     at: now,
     fromDate: item.date,
     fromSlot: item.slot,
+    fromStartMin: itemStartMin(item),
     toDate: toDate ?? null,
     reason: String(reason ?? '').trim() || 'No reason given',
   }],
 });
 
+const patchStartMin = (item, patch, date) => {
+  if (!date) return null;
+  if ('startMin' in patch) return startMinFor(date, patch.startMin, null);
+  if ('slot' in patch) return startMinFor(date, null, patch.slot);
+  return startMinFor(date, itemStartMin(item), item.slot);
+};
+
+const patchDurationMin = (item, patch, startMin) => {
+  if ('durationMin' in patch) return clampDurationMin(patch.durationMin, startMin);
+  if ('hours' in patch) return durationFrom({ hours: patch.hours }, startMin);
+  return clampDurationMin(itemDurationMin(item), startMin);
+};
+
 export const editItem = (item, patch, now) => {
   const date = 'date' in patch ? patch.date : item.date;
-  const slot = slotFor(date, 'slot' in patch ? patch.slot : item.slot);
+  const startMin = patchStartMin(item, patch, date);
+  const durationMin = patchDurationMin(item, patch, startMin);
   return {
     ...item,
     ...patch,
     title: String(patch.title ?? item.title).trim(),
     category: normalizeCategory(patch.category ?? item.category),
     date: date ?? null,
-    slot,
-    hours: clampHours('hours' in patch ? patch.hours : item.hours, slot),
+    slot: startMin === null ? null : Math.floor(startMin / 60),
+    startMin,
+    durationMin,
+    hours: minToHours(durationMin),
     updatedAt: now,
   };
 };
 
-const slotOrder = (i) => (Number.isInteger(i.slot) ? i.slot : -1);
+const timeOrder = (i) => { const m = itemStartMin(i); return m === null ? -1 : m; };
 export const compareItems = (a, b) =>
-  slotOrder(a) - slotOrder(b) || String(a.createdAt).localeCompare(String(b.createdAt));
+  timeOrder(a) - timeOrder(b) || String(a.createdAt).localeCompare(String(b.createdAt));
 
 export const itemsOn = (items, key) => items.filter((i) => i.date === key).sort(compareItems);
 export const inboxItems = (items) => items.filter((i) => !i.date && i.status === 'open').sort(compareItems);
@@ -90,28 +134,30 @@ export const overdueItems = (items, today) => items
   .sort((a, b) => a.date.localeCompare(b.date) || compareItems(a, b));
 
 export const groupBySlot = (items) => items.reduce((acc, i) => {
-  const k = Number.isInteger(i.slot) ? String(i.slot) : 'anytime';
+  const k = isTimedItem(i) ? String(Math.floor(itemStartMin(i) / 60)) : 'anytime';
   return { ...acc, [k]: [...(acc[k] ?? []), i] };
 }, {});
 
 // Every hour row the day needs, contiguous so long tasks can span rows.
 export const slotsFor = (items, { from, to } = DAY_HOURS) => {
-  const timed = items.filter((i) => Number.isInteger(i.slot));
-  const first = Math.min(from, ...timed.map((i) => i.slot));
-  const last = Math.max(to, ...timed.map((i) => endHour(i) - 1));
+  const timed = items.filter(isTimedItem);
+  const first = Math.min(from, ...timed.map((i) => Math.floor(itemStartMin(i) / 60)));
+  const last = Math.max(to, ...timed.map((i) => Math.max(0, Math.ceil(itemEndMin(i) / 60) - 1)));
   return Array.from({ length: last - first + 1 }, (_, i) => first + i);
 };
 
-export const parseZone = ({ drop, date, slot }) => ({
-  kind: drop,
-  date: date || null,
-  slot: slot === '' || slot === undefined ? null : Number(slot),
-});
+export const parseZone = ({ drop, date, slot, min }) => {
+  const hasMin = min !== '' && min !== undefined && Number.isInteger(Number(min));
+  const hasSlot = slot !== '' && slot !== undefined && Number.isInteger(Number(slot));
+  const startMin = hasMin ? Number(min) : hasSlot ? Number(slot) * 60 : null;
+  return { kind: drop, date: date || null, slot: startMin === null ? null : Math.floor(startMin / 60), startMin };
+};
 
 export const placementFor = (item, zone) => {
-  if (zone.kind === 'inbox') return { date: null, slot: null };
-  if (zone.kind === 'slot') return { date: zone.date, slot: zone.slot };
-  return { date: zone.date, slot: item.slot ?? null };
+  if (zone.kind === 'inbox') return { date: null, slot: null, startMin: null };
+  if (zone.kind === 'slot') return { date: zone.date, slot: zone.slot, startMin: zone.startMin ?? (zone.slot === null ? null : zone.slot * 60) };
+  const startMin = itemStartMin(item);
+  return { date: zone.date, slot: startMin === null ? null : Math.floor(startMin / 60), startMin };
 };
 
 export const deferTargets = (item, today) => {
