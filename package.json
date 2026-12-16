@@ -14,6 +14,7 @@
     "e2e": "playwright test",
     "verify": "node --env-file-if-exists=.env scripts/verify.mjs",
     "traces": "node --env-file-if-exists=.env scripts/traces.mjs",
+    "brief": "node --env-file-if-exists=.env scripts/brief.mjs",
     "eval": "node --env-file-if-exists=.env evals/runner.mjs"
   },
   "devDependencies": {
