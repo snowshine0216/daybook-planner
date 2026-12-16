@@ -10,7 +10,7 @@ const P1 = { id: 'p1', goalId: 'g1', milestoneId: null, title: 'Write chapter 1'
 const ALL = ['items', 'notes', 'goals', 'reviews', 'pursuits', 'availability', 'milestones', 'weekTargets', 'roadmaps', 'chats', 'briefs', 'settings'];
 const OK = (text, id = 'tr_1') => ({ ok: true, id, traceId: 'pl_1', ms: 5, json: { text } });
 
-const harness = ({ today = WED, nowHour = 8, results = [OK('Have a good day.')] } = {}) => {
+const harness = ({ today = WED, nowHour = 8, results = [OK('Have a good day.')], server = null, onCall = () => {} } = {}) => {
   const box = { state: { today, nowHour, items: [], notes: [{ id: 'n', date: today, text: 'SECRET' }], goals: [{ id: 'g1', kind: 'outcome', title: 'Thesis', startDate: '2026-12-01', targetDate: '2027-03-31', weeklyBudgetHours: 6 }],
     pursuits: [P1], milestones: [], weekTargets: [{ weekKey: '2026-W52', pursuitId: 'p1', hours: 3 }], availability: [], briefs: [], settings: [], planCap: 3, briefModel: 'deepseek-flash', loaded: ALL },
   calls: [], outcomes: [], toasts: [], writes: [] };
@@ -20,13 +20,26 @@ const harness = ({ today = WED, nowHour = 8, results = [OK('Have a good day.')] 
   const deps = {
     getState: () => box.state,
     setState: (p) => { box.state = { ...box.state, ...(typeof p === 'function' ? p(box.state) : p) }; },
-    put: async (name, doc) => { box.writes.push([name, doc.id, doc.status]); box.docs = [...(box.docs ?? []), doc]; colls(name, (l) => [...l.filter((d) => d.id !== doc.id), doc]); return true; },
+    put: async (name, doc) => {
+      box.writes.push([name, doc.id, doc.status]);
+      box.docs = [...(box.docs ?? []), doc];
+      if (server?.[name]) server[name] = [...server[name].filter((d) => d.id !== doc.id), doc];
+      colls(name, (l) => [...l.filter((d) => d.id !== doc.id), doc]);
+      return true;
+    },
     remove: async (name, id) => { colls(name, (l) => l.filter((d) => d.id !== id)); return true; },
+    // Compare-and-swap against the "server" (shared between tabs when given); the tab's own copy follows on success.
+    putIf: async (name, doc, ifUpdated) => {
+      const srv = server ?? box.state;
+      const cur = srv[name].find((d) => d.id === doc.id);
+      if ((cur ? String(cur.updatedAt ?? '') : 'none') !== ifUpdated) return false;
+      return deps.put(name, doc);
+    },
     toast: (m) => box.toasts.push(m), makeId: (p) => `${p}-${++n}`, now: () => `${box.state.today}T0${box.state.nowHour === 8 ? 0 : 1}:00:00.000Z`,
-    llm: { call: async (job, body) => { box.calls.push({ job, body }); return queue.length > 1 ? queue.shift() : queue[0]; },
+    llm: { call: async (job, body) => { box.calls.push({ job, body }); onCall(job); return queue.length > 1 ? queue.shift() : queue[0]; },
       outcome: async (id, o) => { box.outcomes.push([id, o]); return true; } },
   };
-  return { box, briefs: createBriefActions(deps) };
+  return { box, deps, briefs: createBriefActions(deps) };
 };
 const brief = (box, id) => box.state.briefs.find((b) => b.id === id);
 
@@ -100,4 +113,32 @@ test('the proactive switches in settings turn a kind off; the pending record alr
   const [pending] = box.docs.filter((d) => d.status === 'pending');
   assert.equal(pending.facts.kind, 'morning');
   assert.equal(pending.facts.goals[0].title, 'Thesis');
+});
+
+test('M4: two tabs at the same tick: only the tab that claims the period first calls the model', async () => {
+  const server = { briefs: [] };
+  const [a, b] = [harness({ server }), harness({ server })];
+  await Promise.all([a.briefs.runDue(), b.briefs.runDue()]);
+  assert.equal(a.box.calls.length + b.box.calls.length, 1);
+  assert.deepEqual(server.briefs.map((x) => [x.id, x.status]), [['morning:2026-12-16', 'ready']]);
+});
+
+test('M4: a tab whose copy is stale does not claim (no call), and a record changed during the call is not overwritten', async () => {
+  const server = { briefs: [{ id: 'morning:2026-12-16', kind: 'morning', status: 'ready', updatedAt: 'by-the-other-tab' }] };
+  const stale = harness({ server });
+  await stale.briefs.runDue();
+  assert.equal(stale.box.calls.length, 0);
+  const changed = { id: 'weekly:2026-W51', kind: 'weekly', status: 'ready', updatedAt: 'applied-elsewhere', proposal: { status: 'applied' } };
+  const srv = { briefs: [] };
+  const slow = harness({ server: srv, today: SUN, nowHour: 9, onCall: (job) => { if (job === 'brief.weekly') srv.briefs = [changed]; } });
+  await slow.briefs.runDue();
+  assert.equal(slow.box.calls.length, 2);
+  assert.deepEqual(srv.briefs.find((x) => x.id === 'weekly:2026-W51'), changed);
+});
+
+test('N7: a failing write does not leave the kind marked running', async () => {
+  const { box, deps } = harness();
+  const failing = createBriefActions({ ...deps, putIf: async () => { throw new Error('disk full'); } });
+  await assert.rejects(failing.runDue());
+  assert.equal(box.state.briefRunning.morning, false);
 });

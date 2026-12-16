@@ -104,7 +104,7 @@ const createToast = (el) => {
   const toast = createToast($('#toast'));
   const actions = createActions({ getState, setState, getStore: () => store, toast, makeId, now });
   const dialogs = createDialogs({ getState, actions });
-  const planDeps = { getState, setState, put: actions.put, remove: actions.remove, toast, makeId, now, llm: createLlmClient(), clock: () => performance.now() };
+  const planDeps = { getState, setState, put: actions.put, putIf: actions.putIf, remove: actions.remove, toast, makeId, now, llm: createLlmClient(), clock: () => performance.now() };
   const week = createWeekEditActions(planDeps);
   // Accepting a roadmap hands over to Plan: the next 7 days are arranged from the new week targets (T7).
   const afterRoadmap = () => {

@@ -9,17 +9,25 @@ const ALL = ['items', 'notes', 'goals', 'pursuits', 'milestones', 'weekTargets',
 const running = (s, kind) => Boolean(s.briefRunning?.[kind]);
 const setRunning = (deps, kind, on) => deps.setState((s) => ({ briefRunning: { ...(s.briefRunning ?? {}), [kind]: on } }));
 
+const stamp = (doc) => (doc ? String(doc.updatedAt ?? '') : 'none');
+
+// The pending record is a claim: it lands only if the record is still the copy this tab read, so of two tabs (or a
+// tab and the CLI) one calls the model. The final write lands only if nobody changed the record since the claim.
+const runOne = async (deps, kind, s) => {
+  const [startedAt, ctx] = [deps.now(), roadmapCtx(s)];
+  const plan = briefPlan(kind, s, ctx);
+  const pending = pendingBrief(kind, s.today, startedAt, s.briefModel, plan.facts);
+  if (!(await deps.putIf('briefs', pending, stamp(s.briefs.find((b) => b.id === pending.id))))) return;
+  const record = await runBrief({ kind, data: s, ctx, plan, model: s.briefModel, now: startedAt, startedAt,
+    traceId: `pl_${deps.makeId('brief')}`, call: deps.llm.call, outcome: deps.llm.outcome });
+  await deps.putIf('briefs', { ...record, updatedAt: deps.now() }, pending.updatedAt);
+};
+
 const generate = (deps) => async (kind) => {
   const s = deps.getState();
   if (running(s, kind)) return;
   setRunning(deps, kind, true);
-  const [startedAt, ctx] = [deps.now(), roadmapCtx(s)];
-  const plan = briefPlan(kind, s, ctx);
-  await deps.put('briefs', pendingBrief(kind, s.today, startedAt, s.briefModel, plan.facts));
-  const record = await runBrief({ kind, data: s, ctx, plan, model: s.briefModel, now: startedAt, startedAt,
-    traceId: `pl_${deps.makeId('brief')}`, call: deps.llm.call, outcome: deps.llm.outcome });
-  await deps.put('briefs', { ...record, updatedAt: deps.now() });
-  setRunning(deps, kind, false);
+  try { await runOne(deps, kind, s); } finally { setRunning(deps, kind, false); }
 };
 
 const runDue = (deps, gen) => async () => {

@@ -12,6 +12,11 @@ const serialQueue = () => {
   };
 };
 
+// The updatedAt a conditional write compares against ('none' = no such document).
+const stampOf = (list, id) => { const d = list.find((x) => x.id === id); return d ? String(d.updatedAt ?? '') : 'none'; };
+
+const withDoc = (list = [], doc) => [...list.filter((d) => d.id !== doc.id), doc];
+
 const plain = ({ id, ...rest }) => JSON.parse(JSON.stringify(rest));
 
 export const createCloudStore = (db) => {
@@ -23,6 +28,7 @@ export const createCloudStore = (db) => {
       onError,
     ),
     put: (name, doc) => enqueue(`${name}/${doc.id}`, () => db.collection(name).doc(doc.id).set(plain(doc))),
+    putIf: (name, doc) => enqueue(`${name}/${doc.id}`, () => db.collection(name).doc(doc.id).set(plain(doc))).then(() => true), // no CAS in the artifact db
     remove: (name, id) => enqueue(`${name}/${id}`, () => db.collection(name).doc(id).delete()),
   };
 };
@@ -41,7 +47,8 @@ export const createLocalStore = (storage, key = 'daybook.v1') => {
       queueMicrotask(() => onData(data[name] ?? [], false));
       return () => listeners.get(name).delete(onData);
     },
-    put: (name, doc) => write(name, [...(data[name] ?? []).filter((d) => d.id !== doc.id), doc]),
+    put: (name, doc) => write(name, withDoc(data[name], doc)),
+    putIf: (name, doc, ifUpdated) => (stampOf(data[name] ?? [], doc.id) === ifUpdated ? write(name, withDoc(data[name], doc)).then(() => true) : Promise.resolve(false)),
     remove: (name, id) => write(name, (data[name] ?? []).filter((d) => d.id !== id)),
   };
 };
@@ -76,21 +83,32 @@ const writer = ({ fetchFn, cache, emit, errors, reload }) => {
     await reload(name).catch(() => {});
     throw err;
   };
-  return (name, next, url, init) => {
+  const write = (name, next, url, init) => {
     cache.set(name, next);
     emit(name);
     return enqueue(url, () => send(name, url, init));
   };
+  return { write, cas: casWriter({ fetchFn, cache, emit, errors, reload, enqueue }) };
 };
+
+// Conditional write (not optimistic): listeners update only after the server accepts; a 409 reloads the truth.
+const casWriter = ({ fetchFn, cache, emit, errors, reload, enqueue }) => (name, doc, url, ifUpdated) => enqueue(url, async () => {
+  const res = await fetchFn(url, { method: 'PUT', body: JSON.stringify(doc), headers: { 'content-type': 'application/json', 'x-daybook-if-updated': ifUpdated } })
+    .catch((e) => ({ ok: false, error: e }));
+  if (res.ok) { cache.set(name, withDoc(cache.get(name), doc)); emit(name); return true; }
+  await reload(name).catch(() => {});
+  if (res.status === 409) return false;
+  const err = res.error ?? new Error(`save to ${name} failed (${res.status})`);
+  errors.each(name, err);
+  throw err;
+});
 
 // Local server store: same subscribe / put / remove interface, data lives in daybook-planner/data via /api/data.
 export const createServerStore = (fetchFn) => {
-  const cache = new Map();
-  const data = channel();
-  const errors = channel();
+  const [cache, data, errors] = [new Map(), channel(), channel()];
   const emit = (name) => data.each(name, cache.get(name) ?? [], false);
   const reload = loader(fetchFn, cache, emit);
-  const write = writer({ fetchFn, cache, emit, errors, reload });
+  const { write, cas } = writer({ fetchFn, cache, emit, errors, reload });
   const url = (name, id) => `/api/data/${enc(name)}/${enc(id)}`;
   return {
     kind: 'server',
@@ -99,7 +117,8 @@ export const createServerStore = (fetchFn) => {
       reload(name).catch((e) => onError?.(e));
       return data.add(name, onData);
     },
-    put: (name, doc) => write(name, [...(cache.get(name) ?? []).filter((d) => d.id !== doc.id), doc], url(name, doc.id), { method: 'PUT', body: JSON.stringify(doc) }),
+    put: (name, doc) => write(name, withDoc(cache.get(name), doc), url(name, doc.id), { method: 'PUT', body: JSON.stringify(doc) }),
+    putIf: (name, doc, ifUpdated) => cas(name, doc, url(name, doc.id), ifUpdated),
     refresh: (names) => names.forEach((n) => reload(n).catch((e) => errors.each(n, e))), // after a server-side replace (T8)
     remove: (name, id) => write(name, (cache.get(name) ?? []).filter((d) => d.id !== id), url(name, id), { method: 'DELETE' }),
   };

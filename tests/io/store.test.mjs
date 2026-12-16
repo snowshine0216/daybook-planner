@@ -89,3 +89,20 @@ test('writes to the same document are sent one after another, in order (T1 grade
   release();
   await Promise.all(writes);
 });
+
+test('putIf (T14 grade M4): sends x-daybook-if-updated; 200 updates listeners and returns true, 409 reloads the truth and returns false', async () => {
+  const sent = [];
+  const db = { briefs: [{ id: 'b1', updatedAt: 'other' }] };
+  const fn = async (url, init = {}) => {
+    if (init.method === 'PUT') { sent.push(init.headers['x-daybook-if-updated']); return { ok: init.headers['x-daybook-if-updated'] === 'none' && !url.endsWith('/b1'), status: url.endsWith('/b1') ? 409 : 200, json: async () => ({}) }; }
+    return { ok: true, json: async () => db[url.split('/')[3]] ?? [] };
+  };
+  const store = createServerStore(fn);
+  const seen = [];
+  store.subscribe('briefs', (docs) => seen.push(docs.map((d) => `${d.id}@${d.updatedAt}`)));
+  await tick();
+  assert.equal(await store.putIf('briefs', { id: 'b2', updatedAt: 'x' }, 'none'), true);
+  assert.equal(await store.putIf('briefs', { id: 'b1', updatedAt: 'mine' }, 'none'), false);
+  assert.deepEqual(sent, ['none', 'none']);
+  assert.deepEqual(seen.at(-1), ['b1@other']);
+});

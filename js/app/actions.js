@@ -22,6 +22,8 @@ export const createActions = ({ getState, setState, getStore, toast, makeId, now
   // Resolve to true when written, false when not (the reason is already shown), so callers never claim success.
   const settle = (p) => p.then(() => true, (e) => { onWriteError(e); return false; });
   const put = (name, doc) => (guard() ? settle(getStore().put(name, doc)) : Promise.resolve(false));
+  // Conditional write: true when it landed, false when the document changed elsewhere (or the write failed, already shown).
+  const putIf = (name, doc, ifUpdated) => (guard() ? getStore().putIf(name, doc, ifUpdated).catch((e) => { onWriteError(e); return false; }) : Promise.resolve(false));
   const remove = (name, id) => (guard() ? settle(getStore().remove(name, id)) : Promise.resolve(false));
   const putItem = (next, message) => {
     const prev = find('items', next.id);
@@ -64,6 +66,7 @@ export const createActions = ({ getState, setState, getStore, toast, makeId, now
 
   return {
     put,
+    putIf,
     remove,
     drop,
     resize,

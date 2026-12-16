@@ -45,6 +45,14 @@ const serialQueue = () => {
   };
 };
 
+// Compare-and-swap (T14 M4): ifUpdated is the updatedAt of the copy the writer read, or 'none' when it saw no such doc.
+const stampOf = (list, id) => { const d = list.find((x) => x.id === id); return d ? String(d.updatedAt ?? '') : 'none'; };
+const conflict = () => Object.assign(new Error('the document changed since it was read'), { code: 'CONFLICT' });
+const guarded = (list, doc, ifUpdated) => {
+  if (ifUpdated !== undefined && stampOf(list, doc.id) !== ifUpdated) throw conflict();
+  return upsert(list, doc);
+};
+
 export const createFsStore = ({ dir, today, stamp = () => new Date().toISOString().replace(/[:.]/g, '-') }) => {
   const enqueue = serialQueue();
   const file = (name) => join(dir, `${name}.json`);
@@ -77,7 +85,7 @@ export const createFsStore = ({ dir, today, stamp = () => new Date().toISOString
     snapshot,
     replaceAll,
     list: (name) => enqueue(name, () => readJson(file(name))),
-    put: (name, doc) => mutate(name, (list) => upsert(list, doc)),
+    put: (name, doc, { ifUpdated } = {}) => mutate(name, (list) => guarded(list, doc, ifUpdated)),
     remove: (name, id) => mutate(name, (list) => removeById(list, id)),
     clear,
   };

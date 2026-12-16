@@ -8,8 +8,10 @@ const putDoc = async (req, res, store, { name, id }) => {
   const { value, error } = parseJson(await readBody(req));
   const problem = error ?? docError(value, id);
   if (problem) return sendJson(res, 400, { error: problem });
-  await store.put(name, value);
-  return sendJson(res, 200, { ok: true });
+  // x-daybook-if-updated: <updatedAt read | none> makes the write conditional; a changed document answers 409.
+  const ifUpdated = req.headers['x-daybook-if-updated'];
+  const done = await store.put(name, value, { ifUpdated }).then(() => true, (e) => { if (e.code === 'CONFLICT') return false; throw e; });
+  return done ? sendJson(res, 200, { ok: true }) : sendJson(res, 409, { error: 'changed since read', conflict: true });
 };
 
 const clearAll = async (req, res, store, { name }) => {

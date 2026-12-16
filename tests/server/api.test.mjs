@@ -98,3 +98,14 @@ test('an unreadable or non-list data file fails loudly and is left untouched (T1
   assert.equal((await put('reviews', { id: 'r1' })).status, 500);
   assert.equal(readFileSync(join(dir, 'reviews.json'), 'utf8'), '[{"id":"r0"');
 });
+
+// T14 grade M4: a conditional PUT (x-daybook-if-updated: <updatedAt of the copy you read> or "none") lands only if the stored
+// document is still that copy, so two tabs cannot both claim one brief period.
+test('conditional PUT: create-if-absent, then compare-and-swap on updatedAt; 409 when it changed', async () => {
+  const cas = (doc, ifUpdated) => api(`/api/data/briefs/${doc.id}`, { method: 'PUT', body: JSON.stringify(doc), headers: { 'x-daybook-if-updated': ifUpdated } });
+  assert.equal((await cas({ id: 'morning:2026-12-16', status: 'pending', updatedAt: 't1' }, 'none')).status, 200);
+  assert.equal((await cas({ id: 'morning:2026-12-16', status: 'pending', updatedAt: 't2' }, 'none')).status, 409);
+  assert.equal((await cas({ id: 'morning:2026-12-16', status: 'ready', updatedAt: 't3' }, 't2')).status, 409);
+  assert.equal((await cas({ id: 'morning:2026-12-16', status: 'ready', updatedAt: 't3' }, 't1')).status, 200);
+  assert.deepEqual(onDisk('briefs').map((b) => [b.id, b.status, b.updatedAt]), [['morning:2026-12-16', 'ready', 't3']]);
+});
