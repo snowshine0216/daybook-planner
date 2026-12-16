@@ -15,6 +15,8 @@ import { goalsView } from '../views/goals-view.js';
 import { tracesView } from '../views/traces.js';
 import { coachView } from '../views/coach.js';
 import { overviewView } from '../views/overview.js';
+import { briefsView } from '../views/briefs.js';
+import { briefsFor } from '../lib/briefs.js';
 import { currentChat } from './coach-actions.js';
 import { roadmapCtx } from './roadmap-actions.js';
 import { sideLists, footView, loadingView } from '../views/chrome.js';
@@ -70,7 +72,8 @@ const mainView = (s) => {
   if (s.view === 'goals') return goalsView({ goals: s.goals, milestones: s.milestones, pursuits: s.pursuits, items: s.items, weekTargets: s.weekTargets,
     roadmap: s.roadmap, roadmapModel: s.roadmapModel, rmZoom: s.rmZoom, round: s.roadmapRound, ctx: roadmapCtx(s), planImport: s.planImport, notes: s.notes });
   const isEmpty = ['items', 'notes'].every((n) => s.loaded.includes(n)) && s.items.length === 0 && s.notes.length === 0;
-  return dayView({ ...common, notes: s.notes, nowHour: s.nowHour, isEmpty, editingNote: s.editingNote, ctx: noteCtx(s) });
+  const briefs = s.cursor === s.today ? briefsView({ briefs: briefsFor(s.briefs, s.today), running: s.briefRunning ?? {} }) : '';
+  return briefs + dayView({ ...common, notes: s.notes, nowHour: s.nowHour, isEmpty, editingNote: s.editingNote, ctx: noteCtx(s) });
 };
 
 export const renderApp = (s) => ({

@@ -15,6 +15,7 @@ import { createPlanIoActions } from './app/plan-io-actions.js';
 import { downloadText, planApi } from './io/plan-file.js';
 import { createTracesActions } from './app/traces-actions.js';
 import { createCoachActions } from './app/coach-actions.js';
+import { createBriefActions } from './app/brief-actions.js';
 import { tracesApi } from './io/traces-api.js';
 import { enableGridKeys } from './io/grid-keys.js';
 import { bindEvents } from './app/events.js';
@@ -36,7 +37,8 @@ const initialState = () => ({
   today: todayKey(),
   nowHour: new Date().getHours(),
   reviewKind: 'week',
-  items: [], notes: [], goals: [], reviews: [], pursuits: [], availability: [], milestones: [], weekTargets: [], roadmaps: [], chats: [],
+  items: [], notes: [], goals: [], reviews: [], pursuits: [], availability: [], milestones: [], weekTargets: [], roadmaps: [], chats: [], briefs: [], settings: [],
+  briefModel: 'deepseek-flash', briefRunning: {}, // T14: Settings (T16) picks the brief model
   coach: null, coachModel: 'deepseek-flash', notesOptIn: false, // D4: the Settings switch (T16) turns note sharing on
   roadmap: null, roadmapModel: 'deepseek-flash', rmZoom: 'month', roadmapRound: 0, planImport: null,
   traces: [], tracesStatus: 'idle', traceFilters: {}, traceOpen: null,
@@ -113,7 +115,7 @@ const createToast = (el) => {
   const plan = { ...createPlanActions({ ...planDeps, forgetPursuit: week.forgetPursuit }), ...createArrangeActions(planDeps), week,
     roadmap: createRoadmapActions({ ...planDeps, afterAccept: afterRoadmap }),
     io: createPlanIoActions({ ...planDeps, download: downloadText, planApi, refresh: (names) => store?.refresh?.(names) }),
-    traces: createTracesActions({ getState, setState, toast, api: tracesApi }), coach: createCoachActions(planDeps) };
+    traces: createTracesActions({ getState, setState, toast, api: tracesApi }), coach: createCoachActions(planDeps), briefs: createBriefActions(planDeps) };
   const copyJson = async () => {
     const data = Object.fromEntries(COLLECTIONS.map((c) => [c, state[c]]));
     try {
@@ -129,8 +131,10 @@ const createToast = (el) => {
     COLLECTIONS.forEach((name) => store.subscribe(name, (docs, fromCache) => {
       const loaded = fromCache || state.loaded.includes(name) ? state.loaded : [...state.loaded, name];
       if (loaded.length === COLLECTIONS.length) clearTimeout(timer);
+      const first = loaded.length === COLLECTIONS.length && state.loaded.length < COLLECTIONS.length;
       const cap = name === 'availability' ? capOf(docs) : null; // the saved "Max hours a day" (T7 grade S4)
       setState({ [name]: docs, loaded, store: { kind: store.kind, note }, ...(cap ? { planCap: cap } : {}) });
+      if (first) plan.briefs.runDue(); // proactive briefs (T14): checked once everything is loaded, then on the hour
     }, () => setState({ store: { kind: 'error', note: 'Lost the connection to your saved data. Reload to try again.' } })));
   };
 
@@ -161,7 +165,7 @@ const createToast = (el) => {
   setInterval(() => {
     const t = todayKey();
     const h = new Date().getHours();
-    if (t !== state.today || h !== state.nowHour) setState({ today: t, nowHour: h });
+    if (t !== state.today || h !== state.nowHour) { setState({ today: t, nowHour: h }); plan.briefs.runDue(); }
   }, 60000);
   boot();
 }

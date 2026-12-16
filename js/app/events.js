@@ -4,7 +4,7 @@ import { reviewRange } from './render.js';
 import { planHandlers, planForms, planChange } from './plan-events.js';
 import { goalsHandlers, goalsChange, planFileChange } from './goals-events.js';
 import { parseLink } from '../lib/notebook.js';
-import { coachHandlers, coachForms, coachChange } from './coach-events.js';
+import { coachHandlers, coachForms, coachChange, briefHandlers } from './coach-events.js';
 
 const VIEW_UNIT = { day: 'day', week: 'week', month: 'month' };
 
@@ -61,6 +61,7 @@ export const bindEvents = ({ getState, setState, actions, dialogs, plan, ai, cop
     'trace-label-del': (d) => plan.traces.removeLabel(d.id, d.label).then(focusLabel),
     'trace-promote': (d) => plan.traces.promote(d.id),
     ...coachHandlers(plan.coach),
+    ...briefHandlers(plan.briefs),
   };
 
   document.addEventListener('click', (e) => {
