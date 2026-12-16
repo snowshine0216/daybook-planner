@@ -136,15 +136,37 @@ const sunday = async (page, { shot, check }) => {
 };
 
 // D1 (T14 re-grade): Monday still shows last week's open check-in, without Regenerate (it would take this week's period).
+// D7/D10 (third grade): Apply whose block saves fail leaves the check-in "applying"; the card stays (Monday) and offers Apply
+// again, which finishes with the same blocks; Undo stays on the card after Apply.
+const interrupted = async (page, card, check) => {
+  await page.route('**/api/data/items/**', (r) => (r.request().method() === 'PUT' ? r.abort() : r.continue()));
+  await card.locator('[data-action="brief-apply"]').click();
+  await expect(card.locator('.proposal')).toHaveAttribute('data-status', 'applying');
+  await expect(card.locator('.pstate')).toHaveText('Apply was interrupted');
+  check('D7: saves failed: the card stays "Apply was interrupted" with Apply and Undo; the record keeps its blocks and undo',
+    await card.locator('[data-action="brief-apply"]').count() === 1 && await card.locator('[data-action="brief-undo"]').count() === 1
+    && onDisk('briefs').find((b) => b.id === 'weekly:2026-W51').proposal.undo.length === 2, onDisk('briefs').find((b) => b.id === 'weekly:2026-W51').proposal.status);
+  await page.unroute('**/api/data/items/**');
+  await at(page, '2026-12-21T09:05:00+08:00');
+  await card.locator('[data-action="brief-apply"]').click();
+  await expect(card.locator('.proposal')).toHaveAttribute('data-status', 'applied');
+  await expect.poll(nextWeekHours).toBe(4);
+  check('D7: Apply again finishes it: 4h, the planned blocks once, and the card (D10) still offers Undo on Monday', nextWeekHours() === 4
+    && await card.locator('[data-action="brief-undo"]').count() === 1);
+  await card.locator('[data-action="brief-undo"]').click();
+  await expect.poll(nextWeekHours).toBe(0);
+};
 const monday = async (page, { shot, check }) => {
   const w = onDisk('briefs').find((b) => b.id === 'weekly:2026-W51');
-  await api(page, 'PUT', `/api/data/briefs/${encodeURIComponent(w.id)}`, { ...w, proposal: { ...w.proposal, status: 'proposed' }, updatedAt: 'reset-by-J7' });
+  const { writes, undo, ...proposal } = w.proposal;
+  await api(page, 'PUT', `/api/data/briefs/${encodeURIComponent(w.id)}`, { ...w, proposal: { ...proposal, status: 'proposed' }, rev: 'reset-by-J7' });
   await at(page, '2026-12-21T09:00:00+08:00');
   const card = page.locator('.brief[data-brief="weekly"]');
   await expect(card.locator('[data-action="brief-apply"]')).toBeVisible();
   check('D1: Monday shows last week\'s check-in with Apply and no Regenerate', await card.locator('[data-action="brief-regen"]').count() === 0);
   check('D1: no check-in for this week is written on Monday', !onDisk('briefs').some((b) => b.id === 'weekly:2026-W52'));
   await shot('monday-last-checkin');
+  await interrupted(page, card, check);
 };
 
 test('J7 briefs: one per period after reloads, evening summary, Sunday check-in as a proposal', async ({ page, evidence }) => {
