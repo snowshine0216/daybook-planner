@@ -10,7 +10,7 @@ const GRID_FROM = 6;
 
 // Planner state → scheduler input for the current free time, cap and pins (also used by arrange).
 export const inputFor = (s, free, cap, pins) => buildScheduleInput({ today: s.today, nowHour: s.nowHour, pursuits: s.pursuits, items: s.items,
-  template: { byDay: free.byDay, dailyCapHours: cap }, overrides: freeOverrides(free), pins, weekTargets: s.weekTargets ?? [] });
+  template: { byDay: free.byDay, ranges: free.ranges ?? [], dailyCapHours: cap }, overrides: freeOverrides(free), pins, weekTargets: s.weekTargets ?? [] });
 
 const ready = (deps) => { const a = deps.getState().arrangement; return a?.status === 'ready' && a.result.source !== 'input' ? a : null; };
 const edit = (deps, fn) => { const a = ready(deps); if (a) deps.setState({ arrangement: fn(a) }); };

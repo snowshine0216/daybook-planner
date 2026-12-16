@@ -3,7 +3,7 @@
 import { arrange, proposalToItems, DEFAULT_TEMPLATE } from '../lib/plan-flow.js';
 import { pinsOf, markPins, pinIssues, dropPursuits, revalidate } from '../lib/plan-edit.js';
 import { checkSummary, validateSchedule } from '../lib/schedule.js';
-import { availabilityOf, capOf, CAP_ID } from '../lib/free-time.js';
+import { availabilityOf, capOf, CAP_ID, keepForWeek } from '../lib/free-time.js';
 import { overduePursuits } from '../lib/pursuits.js';
 import { inputFor } from './week-edit-actions.js';
 
@@ -120,6 +120,7 @@ const accept = (deps) => async () => {
   deps.setState({ arrangement: { ...a, status: 'accepting' } });
   const done = await write(deps, a);
   if (!done) { deps.setState({ arrangement: a }); return; }
+  if (Object.keys(a.free?.edits ?? {}).length) await deps.put('availability', { ...keepForWeek(a.free), updatedAt: deps.now() });
   report(deps, a, 'accepted', { blocks: done.items.length, planId: done.planId, ...editCounts(a), warnings: a.result.violations.length });
   deps.setState({ arrangement: null });
   deps.toast(`Added ${done.items.length} block${done.items.length === 1 ? '' : 's'} to your week.`, undo(deps, a, done.items));

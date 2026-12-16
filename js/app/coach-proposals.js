@@ -25,7 +25,7 @@ const claim = async (deps, chatId, turnId, allowed, patch) => {
 const finish = (deps, chatId, turnId, token, patch) => changeProposal(deps, chatId, turnId, (p) => p.token === token, patch);
 const checked = (deps, ops) => {
   const s = deps.getState();
-  return validateProposal({ ops }, s, { today: s.today, nowHour: s.nowHour });
+  return validateProposal({ ops }, s, { today: s.today, nowHour: s.nowHour, displayHours: s.displayHours });
 };
 
 // Saved tasks may have been edited since an interruption. Resume only missing additions or unchanged originals.

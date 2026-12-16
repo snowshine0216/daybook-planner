@@ -47,7 +47,7 @@ const initialState = () => ({
   roadmap: null, rmZoom: 'month', roadmapRound: 0, planImport: null,
   traces: [], tracesStatus: 'idle', traceFilters: {}, traceOpen: null,
   intake: null, editingPursuit: null,
-  arrangement: null, planCap: 3, intakeRound: 0,
+  arrangement: null, planCap: 3, intakeRound: 0, freeEditorOpen: false,
   loaded: [],
   store: { kind: 'connecting', note: 'Opening your planner…' },
   noteQuery: '', noteTag: '', noteKind: '', noteLink: '', recallQuery: '',

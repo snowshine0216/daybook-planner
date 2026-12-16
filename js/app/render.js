@@ -60,7 +60,7 @@ export const periodLabel = (s) => {
 const renderDay = (s, common) => {
   const isEmpty = ['items', 'notes'].every((n) => s.loaded.includes(n)) && s.items.length === 0 && s.notes.length === 0;
   const briefs = s.cursor === s.today ? briefsView({ briefs: briefsFor(s.briefs, s.today), running: s.briefRunning ?? {}, today: s.today, busy: s.briefBusy ?? {} }) : '';
-  return briefs + dayView({ ...common, notes: s.notes, nowHour: s.nowHour, isEmpty, editingNote: s.editingNote, ctx: noteCtx(s) });
+  return briefs + dayView({ ...common, notes: s.notes, nowHour: s.nowHour, isEmpty, editingNote: s.editingNote, ctx: noteCtx(s), displayHours: s.displayHours });
 };
 
 // Mount model pickers after defaults arrive so draft restoration cannot overwrite a saved model.
@@ -76,7 +76,8 @@ const mainView = (s) => {
     filters: { query: s.noteQuery, tag: s.noteTag, kind: s.noteKind, link: s.noteLink } });
   if (s.view === 'review') return reviewView(reviewModel(s));
   if (s.view === 'plan') return planView({ pursuits: s.pursuits, items: s.items, intake: s.intake, intakeModel: s.intakeModel, editingPursuit: s.editingPursuit,
-    arrangement: s.arrangement, planModel: s.planModel, planCap: s.planCap, intakeRound: s.intakeRound, today: s.today, nowHour: s.nowHour });
+    arrangement: s.arrangement, planModel: s.planModel, planCap: s.planCap, intakeRound: s.intakeRound, today: s.today, nowHour: s.nowHour,
+    availability: s.availability, freeEditorOpen: s.freeEditorOpen, displayHours: s.displayHours });
   if (s.view === 'coach') return coachView({ chat: currentChat(s), chats: s.chats, coach: s.coach, model: s.coachModel, items: s.items, notesShared: s.notesOptIn === true });
   if (s.view === 'overview') return overviewView({ data: s, ctx: roadmapCtx(s), today: s.today,
     filters: { query: s.ovQuery, status: s.ovStatus, goal: s.ovGoal, when: s.ovWhen } });

@@ -1,6 +1,7 @@
 // Plan flow (pure, D1): planner state → scheduler input, then propose → validate → one repair → greedy fallback.
 // The LLM call and the clock are injected. Spans and per-call validator outcomes are returned for the caller to trace.
-import { lastDate, windowsFor } from './availability.js';
+import { lastDate, windowsFor, windowToMin } from './availability.js';
+import { formatMin } from './time.js';
 import { weekKeyOf } from './roadmap-weeks.js';
 import { weekday, startOfWeek } from './dates.js';
 import { inputErrors } from './schedule-input.js';
@@ -13,7 +14,13 @@ import { newItem, itemHours } from './model.js';
 export const DEFAULT_TEMPLATE = Object.freeze({ weekday: [[7, 8], [19, 22]], weekend: [[9, 12], [14, 18]], dailyCapHours: 3 });
 export const HORIZON_DAYS = 7;
 
-const clip = (windows, from) => windows.map(([a, b]) => [Math.max(a, from), b]).filter(([a, b]) => a < b);
+const clip = (windows, fromHour) => windows.map((w) => {
+  const m = windowToMin(w);
+  if (!m) return null;
+  const [a, b] = [Math.max(m[0], fromHour * 60), m[1]];
+  if (a >= b) return null;
+  return a % 60 === 0 && b % 60 === 0 && typeof w[0] === 'number' ? [a / 60, b / 60] : [formatMin(a), formatMin(b)];
+}).filter(Boolean);
 
 const dayNo = (d) => Date.UTC(...d.split('-').map((n, i) => Number(n) - (i === 1 ? 1 : 0))) / 86400000;
 
@@ -55,7 +62,7 @@ const toAsk = (pursuits, items, weekTargets, w) => toScheduleInput(pursuits, ite
 
 // Busy = every timed task in the horizon (linked blocks included); today starts after the current hour.
 export const buildScheduleInput = ({ today, nowHour = 0, pursuits, items, template = DEFAULT_TEMPLATE, overrides = {}, pins = [], days = HORIZON_DAYS, weekTargets = [] }) => {
-  const availability = template.byDay ? { byDay: template.byDay } : { weekday: template.weekday, weekend: template.weekend };
+  const availability = template.byDay ? { byDay: template.byDay, ...(template.ranges?.length ? { ranges: template.ranges } : {}) } : { weekday: template.weekday, weekend: template.weekend };
   const base = { start: today, days, availability, dailyCapHours: template.dailyCapHours, overrides };
   const end = lastDate(base);
   const busy = items.filter((i) => i.date && i.date >= today && i.date <= end && Number.isInteger(i.slot))

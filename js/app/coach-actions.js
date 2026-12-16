@@ -12,7 +12,7 @@ import { roadmapCtx } from './roadmap-actions.js';
 export const currentChat = (s) => (s.coach?.chatId === 'new' ? null : s.chats.find((c) => c.id === s.coach?.chatId) ?? latestChat(s.chats));
 const setCoach = ({ setState }, patch) => setState((s) => ({ coach: { ...(s.coach ?? {}), ...patch } }));
 const checked = (raw, s) => {
-  const v = validateProposal(raw, s, { today: s.today, nowHour: s.nowHour });
+  const v = validateProposal(raw, s, { today: s.today, nowHour: s.nowHour, displayHours: s.displayHours });
   return { summary: String(raw.summary ?? '').slice(0, 200), ops: v.ops, errors: v.errors, status: v.ok ? 'proposed' : 'invalid' };
 };
 

@@ -1,29 +1,31 @@
 // Proposed week as an hour grid (T6): modes Move (drag, ± length), Add / remove (click a cell, ✕), Free time (click cells).
 // Blocks, busy events and cells share one CSS grid: hour rows × day columns, so an overlap is visible as a red block.
 import { esc } from '../lib/html.js';
-import { horizonDates, windowsFor } from '../lib/availability.js';
+import { horizonDates, windowMinutesFor } from '../lib/availability.js';
 import { formatShort } from '../lib/format.js';
 import { timeLabel } from '../lib/dates.js';
 
-const FROM = 6;
-const TO = 24;
-const HOURS = Array.from({ length: TO - FROM }, (_, i) => FROM + i);
+const hoursRange = (ctx) => {
+  const from = ctx?.displayHours?.from ?? 6;
+  const to = ctx?.displayHours?.to ?? 24;
+  return { from, to, hours: Array.from({ length: to - from }, (_, i) => from + i) };
+};
 const MODES = [['move', 'Move'], ['add', 'Add / remove'], ['free', 'Free time']];
-const row = (h) => h - FROM + 2;
-const place = (col, slot, hours) => `grid-column:${col + 2};grid-row:${row(Math.max(slot, FROM))} / span ${Math.max(1, Math.min(hours, TO - slot))}`;
+const rowOf = (h, from) => h - from + 2;
+const place = (col, slot, hours, from, to) => `grid-column:${col + 2};grid-row:${rowOf(Math.max(slot, from), from)} / span ${Math.max(1, Math.min(hours, to - slot))}`;
 
 const same = (a, b) => a && a.pursuitId === b.pursuitId && a.date === b.date && a.slot === b.slot && a.hours === b.hours;
-const isFree = (input, date, h) => windowsFor(input, date).some(([a, b]) => h >= a && h < b);
+const isFree = (input, date, h) => windowMinutesFor(input, date).some(([a, b]) => h * 60 < b && (h + 1) * 60 > a);
 const isPast = (ctx, date, h) => date === ctx.today && h <= ctx.nowHour;
 
 const cellAction = (mode) => (mode === 'add' ? ' data-action="wp-add"' : mode === 'free' ? ' data-action="wp-free"' : '');
 // Past hours today take no drop and no click (T6 grade S3). In Add / Free modes one cell is in the tab order; arrows reach the rest (S5).
 const cellAttrs = (mode, past, first) => (past ? '' : ` data-drop="wp"${mode === 'move' ? '' : ` tabindex="${first ? 0 : -1}"`}${cellAction(mode)}`);
-const firstOpen = (ctx, dates) => (ctx.nowHour + 1 <= TO - 1 ? [ctx.today, Math.max(FROM, ctx.nowHour + 1)] : [dates[1], FROM]);
-const cell = (a, ctx, open) => (date, col, h) => {
+const firstOpen = (ctx, dates, from, to) => (ctx.nowHour + 1 <= to - 1 ? [ctx.today, Math.max(from, ctx.nowHour + 1)] : [dates[1], from]);
+const cell = (a, ctx, open, { from, to }) => (date, col, h) => {
   const past = isPast(ctx, date, h);
   const cls = `wpc${isFree(a.input, date, h) ? ' free' : ''}${past ? ' past' : ''}`;
-  return `<div class="${cls}" style="${place(col, h, 1)}" data-date="${date}" data-slot="${h}"${cellAttrs(a.mode, past, open[0] === date && open[1] === h)} data-hour="${h}"
+  return `<div class="${cls}" style="${place(col, h, 1, from, to)}" data-date="${date}" data-slot="${h}"${cellAttrs(a.mode, past, open[0] === date && open[1] === h)} data-hour="${h}"
     title="${esc(formatShort(date))} ${h}:00"></div>`;
 };
 
@@ -36,12 +38,12 @@ const controls = (mode, i) => (mode === 'move'
 const KEYS = { move: ': arrows move it, minus and plus change the length, Delete removes it', add: ': Delete removes it', free: '' };
 const label = (a, b) => `${timeLabel(b.slot, b.hours)} ${titleOf(a, b.pursuitId)}${b.pinned ? ' (pinned by you)' : ''}`;
 
-const block = (a, dates, bad) => (b, i) => {
+const block = (a, dates, bad, { from, to }) => (b, i) => {
   const col = dates.indexOf(b.date);
   if (col < 0) return '';
   const cls = `wp-block${b.pinned ? ' pinned' : ''}${bad(b) ? ' bad' : ''}`;
   const focus = a.mode === 'free' ? '' : ` tabindex="0" aria-label="${esc(label(a, b) + KEYS[a.mode])}"`;
-  return `<div class="${cls}" style="${place(col, b.slot, b.hours)}" data-i="${i}" data-pursuit="${esc(b.pursuitId)}" data-date="${b.date}" data-slot="${b.slot}" data-hours="${b.hours}"
+  return `<div class="${cls}" style="${place(col, b.slot, b.hours, from, to)}" data-i="${i}" data-pursuit="${esc(b.pursuitId)}" data-date="${b.date}" data-slot="${b.slot}" data-hours="${b.hours}"
     title="${esc(label(a, b))}"${focus} ${a.mode === 'move' ? `data-item="wp:${i}"` : ''}>${controls(a.mode, i)}<span class="wpb-txt"><b class="wp-n">${numberOf(a, b.pursuitId)}</b> ${b.pinned ? '📌 ' : ''}${esc(timeLabel(b.slot, b.hours))} ${esc(titleOf(a, b.pursuitId))}</span></div>`;
 };
 
@@ -50,9 +52,9 @@ const placed = (a, id) => a.result.proposal.blocks.filter((b) => b.pursuitId ===
 const legend = (a) => `<ol class="wp-legend">${a.input.pursuits.map((p, i) =>
   `<li data-pursuit="${esc(p.id)}"><b class="wp-n">${i + 1}</b> ${esc(p.title)} <small class="muted">${placed(a, p.id)}h</small></li>`).join('')}</ol>`;
 
-const busy = (dates) => (e) => {
+const busy = (dates, { from, to }) => (e) => {
   const col = dates.indexOf(e.date);
-  return col < 0 ? '' : `<div class="wp-busy" style="${place(col, e.slot, e.hours)}" data-date="${e.date}" data-slot="${e.slot}" data-hours="${e.hours}">${esc(e.title ?? 'busy')}</div>`;
+  return col < 0 ? '' : `<div class="wp-busy" style="${place(col, e.slot, e.hours, from, to)}" data-date="${e.date}" data-slot="${e.slot}" data-hours="${e.hours}">${esc(e.title ?? 'busy')}</div>`;
 };
 
 const modeBar = (a) => `<div class="row wp-modes" role="group" aria-label="Edit mode">${MODES.map(([m, label]) =>
@@ -66,11 +68,12 @@ const freeBar = (a) => (Object.keys(a.free?.edits ?? {}).length ? `<div class="r
 
 export const weekGrid = (a, ctx) => {
   const dates = horizonDates(a.input);
+  const range = hoursRange(ctx);
   const hits = a.result.violations.filter((v) => v.block);
   const bad = (b) => hits.some((v) => same(v.block, b));
   const heads = dates.map((d, i) => `<b class="wp-head" style="grid-column:${i + 2};grid-row:1">${esc(formatShort(d))}</b>`).join('');
-  const labels = HOURS.map((h) => `<small class="wp-hour" style="grid-column:1;grid-row:${row(h)}">${h}</small>`).join('');
+  const labels = range.hours.map((h) => `<small class="wp-hour" style="grid-column:1;grid-row:${rowOf(h, range.from)}">${h}</small>`).join('');
   return `${modeBar(a)}${freeBar(a)}<div class="week-proposal wp-grid mode-${esc(a.mode)}">${heads}${labels}
-    ${dates.flatMap((d, col) => HOURS.map((h) => cell(a, ctx, firstOpen(ctx, dates))(d, col, h))).join('')}
-    ${(a.input.busy ?? []).map(busy(dates)).join('')}${a.result.proposal.blocks.map(block(a, dates, bad)).join('')}</div>${legend(a)}`;
+    ${dates.flatMap((d, col) => range.hours.map((h) => cell(a, ctx, firstOpen(ctx, dates, range.from, range.to), range)(d, col, h))).join('')}
+    ${(a.input.busy ?? []).map(busy(dates, range)).join('')}${a.result.proposal.blocks.map(block(a, dates, bad, range)).join('')}</div>${legend(a)}`;
 };

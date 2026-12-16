@@ -19,6 +19,23 @@ const value = (form, name) => form.elements.namedItem(name)?.value ?? '';
 // After a label is added or removed the detail re-renders: keep the keyboard in the label box (T9 grade N1).
 const focusLabel = () => requestAnimationFrame(() => document.getElementById('trace-label-input')?.focus());
 
+const copyFreeDays = (btn, src, dsts) => {
+  const form = btn?.closest('form');
+  const val = form?.elements.namedItem(`day.${src}`)?.value ?? '';
+  if (form) dsts.forEach((d) => { const el = form.elements.namedItem(`day.${d}`); if (el) el.value = val; });
+};
+
+const readFreeForm = (f) => ({
+  scope: value(f, 'scope') || 'default',
+  from: value(f, 'from'),
+  to: value(f, 'to'),
+  label: value(f, 'label'),
+  cap: value(f, 'cap'),
+  dayStartHour: value(f, 'dayStartHour'),
+  dayEndHour: value(f, 'dayEndHour'),
+  byDayText: Object.fromEntries([0, 1, 2, 3, 4, 5, 6].map((d) => [d, value(f, `day.${d}`)])),
+});
+
 export const bindEvents = ({ getState, setState, actions, dialogs, plan, ai, copyJson, targetDate }) => {
   const go = (view, patch = {}) => {
     setState({ view, editingNote: null, ...patch });
@@ -58,6 +75,10 @@ export const bindEvents = ({ getState, setState, actions, dialogs, plan, ai, cop
     ...planHandlers({ getState, setState, plan }),
     ...goalsHandlers({ getState, setState, roadmap: plan.roadmap, io: plan.io }),
     'settings-refresh': () => plan.settings.load(),
+    'plan-free-toggle': () => setState((s) => ({ freeEditorOpen: !s.freeEditorOpen })),
+    'ft-copy-weekdays': (_d, btn) => copyFreeDays(btn, 1, [2, 3, 4, 5]),
+    'ft-copy-weekend': (_d, btn) => copyFreeDays(btn, 6, [0]),
+    'ft-range-del': (d) => plan.settings.deleteFreeRange(d.id),
     'trace-open': (d) => plan.traces.open(d.id),
     'trace-close': () => plan.traces.close(),
     'trace-label-del': (d) => plan.traces.removeLabel(d.id, d.label).then(focusLabel),
@@ -74,7 +95,7 @@ export const bindEvents = ({ getState, setState, actions, dialogs, plan, ai, cop
     const btn = e.target.closest('[data-action]');
     if (!btn || btn.disabled) return;
     if (btn.hasAttribute('data-confirm') && btn.dataset.armed !== '1') { arm(btn); return; }
-    handlers[btn.dataset.action]?.(btn.dataset);
+    handlers[btn.dataset.action]?.(btn.dataset, btn);
   });
 
   const forms = {
@@ -104,6 +125,7 @@ export const bindEvents = ({ getState, setState, actions, dialogs, plan, ai, cop
     ...planForms({ getState, plan }),
     ...coachForms(plan.coach),
     'trace-label-form': (f) => { plan.traces.addLabel(f.dataset.id, value(f, 'label')).then(focusLabel); f.reset(); },
+    'free-time-save': (f) => plan.settings.saveFreeTime(readFreeForm(f)),
   };
 
   document.addEventListener('submit', (e) => {
@@ -122,6 +144,10 @@ export const bindEvents = ({ getState, setState, actions, dialogs, plan, ai, cop
   document.addEventListener('change', (e) => {
     const el = e.target;
     if (!(el instanceof HTMLElement)) return;
+    if (el.dataset.ftScope !== undefined) {
+      el.closest('form')?.querySelectorAll('[data-ft-range]').forEach((n) => { n.hidden = el.value !== 'range'; });
+      return;
+    }
     if (el.dataset.setting) { plan.settings.change(el.dataset.setting, el.type === 'checkbox' ? el.checked : el.value); return; }
     if (el.dataset.traceFilter) { plan.traces.filter(el.dataset.traceFilter, el.value); return; }
     if (!onCoachChat(el) && !onPlanCap(el) && !onPlanFile(el)) onTreeChange(el);

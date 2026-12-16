@@ -4,6 +4,9 @@ import { checkSummary } from '../lib/schedule.js';
 import { pinsOf } from '../lib/plan-edit.js';
 import { weekGrid } from './plan-grid.js';
 import { MODELS } from './plan-models.js';
+import { availabilityOf, summarizeFreeTime } from '../lib/free-time.js';
+import { DEFAULT_TEMPLATE } from '../lib/plan-flow.js';
+import { freeTimeEditor } from './free-time-editor.js';
 
 const SOURCE = { llm: 'used as proposed', repaired: 'fixed in 1 repair round', fallback: 'rule-based fallback (the model’s plan broke the rules)', input: 'not sent: fix the input first' };
 // The fallback says why: the model never answered (timeout, error) or its answers failed the checks (T5 grade S7).
@@ -65,14 +68,23 @@ const status = (a) => (a?.status === 'running' ? 'Asking the model (up to 2 min 
 const pinCount = (a) => (a?.status === 'ready' ? a.result.proposal.blocks.filter((b) => b.pinned).length : 0);
 const runLabel = (a) => (a?.status === 'ready' ? `Regenerate${pinCount(a) ? ` (keeps ${pinCount(a)} pinned)` : ''}` : 'Arrange my week');
 
-export const planWeekPanel = ({ arrangement: a, planModel, planCap, today, nowHour }) => `<section class="panel" id="arrange">
+const freeBarSummary = ({ availability = [], today = '', freeEditorOpen = false, planCap, displayHours }) => {
+  const free = availabilityOf(availability, DEFAULT_TEMPLATE);
+  return `<div class="row ft-summary" id="plan-free-summary">
+    <span class="muted"><strong>Free time:</strong> ${esc(summarizeFreeTime(free, today))}</span>
+    <button type="button" class="chip-btn" data-action="plan-free-toggle">${freeEditorOpen ? 'Hide free time' : 'Edit free time'}</button>
+  </div>${freeEditorOpen ? freeTimeEditor({ availability, planCap, displayHours, today, prefix: 'plan' }) : ''}`;
+};
+
+export const planWeekPanel = ({ arrangement: a, planModel, planCap, today, nowHour, availability = [], freeEditorOpen = false, displayHours }) => `<section class="panel" id="arrange">
   <h2 class="sec">Next 7 days</h2>
   <p class="muted">The model proposes blocks for your pursuits. Code checks every rule; one repair round, then a rule-based fallback.</p>
+  ${freeBarSummary({ availability, today, freeEditorOpen, planCap, displayHours })}
   <div class="row">
     <label class="muted" for="plan-cap">Max hours a day</label><input id="plan-cap" type="number" min="1" max="12" value="${planCap}" class="num">
     <label class="muted" for="plan-model">Model</label><select id="plan-model" data-keep>${options(planModel)}</select>
     <button type="button" class="btn primary" data-action="arrange-run"${a?.status === 'running' ? ' disabled' : ''}>${runLabel(a)}</button>
     <span class="muted" role="status" id="arrange-status">${status(a)}</span>
   </div>
-  ${a?.status === 'ready' || a?.status === 'accepting' ? proposalBlock(a, { today, nowHour }) : ''}
+  ${a?.status === 'ready' || a?.status === 'accepting' ? proposalBlock(a, { today, nowHour, displayHours }) : ''}
 </section>`;
