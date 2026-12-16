@@ -117,3 +117,17 @@ test('D3: imperatives, conditions and "with X done" are not claims', () => {
     '"Standup" is done and "Groceries" comes at 18:00.', 'Finish "Old report" today.', 'Try to get "Old report" done today.', 'After "Standup" is done, start with "Groceries".',
     'Once you have finished "Groceries", start "Outline chapter 2".'].forEach((text) => assert.deepEqual(checkBrief(text, m), [], text));
 });
+
+// T14 third grade D9: a time phrase before the claim is not a condition (only a clause that ends in a comma before the main
+// clause is); "got X done", more verbs, and a bare `"X" done` at the start of a sentence are claims; "to be done: …" and
+// questions are not.
+test('D9: claims after a time phrase, "got X done", more verbs and bare "X done" are caught', () => {
+  ['After lunch you finished "Groceries".', 'Before noon, you completed "Groceries" and "Standup".', 'When it mattered you wrapped up "Groceries".',
+    'You got "Groceries" done this afternoon.', 'You crossed off "Groceries".', 'You took care of "Groceries".', 'You handled "Groceries" early.',
+    '"Standup" and "Groceries" done today.', 'Groceries first? No: "Groceries" — done.'].forEach((text) => assert.deepEqual(flagged(text, EVE), ['Groceries'], text));
+});
+test('D9: "to be done: …", "still to get done: …" and questions are not claims', () => {
+  ['To be done today: "Groceries" and "Outline chapter 2".', 'Still to get done: "Groceries" at 18:00.', 'What is left to be done: "Groceries".',
+    'Have you finished "Groceries" yet?', 'Did "Groceries" get done?', 'Once you have finished "Groceries", start "Outline chapter 2".']
+    .forEach((text) => assert.deepEqual(flagged(text, EVE), [], text));
+});

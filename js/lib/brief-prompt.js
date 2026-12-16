@@ -54,30 +54,39 @@ const titleProblems = (text, facts) => {
   return [...text.matchAll(QUOTED)].map((m) => bare(m[1])).filter((t) => !known.has(t.toLowerCase())).map((t) => `“${t}” is not a task, pursuit or goal`);
 };
 
-// A done claim (T14 re-grade D3) is (A) a past-tense verb followed by a list of titles — `you finished "A", "B", and "C"`,
-// `Done today: "A"` — or (B) titles followed by is/are … done — `"A" and "B" are both done`. A negation just before the verb
-// or a condition (once / after / if …) just before the claim makes it no claim; "get X done" and "with X done" are not claims.
+// A done claim (T14 re-grade D3, third grade D9) is (A) a past-tense verb followed by a list of titles — `you finished "A",
+// "B", and "C"`, `Done today: "A"`, `got "A" done` — or (B) titles followed by is/are … done — `"A" and "B" are both done` —
+// or (C) titles starting a sentence followed by done — `"A" — done.` Not claims: a negation just before the verb, a
+// condition clause ending in a comma before the main clause (`Once "A" is done, start …`), `to be done: …`, and questions.
 const QL = '["“][^"”]{1,200}["”]';
 const LIST = `${QL}(?:\\s*(?:,\\s*(?:and\\s+)?|,?\\s+and\\s+)${QL})*`;
-const VERB_FIRST = new RegExp(`\\b(?:finished|completed|wrapped up|ticked off|checked off|knocked out|got through|done|did)(?:\\s+today)?\\s*:?\\s*(${LIST})`, 'gi');
+const VERBS = 'finished|completed|wrapped up|ticked off|checked off|crossed off|knocked out|got through|took care of|handled|closed out|done|did';
+const VERB_FIRST = new RegExp(`\\b(?:${VERBS})(?:\\s+today)?\\s*:?\\s*(${LIST})`, 'gi');
+const GOT_DONE = new RegExp(`\\b(?:got|had)\\s+(${LIST})\\s+done\\b`, 'gi');
 const TITLES_FIRST = new RegExp(`(${LIST})\\s*,?\\s*(?:(?:which|that)\\s+)?(?:is|are|was|were|has been|have been)\\s+(?:(?:already|now|all|both)\\s+)*(?:done|finished|completed?)\\b`, 'gi');
+const BARE = new RegExp(`(?:^|[.;!?:]\\s+)(${LIST})\\s*(?:[—–-]\\s*)?(?:(?:all|both)\\s+)?done\\b`, 'gi');
 const NEGATED = /(?:n't|\bnot|\bnever)\s+(?:\S+\s+){0,2}$/i;
+const TO_BE = /\bto\s+(?:be\s+|get\s+)?$/i;
 const CONDITION = /\b(?:once|after|when|whenever|if|until|before|unless)\b(?:\s+\S+){0,3}\s*$/i;
 const NEXT_VERB = /^\s+(?:is|are|was|were|has|have|comes?|starts?|remains?|stays?|waits?|still)\b/i;
 const titlesOf = (span) => [...span.matchAll(QUOTED)].map((m) => bare(m[1]));
 
-const claims = (text, re, trimLast) => [...text.matchAll(re)].flatMap((m) => {
-  const before = text.slice(Math.max(0, m.index - 40), m.index);
-  if (CONDITION.test(before) || (trimLast && NEGATED.test(before))) return [];
+const notClaim = (before, rest, verbFirst) => (CONDITION.test(before) && /^[^.;!?]*,/.test(rest)) || (rest.match(/[.!?]/)?.[0] === '?')
+  || (verbFirst && (NEGATED.test(before) || TO_BE.test(before)));
+const claims = (text, re, verbFirst) => [...text.matchAll(re)].flatMap((m) => {
+  const start = m.index + m[0].indexOf(m[0].trimStart());
+  const [before, rest] = [text.slice(Math.max(0, start - 40), start), text.slice(m.index + m[0].length)];
+  if (notClaim(before, rest, verbFirst)) return [];
   const titles = titlesOf(m[1]);
-  return trimLast && titles.length > 1 && NEXT_VERB.test(text.slice(m.index + m[0].length)) ? titles.slice(0, -1) : titles;
+  return verbFirst && titles.length > 1 && NEXT_VERB.test(rest) ? titles.slice(0, -1) : titles;
 });
 const openTitles = (f) => [...(f.today ?? []), ...(f.open ?? [])].filter((b) => b.status === 'open').map((b) => b.title)
   .concat(f.top ?? [], f.overdue?.titles ?? [], (f.deferred ?? []).map((d) => d.title));
 const doneProblems = (text, facts) => {
   const open = new Set(openTitles(facts).map((t) => t.toLowerCase()));
   const outside = text.replace(/(["“])([^"”]{1,200}?)[.,;:!?]+(["”])/g, '$1$2$3'); // “Groceries.” → “Groceries”
-  const claimed = [...claims(outside, VERB_FIRST, true), ...claims(outside, TITLES_FIRST, false)].filter((t) => open.has(t.toLowerCase()));
+  const claimed = [...claims(outside, VERB_FIRST, true), ...claims(outside, GOT_DONE, false), ...claims(outside, TITLES_FIRST, false), ...claims(outside, BARE, false)]
+    .filter((t) => open.has(t.toLowerCase()));
   return [...new Set(claimed)].map((t) => `“${t}” is still open but the text calls it done`);
 };
 
