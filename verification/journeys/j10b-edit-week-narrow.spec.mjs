@@ -42,7 +42,10 @@ const keyboardAdd = async (page, { check }) => {
   await page.keyboard.press('Enter');
   await expect(page.locator('.wp-block')).toHaveCount(n + 1);
   check('in Add / remove mode, arrows pick a cell and Enter adds a block there', true);
+  // Enter puts focus back on the cell in the next frame; wait for it, so it cannot land after the block's focus (flake, T14 run 024801Z).
+  await expect(page.locator('.wpc[tabindex]:focus')).toHaveCount(1);
   await page.locator('.wp-block').last().focus();
+  await expect(page.locator('.wp-block').last()).toBeFocused();
   await page.keyboard.press('Delete');
   await expect(page.locator('.wp-block')).toHaveCount(n);
   check('Delete on a focused block removes it', true);
