@@ -72,7 +72,7 @@ const mainView = (s) => {
   if (s.view === 'goals') return goalsView({ goals: s.goals, milestones: s.milestones, pursuits: s.pursuits, items: s.items, weekTargets: s.weekTargets,
     roadmap: s.roadmap, roadmapModel: s.roadmapModel, rmZoom: s.rmZoom, round: s.roadmapRound, ctx: roadmapCtx(s), planImport: s.planImport, notes: s.notes });
   const isEmpty = ['items', 'notes'].every((n) => s.loaded.includes(n)) && s.items.length === 0 && s.notes.length === 0;
-  const briefs = s.cursor === s.today ? briefsView({ briefs: briefsFor(s.briefs, s.today), running: s.briefRunning ?? {}, today: s.today }) : '';
+  const briefs = s.cursor === s.today ? briefsView({ briefs: briefsFor(s.briefs, s.today), running: s.briefRunning ?? {}, today: s.today, busy: s.briefBusy ?? {} }) : '';
   return briefs + dayView({ ...common, notes: s.notes, nowHour: s.nowHour, isEmpty, editingNote: s.editingNote, ctx: noteCtx(s) });
 };
 

@@ -1,47 +1,9 @@
 // Brief actions (T14) on a fake store and gateway: due briefs run once per period (a pending record is written first),
-// regenerate replaces the same record, and the Sunday check-in's proposal applies, undoes and dismisses like the coach's.
+// one tab claims a period (M4), and regenerate replaces the current period's record only. Check-in actions: checkin-actions.test.mjs.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createBriefActions } from '../../js/app/brief-actions.js';
-
-const WED = '2026-12-16';
-const SUN = '2026-12-20';
-const P1 = { id: 'p1', goalId: 'g1', milestoneId: null, title: 'Write chapter 1', effortHours: 12, deadline: '2027-01-31', minSession: 1, maxSession: 2, prerequisites: [], status: 'active' };
-const ALL = ['items', 'notes', 'goals', 'reviews', 'pursuits', 'availability', 'milestones', 'weekTargets', 'roadmaps', 'chats', 'briefs', 'settings'];
-const OK = (text, id = 'tr_1') => ({ ok: true, id, traceId: 'pl_1', ms: 5, json: { text } });
-
-const harness = ({ today = WED, nowHour = 8, results = [OK('Have a good day.')], server = null, onCall = () => {} } = {}) => {
-  const box = { state: { today, nowHour, items: [], notes: [{ id: 'n', date: today, text: 'SECRET' }], goals: [{ id: 'g1', kind: 'outcome', title: 'Thesis', startDate: '2026-12-01', targetDate: '2027-03-31', weeklyBudgetHours: 6 }],
-    pursuits: [P1], milestones: [], weekTargets: [{ weekKey: '2026-W52', pursuitId: 'p1', hours: 3 }], availability: [], briefs: [], settings: [], planCap: 3, briefModel: 'deepseek-flash', loaded: ALL },
-  calls: [], outcomes: [], toasts: [], writes: [] };
-  const queue = [...results];
-  let n = 0;
-  const colls = (name, f) => { box.state = { ...box.state, [name]: f(box.state[name]) }; };
-  const deps = {
-    getState: () => box.state,
-    setState: (p) => { box.state = { ...box.state, ...(typeof p === 'function' ? p(box.state) : p) }; },
-    put: async (name, doc) => {
-      box.writes.push([name, doc.id, doc.status]);
-      box.docs = [...(box.docs ?? []), doc];
-      if (server?.[name]) server[name] = [...server[name].filter((d) => d.id !== doc.id), doc];
-      colls(name, (l) => [...l.filter((d) => d.id !== doc.id), doc]);
-      return true;
-    },
-    remove: async (name, id) => { colls(name, (l) => l.filter((d) => d.id !== id)); return true; },
-    // Compare-and-swap against the "server" (shared between tabs when given); the tab's own copy follows on success.
-    putIf: async (name, doc, ifUpdated) => {
-      const srv = server ?? box.state;
-      const cur = srv[name].find((d) => d.id === doc.id);
-      if ((cur ? String(cur.rev ?? cur.updatedAt ?? '') : 'none') !== ifUpdated) return false;
-      return deps.put(name, doc);
-    },
-    toast: (m) => box.toasts.push(m), makeId: (p) => `${p}-${++n}`, now: () => `${box.state.today}T0${box.state.nowHour === 8 ? 0 : 1}:00:00.000Z`, // a fixed clock: stamps must not rely on time
-    llm: { call: async (job, body) => { box.calls.push({ job, body }); onCall(job); return queue.length > 1 ? queue.shift() : queue[0]; },
-      outcome: async (id, o) => { box.outcomes.push([id, o]); return true; } },
-  };
-  return { box, deps, briefs: createBriefActions(deps) };
-};
-const brief = (box, id) => box.state.briefs.find((b) => b.id === id);
+import { WED, SUN, OK, harness, brief } from './brief-harness.mjs';
 
 test('runDue on a weekday morning: one brief.morning call, a pending record first, then the ready brief; no note text sent', async () => {
   const { box, briefs } = harness();
@@ -76,31 +38,6 @@ test('regenerate replaces the same record (still one per period) and makes a new
   assert.equal(box.state.briefs.length, 1);
   assert.equal(brief(box, 'morning:2026-12-16').text, 'Second.');
   assert.equal(box.calls.length, 2);
-});
-
-test('Sunday: the check-in proposal applies next week as items, undo removes them, outcomes recorded', async () => {
-  const { box, briefs } = harness({ today: SUN, nowHour: 9, results: [OK('Have a good day.'), OK('Next week asks for 3h.', 'tr_w')] });
-  await briefs.runDue();
-  assert.deepEqual(box.calls.map((c) => c.job), ['brief.morning', 'brief.weekly']);
-  const w = brief(box, 'weekly:2026-W51');
-  assert.equal(w.proposal.status, 'proposed');
-  assert.equal(box.state.items.length, 0, 'nothing written before Apply');
-  await briefs.apply(w.id);
-  assert.equal(brief(box, w.id).proposal.status, 'applied');
-  assert.equal(box.state.items.reduce((a, i) => a + i.hours, 0), 3);
-  assert.ok(box.state.items.every((i) => i.pursuitId === 'p1' && i.date >= '2026-12-21'));
-  await briefs.undo(w.id);
-  assert.equal(box.state.items.length, 0);
-  assert.equal(brief(box, w.id).proposal.status, 'undone');
-  assert.deepEqual(box.outcomes.filter(([id, o]) => id === 'tr_w' && o.user).map(([, o]) => o.user.action), ['applied', 'undone']);
-});
-
-test('dismiss marks the check-in proposal dismissed and writes no items', async () => {
-  const { box, briefs } = harness({ today: SUN, nowHour: 9 });
-  await briefs.runDue();
-  await briefs.dismiss('weekly:2026-W51');
-  assert.equal(brief(box, 'weekly:2026-W51').proposal.status, 'dismissed');
-  assert.equal(box.state.items.length, 0);
 });
 
 test('the proactive switches in settings turn a kind off; the pending record already holds the facts', async () => {
@@ -158,19 +95,3 @@ test('D1: regenerate only replaces the record of the current period; never a che
 });
 
 // T14 re-grade D2: two windows on the same check-in. Apply / Undo / Dismiss claim the record first (conditional write).
-test('D2: the second window cannot apply (or dismiss) a check-in the first already applied', async () => {
-  const server = { briefs: [] };
-  const a = harness({ server, today: SUN, nowHour: 9 });
-  await a.briefs.runDue();
-  const b = harness({ server, today: SUN, nowHour: 9 });
-  b.box.state = { ...b.box.state, briefs: server.briefs };
-  await a.briefs.apply('weekly:2026-W51');
-  await b.briefs.apply('weekly:2026-W51');
-  await b.briefs.dismiss('weekly:2026-W51');
-  assert.ok(a.box.state.items.length > 0);
-  assert.equal(b.box.writes.filter(([c]) => c === 'items').length, 0, 'no blocks from the second window');
-  assert.equal(server.briefs.find((x) => x.id === 'weekly:2026-W51').proposal.status, 'applied');
-  await a.briefs.undo('weekly:2026-W51');
-  assert.equal(a.box.state.items.length, 0);
-  assert.equal(server.briefs.find((x) => x.id === 'weekly:2026-W51').proposal.status, 'undone');
-});

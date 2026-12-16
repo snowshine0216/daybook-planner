@@ -25,16 +25,20 @@ const BODY = {
 };
 
 const STATE = { applied: 'Applied', undone: 'Undone', dismissed: 'Dismissed', invalid: 'Can’t be applied', applying: 'Applying…', undoing: 'Undoing…' };
-const proposalActions = (p, id) => {
+// Left half-way (a closed tab, a failed write) and not running in this window: offer to finish or take back (D7).
+const INTERRUPTED = { applying: (id) => `<span class="pstate bad">Apply was interrupted</span>${btn('brief-apply', 'Apply', id, 'primary')}${btn('brief-undo', 'Undo', id)}`,
+  undoing: (id) => `<span class="pstate bad">Undo was interrupted</span>${btn('brief-undo', 'Undo', id)}` };
+const proposalActions = (p, id, busy) => {
+  if (INTERRUPTED[p.status] && !busy[id]) return INTERRUPTED[p.status](id);
   if (p.status === 'proposed') return `${btn('brief-apply', 'Apply', id, 'primary')}${btn('brief-dismiss', 'Dismiss', id)}`;
   if (p.status === 'applied') return `<span class="pstate ok">Applied</span>${btn('brief-undo', 'Undo', id)}`;
   if (p.status === 'invalid') return `<span class="pstate bad">${STATE.invalid}</span>${btn('brief-dismiss', 'Dismiss', id)}`;
   return `<span class="pstate">${STATE[p.status] ?? esc(p.status)}</span>`;
 };
-const proposalCard = (p, id) => `<section class="proposal" data-proposal="${esc(id)}" data-status="${esc(p.status)}">
+const proposalCard = (p, id, busy) => `<section class="proposal" data-proposal="${esc(id)}" data-status="${esc(p.status)}">
   <h3>Next week: ${esc(p.summary)}</h3><ul>${p.ops.map((o) => `<li>${esc(describeOp(o, {}))}</li>`).join('')}</ul>
   ${p.status === 'invalid' ? `<ul class="errors">${p.errors.map((e) => `<li>${esc(e)}</li>`).join('')}</ul>` : ''}
-  <div class="row">${proposalActions(p, id)}</div></section>`;
+  <div class="row">${proposalActions(p, id, busy)}</div></section>`;
 
 const written = (b) => (b.text ? `<p class="brief-text">${esc(b.text)}</p>`
   : `<p class="muted">The written part was left out: ${esc(b.checks?.problems?.[0] ?? 'no answer')}.</p>`);
@@ -44,8 +48,9 @@ const canRegen = (b, running, today) => !running[b.kind] && !isLocked(b) && (!to
 const head = (b, running, today) => `<div class="row"><h2 class="sec">${TITLE[b.kind]}</h2>${b.model ? `<span class="tag ai">${esc(b.model)} · ${esc(formatTime(b.startedAt))}</span>` : ''}
   ${b.traceId ? '<a class="tag" href="#traces">trace</a>' : ''}<span class="spacer"></span>${canRegen(b, running, today) ? `<button type="button" class="btn small" data-action="brief-regen" data-kind="${b.kind}">Regenerate</button>` : ''}</div>`;
 
-const card = (b, running, today) => `<section class="panel brief" data-brief="${b.kind}" data-status="${esc(b.status)}">${head(b, running, today)}
+const card = (b, { running, today, busy }) => `<section class="panel brief" data-brief="${b.kind}" data-status="${esc(b.status)}">${head(b, running, today)}
   ${b.facts ? `${goalsList(b.facts)}${BODY[b.kind](b.facts)}` : ''}${b.status === 'pending' ? `<p class="muted" role="status">Writing your ${TITLE[b.kind].toLowerCase()}…</p>`
-    : `${written(b)}${b.proposal ? proposalCard(b.proposal, b.id) : ''}`}</section>`;
+    : `${written(b)}${b.proposal ? proposalCard(b.proposal, b.id, busy) : ''}`}</section>`;
 
-export const briefsView = ({ briefs, running = {}, today = null }) => (briefs.length ? `<div class="briefs">${briefs.map((b) => card(b, running, today)).join('')}</div>` : '');
+export const briefsView = ({ briefs, running = {}, today = null, busy = {} }) => (briefs.length
+  ? `<div class="briefs">${briefs.map((b) => card(b, { running, today, busy })).join('')}</div>` : '');

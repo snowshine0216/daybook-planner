@@ -78,3 +78,13 @@ test('D5: --force does not rewrite a check-in whose proposal was applied (its un
     assert.deepEqual(JSON.parse(readFileSync(join(dir, 'briefs.json'), 'utf8')), [applied]);
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
+
+test('D7: the CLI names an interrupted apply truthfully (finish it on the card), not "Undo it in the app first"', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'daybook-brief-'));
+  try {
+    seed(dir);
+    writeFileSync(join(dir, 'briefs.json'), JSON.stringify([{ id: 'weekly:2026-W51', kind: 'weekly', period: '2026-W51', status: 'ready', updatedAt: 'x', proposal: { status: 'applying', undo: [] } }]));
+    const r = run(dir, '--kind', 'weekly', '--force', '--at', '2026-12-20T10:00:00+08:00');
+    assert.match(r.stdout, /Apply was interrupted.*Apply or Undo on its card/s);
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});

@@ -18,6 +18,10 @@ const ROOT = new URL('..', import.meta.url).pathname;
 const NAMES = ['items', 'notes', 'goals', 'pursuits', 'milestones', 'weekTargets', 'availability', 'briefs', 'settings'];
 const TITLE = { morning: 'Morning brief', evening: 'Evening summary', weekly: 'Sunday check-in' };
 const args = process.argv.slice(2);
+// A check-in holding the undo of applied blocks is never rewritten, even with --force (T14 D5, D7).
+const LOCKED = { applied: 'its proposal was applied, so it is kept (with its undo). Undo it in the app first.',
+  applying: 'its Apply was interrupted, so it is kept. Finish it with Apply or Undo on its card in the app.',
+  undoing: 'its Undo was interrupted, so it is kept. Finish it with Undo on its card in the app.' };
 const flag = (name) => { const i = args.indexOf(name); return i < 0 ? undefined : args[i + 1]; };
 
 const gatewayFor = (dir) => {
@@ -52,7 +56,8 @@ const main = async () => {
   const dir = process.env.DAYBOOK_DATA_DIR ?? join(ROOT, 'data');
   const store = { ...createFsStore({ dir, today: () => s.today }), dir };
   const data = { ...s, ...Object.fromEntries(await Promise.all(NAMES.map(async (n) => [n, await store.list(n)]))) };
-  if (isLocked(data.briefs.find((b) => b.id === briefId(kind, s.today)))) { console.log(`${TITLE[kind]}: its proposal was applied, so it is kept (with its undo). Undo it in the app first.`); return 0; }
+  const locked = data.briefs.find((b) => b.id === briefId(kind, s.today));
+  if (isLocked(locked)) { console.log(`${TITLE[kind]}: ${LOCKED[locked.proposal.status]}`); return 0; }
   const refusal = briefRefusal(kind, data.briefs, { ...s, nowMs: at.getTime() }, data.settings);
   if (refusal && !args.includes('--force')) { console.log(`${TITLE[kind]} for ${briefId(kind, s.today).split(':')[1]}: ${refusal}. Use --force to write it anyway.`); return 0; }
   const record = await claimAndRun(store, data, kind, at.toISOString());

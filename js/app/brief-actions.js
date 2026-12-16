@@ -1,9 +1,9 @@
-// Brief actions (T14): run the briefs that are due (once per period), regenerate one, and apply / undo / dismiss the
-// Sunday check-in's next-week proposal. A pending record is written before the LLM call so a reload does not run it twice.
+// Brief actions (T14): run the briefs that are due (once per period) and regenerate one. A pending record is written
+// before the LLM call so a reload does not run it twice. Apply / undo / dismiss of the check-in live in checkin-actions.js.
 import { dueBriefs, pendingBrief, proactiveOf, briefId, isLocked, stampOf } from '../lib/briefs.js';
 import { runBrief, briefPlan } from '../lib/brief-run.js';
 import { roadmapCtx } from './roadmap-actions.js';
-import { applyOps, undoOps } from './proposal-apply.js';
+import { apply, undo, dismiss } from './checkin-actions.js';
 
 const ALL = ['items', 'notes', 'goals', 'pursuits', 'milestones', 'weekTargets', 'availability', 'briefs', 'settings'];
 const running = (s, kind) => Boolean(s.briefRunning?.[kind]);
@@ -35,42 +35,6 @@ const runDue = (deps, gen) => async () => {
   if (!ALL.every((c) => s.loaded.includes(c))) return;
   const due = dueBriefs(s.briefs, { today: s.today, nowHour: s.nowHour, nowMs: Date.parse(deps.now()) }, proactiveOf(s.settings)).filter((k) => !running(s, k));
   for (const kind of due) await gen(kind);
-};
-
-// Apply / Undo / Dismiss first claim the record with a conditional write against the copy this window read, so a second
-// window (whose copy is older) cannot apply the same check-in twice (T14 re-grade D2). The claimed record is then the base.
-const claimProposal = async (deps, id, from, patch) => {
-  const b = deps.getState().briefs.find((x) => x.id === id);
-  if (!from.includes(b?.proposal?.status)) return null;
-  const next = revised(deps, { ...b, proposal: { ...b.proposal, ...patch } });
-  return (await deps.putIf('briefs', next, stampOf(b))) ? next : null;
-};
-const mark = async (deps, b, patch, user) => {
-  await deps.putIf('briefs', revised(deps, { ...b, proposal: { ...b.proposal, ...patch } }), stampOf(b));
-  if (user && b.callId) deps.llm.outcome(b.callId, { user });
-};
-
-const apply = (deps) => async (id) => {
-  const b = await claimProposal(deps, id, ['proposed'], { status: 'applying' });
-  if (!b) return;
-  const r = await applyOps(deps, b.proposal.ops);
-  if (r.errors) { await mark(deps, b, { status: 'invalid', errors: r.errors }, { action: 'failed', errors: r.errors }); deps.toast(`Not applied: ${r.errors[0]}`); return; }
-  if (!r.ok) { await mark(deps, b, { status: 'proposed' }, null); return; }
-  await mark(deps, b, { status: 'applied', appliedAt: deps.now(), undo: r.undo }, { action: 'applied', ops: r.ops.length });
-  deps.toast(`Added ${r.count} block${r.count === 1 ? '' : 's'} to next week.`, () => undo(deps)(id));
-};
-
-const undo = (deps) => async (id) => {
-  const b = await claimProposal(deps, id, ['applied'], { status: 'undoing' });
-  if (!b) return;
-  await undoOps(deps, b.proposal.undo);
-  await mark(deps, b, { status: 'undone', undoneAt: deps.now() }, { action: 'undone' });
-  deps.toast('Undone.');
-};
-
-const dismiss = (deps) => async (id) => {
-  const b = await claimProposal(deps, id, ['proposed', 'invalid'], { status: 'dismissed' });
-  if (b?.callId) deps.llm.outcome(b.callId, { user: { action: 'dismissed' } });
 };
 
 // Regenerate replaces the record of the current period only: never last week's check-in still shown on Monday (D1), and

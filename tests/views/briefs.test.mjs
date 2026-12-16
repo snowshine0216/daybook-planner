@@ -67,3 +67,14 @@ test('D1: on Monday, last week\'s check-in has no Regenerate (it would take this
   assert.match(html, /data-action="brief-regen" data-kind="morning"/);
   assert.doesNotMatch(html, /data-action="brief-regen" data-kind="weekly"/);
 });
+
+test('D7: an interrupted apply offers Apply and Undo, an interrupted undo offers Undo; while this tab runs it, a label only', () => {
+  const rec = (status) => ({ id: 'weekly:2026-W51', kind: 'weekly', status: 'ready', startedAt: MORNING.startedAt, text: 'Hi.', facts: null, proposal: { status, summary: '1 block, 1h', ops: [] } });
+  const html = (status, busy = {}) => briefsView({ briefs: [rec(status)], busy, today: '2026-12-20' });
+  assert.match(html('applying'), /Apply was interrupted[\s\S]*data-action="brief-apply"[\s\S]*data-action="brief-undo"/);
+  assert.match(html('undoing'), /Undo was interrupted[\s\S]*data-action="brief-undo"/);
+  assert.doesNotMatch(html('undoing'), /brief-apply/);
+  assert.doesNotMatch(html('applying', { 'weekly:2026-W51': true }), /brief-apply|brief-undo/);
+  assert.match(html('applying', { 'weekly:2026-W51': true }), /Applying…/);
+  assert.doesNotMatch(html('applying'), /brief-regen/);
+});

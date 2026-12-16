@@ -131,7 +131,9 @@ test('N8: the morning list holds untimed tasks too, and "start with" skips hours
 test('N2: on Monday the Day view still shows last week\'s check-in while its proposal waits', () => {
   const w = { ...rec('weekly', SUN), proposal: { status: 'proposed' } };
   assert.deepEqual(briefsFor([w], '2026-12-21').map((b) => b.id), ['weekly:2026-W51']);
-  assert.deepEqual(briefsFor([{ ...w, proposal: { status: 'applied' } }], '2026-12-21'), []);
+  // D10 (T14 third grade): it stays on Monday until undone or dismissed, so Undo, an interrupted apply or the reasons stay reachable.
+  ['applied', 'applying', 'undoing', 'invalid'].forEach((status) => assert.deepEqual(briefsFor([{ ...w, proposal: { status } }], '2026-12-21').map((b) => b.id), ['weekly:2026-W51'], status));
+  ['undone', 'dismissed'].forEach((status) => assert.deepEqual(briefsFor([{ ...w, proposal: { status } }], '2026-12-21'), [], status));
   assert.deepEqual(briefsFor([w], '2026-12-22'), []);
 });
 test('isTaken: the guard the app and the CLI share', () => {
