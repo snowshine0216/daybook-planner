@@ -20,7 +20,7 @@ export const RUBRIC = {
     accept: 'Yes if you would accept this breakdown as it is, without editing any row.',
   },
   summary: {
-    grounded: 'Yes if every statement in the text follows from the facts: no progress, task, time or reason that the facts do not contain.',
+    grounded: 'Yes if every task, time, count, status and pace the text states matches the facts (advice and encouragement are not facts: judge them under tone).',
     next: 'Yes if the text says what comes next: the task to start with (morning), what is still open (evening), or what next week asks for or that nothing is planned (check-in).',
     tone: 'Yes if the text is plain and kind: no blame, no guilt, no filler praise.',
     accept: 'Yes if you would send this brief to the user as it is, without editing a word.',
