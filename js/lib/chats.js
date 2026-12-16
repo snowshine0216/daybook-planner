@@ -2,12 +2,20 @@
 // callId?, traceId?, proposal?: {summary, ops, errors, status: proposed|applied|undone|dismissed, undo?}}.
 const HISTORY = 12;
 
+// The first message as the title; a long one is cut at a word and marked with an ellipsis.
+const titleOf = (text) => {
+  const t = String(text ?? '').trim().replace(/\s+/g, ' ');
+  if (t.length <= 60) return t;
+  const cut = t.slice(0, 60);
+  return `${cut.slice(0, cut.lastIndexOf(' ') > 30 ? cut.lastIndexOf(' ') : 60)}…`;
+};
+
 export const newChat = (now, id) => ({ id, title: '', createdAt: now, updatedAt: now, turns: [] });
 
 export const addTurns = (chat, turns, now) => {
   const all = [...chat.turns, ...turns.map((t) => ({ at: now, ...t }))];
   const first = all.find((t) => t.role === 'user');
-  return { ...chat, title: chat.title || String(first?.text ?? '').slice(0, 60), turns: all, updatedAt: now };
+  return { ...chat, title: chat.title || titleOf(first?.text), turns: all, updatedAt: now };
 };
 
 export const updateTurn = (chat, turnId, fn, now) =>

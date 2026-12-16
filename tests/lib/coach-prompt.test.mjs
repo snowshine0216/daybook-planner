@@ -36,7 +36,9 @@ test('chats: new chat, turns appended with a title from the first message, a tur
   const c0 = newChat('T0', 'chat-1');
   const c1 = addTurns(c0, [{ id: 'u1', role: 'user', text: 'How am I doing on the thesis this week, honestly?' }, { id: 'c1', role: 'coach', text: '4h of 6h', proposal: { ops: [], status: 'proposed' } }], 'T1');
   assert.equal(c0.turns.length, 0, 'not mutated');
-  assert.equal(c1.title, 'How am I doing on the thesis this week, honestly?'.slice(0, 60));
+  assert.equal(c1.title, 'How am I doing on the thesis this week, honestly?');
+  const longTitle = addTurns(c0, [{ id: 'u', role: 'user', text: 'How am I doing on Thesis? Also move “Read paper” to 19:00 today please.' }], 'T');
+  assert.equal(longTitle.title, 'How am I doing on Thesis? Also move “Read paper” to 19:00…');
   const c2 = updateTurn(c1, 'c1', (t) => ({ ...t, proposal: { ...t.proposal, status: 'applied' } }), 'T2');
   assert.deepEqual([c2.turns[1].proposal.status, c1.turns[1].proposal.status, c2.updatedAt], ['applied', 'proposed', 'T2']);
   assert.equal(latestChat([c0, c2, { ...c0, id: 'x', updatedAt: 'T1' }]).id, 'chat-1');

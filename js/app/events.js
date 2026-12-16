@@ -4,6 +4,7 @@ import { reviewRange } from './render.js';
 import { planHandlers, planForms, planChange } from './plan-events.js';
 import { goalsHandlers, goalsChange, planFileChange } from './goals-events.js';
 import { parseLink } from '../lib/notebook.js';
+import { coachHandlers, coachForms, coachChange } from './coach-events.js';
 
 const VIEW_UNIT = { day: 'day', week: 'week', month: 'month' };
 
@@ -58,6 +59,7 @@ export const bindEvents = ({ getState, setState, actions, dialogs, plan, ai, cop
     'trace-close': () => plan.traces.close(),
     'trace-label-del': (d) => plan.traces.removeLabel(d.id, d.label).then(focusLabel),
     'trace-promote': (d) => plan.traces.promote(d.id),
+    ...coachHandlers(plan.coach),
   };
 
   document.addEventListener('click', (e) => {
@@ -96,6 +98,7 @@ export const bindEvents = ({ getState, setState, actions, dialogs, plan, ai, cop
     }),
     'note-edit': (f) => { actions.saveNote(f.dataset.id, value(f, 'text'), { kind: value(f, 'kind'), link: parseLink(value(f, 'link')) }); setState({ editingNote: null }); },
     ...planForms({ getState, plan }),
+    ...coachForms(plan.coach),
     'trace-label-form': (f) => { plan.traces.addLabel(f.dataset.id, value(f, 'label')).then(focusLabel); f.reset(); },
   };
 
@@ -110,11 +113,12 @@ export const bindEvents = ({ getState, setState, actions, dialogs, plan, ai, cop
   const onTreeChange = goalsChange(plan.roadmap);
   const onPlanFile = planFileChange(plan.io);
   const onPlanCap = planChange(plan);
+  const onCoachChat = coachChange(plan.coach);
   document.addEventListener('change', (e) => {
     const el = e.target;
     if (!(el instanceof HTMLElement)) return;
     if (el.dataset.traceFilter) { plan.traces.filter(el.dataset.traceFilter, el.value); return; }
-    if (!onPlanCap(el) && !onPlanFile(el)) onTreeChange(el);
+    if (!onCoachChat(el) && !onPlanCap(el) && !onPlanFile(el)) onTreeChange(el);
   });
 
   document.addEventListener('input', (e) => {
@@ -125,6 +129,6 @@ export const bindEvents = ({ getState, setState, actions, dialogs, plan, ai, cop
   window.addEventListener('hashchange', () => {
     const v = location.hash.slice(1);
     const view = v === 'journal' ? 'notebook' : v;
-    if (['day', 'week', 'month', 'plan', 'goals', 'notebook', 'review', 'traces'].includes(view) && view !== getState().view) go(view);
+    if (['day', 'week', 'month', 'plan', 'goals', 'coach', 'notebook', 'review', 'traces'].includes(view) && view !== getState().view) go(view);
   });
 };
