@@ -32,7 +32,7 @@ export const writeReport = (root, dir, cases) => {
   const prices = JSON.parse(readFileSync(join(root, 'config/prices.json'), 'utf8'));
   const renderedBy = spawnSync('git', ['rev-parse', '--short', 'HEAD'], { cwd: root, encoding: 'utf8' }).stdout.trim();
   const md = reportOf({ meta: { ...res.meta, renderedBy }, metrics: metricsOf(res.rows), top: topProblems(res.rows), judged: judgeSummary(res.judged),
-    calib, bands: bandSummary(res.rows, prices) });
+    calib, bands: bandSummary(res.rows, prices), legacyJudged: res.judged.filter((j) => j.scores && !j.answers).length });
   writeText(join(dir, 'report.md'), md);
   return dir;
 };

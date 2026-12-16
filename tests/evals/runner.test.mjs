@@ -12,8 +12,8 @@ const USAGE = { prompt_tokens: 1000, completion_tokens: 200 };
 const reply = (answer) => ({ choices: [{ message: { content: JSON.stringify(answer) } }], usage: USAGE });
 const P = (key, milestoneKey, title, effortHours, deadline) => ({ key, milestoneKey, kind: 'skill', title, effortHours, deadline, minSession: 1, maxSession: 2, resources: [] });
 const REPLAY = { entries: [
-  { match: '- ordering:', body: reply({ scores: { ordering: 5, milestones: 4, coverage: 3 }, reason: 'clear' }) },
-  { match: 'You grade one answer', body: reply({ scores: { spacing: 4, urgency: 4, fit: 4 }, reason: 'fine' }) },
+  { match: '- order: Yes if', body: reply({ answers: { order: 'yes', checkable: 'no', covers: 'yes', accept: 'no' }, reason: 'vague milestone' }) },
+  { match: 'You grade one answer', body: reply({ answers: { spread: 'yes', urgent: 'yes', fit: 'yes', accept: 'yes' }, reason: 'fine' }) },
   { match: 'You turn a pasted roadmap', body: reply({ goals: [{ key: 'g1', title: 'Learn SQL', startDate: '2026-12-16', targetDate: '2027-01-31', weeklyBudgetHours: 4 }],
     milestones: [{ key: 'm1', goalKey: 'g1', month: '2026-12', title: 'Basics and joins', effortHours: 6 }, { key: 'm2', goalKey: 'g1', month: '2027-01', title: 'Window functions', effortHours: 10 }],
     pursuits: [P('p1', 'm1', 'SQL basics + joins', 6, '2026-12-31'), P('p2', 'm2', 'Window functions practice', 10, '2027-01-31')] }) },
@@ -68,8 +68,8 @@ test('a passing breakdown run is judged by the other model (eval.judge, its own 
   assert.equal(r.status, 0, r.stderr);
   const res = JSON.parse(readFileSync(join(dir, 'out/results.json'), 'utf8'));
   assert.equal(res.rows[0].final, true, JSON.stringify(res.rows[0].problems));
-  assert.deepEqual(res.judged.map((j) => [j.judge, j.ok, j.scores, j.traceId]), [['deepseek-flash', true, { ordering: 5, milestones: 4, coverage: 3 }, `${res.rows[0].traceId}_judge`]]);
-  assert.match(readFileSync(join(dir, 'out/report.md'), 'utf8'), /\| qwen3\.8-flash \| deepseek-flash \| 1 \| 5\.0 \| 4\.0 \| 3\.0 \|/);
+  assert.deepEqual(res.judged.map((j) => [j.judge, j.ok, j.answers, j.traceId]), [['deepseek-flash', true, { order: true, checkable: false, covers: true, accept: false }, `${res.rows[0].traceId}_judge`]]);
+  assert.match(readFileSync(join(dir, 'out/report.md'), 'utf8'), /\| qwen3\.8-flash \| deepseek-flash \| 1 \| 100% \| 0% \| 100% \| 0% \|/);
   const judgeTrace = traces(dir).find((t) => t.job === 'eval.judge');
   assert.equal(judgeTrace.model, 'deepseek-flash');
   assert.equal(existsSync(join(ROOT, 'evals/calibration')) ? readdirSync(join(ROOT, 'evals/calibration')).length : 0, before);
