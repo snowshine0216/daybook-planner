@@ -24,10 +24,11 @@
   - T14 (proactive): **PASS on fifth grade** (`7a7c785`, graded code `6424a7f`, verify `20261216T054736Z`, verdict `verification/verdicts/T14.md`). Morning / evening briefs and the Sunday check-in on the Day view (cards above the timeline), records in `briefs` keyed by period, `npm run brief`. Grades: FAIL (checks M1/M2, untimed tasks M3, per-tab guard M4) → FAIL (Monday Regenerate D1, two-window Apply D2, done check D3) → FAIL (stuck applying/undoing D7) → PASS (should-fix D11 resumed Apply) → PASS. What came out of the grades is in SPEC §15 "T14 grade": a conditional PUT (`x-daybook-if-updated`, 409; stamp = `rev`, else `updatedAt`), claims for periods and for check-in Apply / Undo / Dismiss, resumable Apply / Undo, Regenerate only for the current period. Live smoke 3× on both models, 6/6 first try each time; T14 live spend ≈ ¥0.14 in total. All 18 recorded live answers pass the final checks (`T14-live-recheck.txt`).
   - J10b flake fixed (`6dea189`): its keyboard step raced the cell's refocus frame (seen once in ~5 full runs).
   - T15 (evals summary + coach): **PASS** on re-grade and focused re-grade (verdict `verification/verdicts/T15.md`; graded `7ee09bf`; final verify `20261216T073604Z` after R1/R2). 5 suites (`SUITES`). Summary: 10 hand-counted datasets; the grader rebuilds the facts with the app code, checks them against the hand stats, then the app's `checkBrief` plus pace / done / expected hours in their place. Coach: 10 chat turns; proposal policy, asked op, untouched ids, only the asked change, validator, cites, quoted titles, hour amounts from hour fields. Flows run the app's own pipelines (`runBrief`, `coachTurn`). Judge `judge@3` (binary). First grade FAIL: 「」 quotes invisible (false passes). Fixes also tightened the app's brief checks (CJK quotes and length, unquoted and Chinese done claims; re-grade N1: a Chinese claim needs 已 or 了). Unit tests run in UTC. Live run `evals/results/2026-12-16-6`: summary 100% both models; coach qwen 100%, deepseek 93% (c02: a derived 16h, a translated title); total T15 spend ≈ ¥1.7. `-4`/`-5` are earlier runs (re-graded in `T15-regrade.txt`). Known limits in SPEC §15 "T15 re-grade".
-  - **Open for Snow (gold, ask-first):** c07 (delete asked) passes with a `done` op and c10 (call at 18:00) passes with an extra Groceries move under `proposal: 'any'`; tighten to `untouched: ['old']` / only-the-add? e02's `doneAt` 05:00Z is "today" only from UTC−5 east; move it to 12:00Z?
-  - T15 recommendations pending gold approval. Require no change for c07. For c10 allow a conflict explanation or only a valid alternative call proposal, leaving Groceries unchanged. Use noon UTC for e02 with an explicit timezone. No gold changes made.
+  - Snow approved c07, c10 and e02. The three fixtures, targeted checks and UTC eval clock are locked at `e39e28d`. Coach calibration is deferred.
   - T16 **PASS** on independent grade (`verification/verdicts/T16.md`). Full verification `20261216T074945Z` at `8938acf` passed 638 unit tests and 17 journeys. J9 uses disposable data and replay for the three consent states, saved model defaults, switches, diagnostics, separate typed deletions and trash snapshot. Close other tabs and finish CLI writes before wiping. The write queue is per server process.
-  - Next: T17 (full eval run and review).
+  - T17 **PASS** on independent grade (`verification/verdicts/T17.md`). Clean verification `20261216T081616Z` at `e90977d` passed all 658 unit tests and 17 journeys. Independent assessment and repairs in `docs/T17-review.md`. J5 covers active-tab interleaving and failed Undo. J13 covers remapped prerequisites, malformed links and opening an imported pursuit without resources.
+  - T17 live results in `evals/results/2026-12-16-7/`. 612/612 trials, 142 usable ratings out of 143 judge requests, ¥4.4682 recorded including judging. Twelve timed-out attempts have unknown charges. Single default recommendation is DeepSeek Flash. Prefer Qwen with thinking for Coach and without thinking for intake. Keep DeepSeek for planning and briefs. No saved defaults changed. The overlap trap failed 8/9 times. Review changes before Apply.
+  - Same-origin tabs in a single browser profile coordinate Coach saves with Web Locks. Other clients and server writes outliving a tab remain outside that guarantee.
 - Active owned worktrees: none.
 
 ## Evidence and decisions
@@ -49,10 +50,11 @@
 | T12 | `20261216T011758Z` | PASS on third grade (first FAIL: disk check after Apply; second FAIL: Apply during a pending reply lost) |
 | T13 | `20261216T015122Z` | PASS on re-grade (first FAIL: goal hours counted goal-less pursuits; "No goal" dropped notes) |
 | T14 | `20261216T054736Z` | PASS on fifth grade (`7a7c785`; three FAILs first, see Active work) |
-| T16 | `20261216T074945Z` | PASS, J9 13 checks, independent verdict at `8938acf` |
 | T15 | `20261216T073604Z` | PASS on re-grade (first FAIL: 「」 quotes); N1–N4, R1/R2 fixed after; nits R3–R5 in SPEC §15 |
+| T16 | `20261216T074945Z` | PASS, J9 13 checks, independent verdict at `8938acf` |
+| T17 | `20261216T081616Z` | PASS at `e90977d`, 612 live trials and 239 browser checks |
 
-Unit totals and journeys: 624 unit tests (`npm test` runs in UTC). Journeys (16):
+Unit totals and journeys: 658 unit tests (`npm test` runs in UTC). Journeys (17):
 
 | Journey | Checks |
 |---|---|
@@ -61,16 +63,17 @@ Unit totals and journeys: 624 unit tests (`npm test` runs in UTC). Journeys (16)
 | J2 | 15 |
 | J3 | 18 |
 | J4 | 16 |
-| J5 | 15 |
+| J5 | 19 |
 | J6 | 33 |
 | J7 | 23 |
 | J8 | 7 |
+| J9 | 13 |
 | J10 | 12 |
 | J10b | 10 |
 | J11 | 11 |
 | J12 | 14 |
 | J12b | 16 |
-| J13 | 10 |
+| J13 | 13 |
 | J14 | 8 |
 
 All pass. `node scripts/check-rules.mjs` reports 0 new violations, 9 baselined.
@@ -108,10 +111,11 @@ Known gaps and nits, carried forward:
 ## Resume
 
 Remaining work, in dependency order:
-1. T17 runs `--suite all --repeats 3` with qwen-nothink too. Coach calibration labels are deferred at Snow’s request.
-2. Whenever Snow labels the calibration files: `npm run eval -- --report-only evals/results/2026-12-16` and commit the report.
+1. T17 checkpoint with Snow. Coach calibration remains deferred. The verification skill creation step stays with Snow as requested.
+2. Whenever Snow labels the calibration files: `npm run eval -- --report-only evals/results/2026-12-16-7` and commit the report.
 
 Gotchas:
+- T17 grader N1 corrected in the final handoff. N2 is a pre-existing narrow Overview table limitation. Scroll horizontally to see the far edge of pace badges.
 - A journey that seeds data through the API must reload the page; a hash change alone keeps the old state.
 - Playwright runs the journeys in file order (j0, j1, j10, j10b, j11, j12, j12b, j13, j14, j2, j3, j4).
 - Notes have additive `kind` + `link`; a goal's notes include notes linked to its pursuits and to their tasks (`js/lib/notebook.js`). The legacy review summary receives no note text. The Planning Coach uses the explicit Settings opt-in. Replay files load in name order, and the first match wins. Each journey clears its own collections first.
@@ -123,10 +127,6 @@ Gotchas:
 - Any change to a module the graders import (see `graders` in `evals/gold.lock`) makes `npm run eval` refuse until re-locked: review, then `node evals/make-cases.mjs --lock-only` in its own commit.
 - `make-cases` rewrites only the suites passed with `--suite` (a full rebuild would regenerate schedule/breakdown gold from today's app code: ask Snow first).
 
-Environment: see `FACTS.md`. Load the keys before any live call (key names only: `DEEPSEEK_API_KEY`, `DASHSCOPE_API_KEY`, `DASHSCOPE_BASE_URL`):
+Environment details are in `FACTS.md`. Use the npm scripts to load the gitignored local `.env`. Never print key values.
 
-```
-source ~/.zshrc; set -a; source ../agent-eval-lab/.env; set +a
-```
-
-Exact next action: start T13 from its row in `tasks/plan.md` (spec `docs/SPEC.md`).
+Next action for Snow is the T17 checkpoint. Review `evals/results/2026-12-16-7/recommendation.md`. The planned `/create-verification-skill` step remains with Snow.
