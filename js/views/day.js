@@ -55,8 +55,8 @@ export const dayView = ({ key, items, notes, today, nowHour, isEmpty, editingNot
     </div>
     ${timeline(key, list, key === today, nowHour)}
   </section>
-  <section class="thoughts" aria-label="Thoughts">
-    <h2>Thoughts</h2>
+  <section class="thoughts" aria-label="Notes">
+    <h2>Notes</h2>
     ${noteList(notesOn(notes, key), editingNote, 'No notes for this day yet. Capture one on the left.', ctx)}
   </section>
 </div>`;

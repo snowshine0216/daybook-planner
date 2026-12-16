@@ -49,7 +49,9 @@ body.is-dragging .tl-item, body.is-resizing .tl-item { pointer-events: none; }
 
 /* Notes */
 .note { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 10px 14px 12px; display: grid; gap: 4px; }
-.note header { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--muted); }
+.note header { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; font-size: 13px; color: var(--muted); }
+/* Narrow columns (Day): the link chip wraps to its own line instead of squeezing the time and kind (T11 grade D2). */
+.note header > :not(.note-link, .spacer) { flex: none; white-space: nowrap; }
 .note time { font-weight: 700; font-variant-numeric: tabular-nums; }
 .note p { white-space: pre-wrap; overflow-wrap: anywhere; }
 .note .link { font-size: 13px; color: var(--muted); }
@@ -121,7 +123,7 @@ body.is-dragging .tl-item, body.is-resizing .tl-item { pointer-events: none; }
 .jr-day h2 { font-size: 20px; font-weight: 800; padding-top: 6px; }
 .jr-day h2 .link { font-size: 20px; text-decoration: none; padding: 0; }
 /* Notebook (T11): kind + link on notes, kind pills, capture meta row, goal card notes. */
-.note-link { font-size: 12px; padding: 1px 8px; border-radius: 10px; background: var(--sunk); color: var(--ink); overflow-wrap: anywhere; }
+.note-link { order: 1; max-width: 100%; font-size: 12px; padding: 1px 8px; border-radius: 10px; background: var(--sunk); color: var(--ink); overflow-wrap: anywhere; }
 .kind.k-learning { color: var(--health); }
 .kind.k-question { color: var(--work); }
 .kinds { display: flex; gap: 6px; flex-wrap: wrap; }

@@ -49,7 +49,9 @@ test('linkOptions: "No link" first, grouped choices, escaped labels', () => {
 test('Notebook: counts, kind pills, goal filter and filtered list', () => {
   const all = view();
   assert.match(all, /3 of 3 notes/);
-  assert.match(all, /data-action="note-kind" data-kind="learning" aria-pressed="false">Learnings/);
+  assert.match(all, /data-action="note-kind" data-kind="learning" aria-pressed="false">Learnings <span>1<\/span>/);
+  assert.match(all, /data-kind="thought" aria-pressed="false">Thoughts <span>1<\/span>/, 'a legacy note without kind counts as a thought');
+  assert.match(all, /data-kind="" aria-pressed="true">All <span>3<\/span>/);
   assert.match(all, /<select id="notebook-link" data-bind="noteLink"[\s\S]*<option value="goal:g1">Thesis<\/option>/);
   const learn = view({ kind: 'learning' });
   assert.match(learn, /1 of 3 notes/);
