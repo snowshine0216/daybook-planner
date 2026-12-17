@@ -30,7 +30,7 @@ test('J17 Month edits a task and opens the matching Day', async ({ page, evidenc
   await expect(page.locator('[data-item]', { hasText: 'Library return' })).toBeVisible();
   await editChip(page, evidence);
   await page.setViewportSize({ width: 390, height: 844 });
-  await evidence.shot('month-narrow');
+  await evidence.shot('month-narrow', { fullPage: true });
   await page.locator('.mcell.today [data-action=open-day]').click();
   await expect(page.locator('[data-view=day]')).toHaveAttribute('aria-selected', 'true');
   const card = page.locator('[data-item]', { hasText: title });
