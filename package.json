@@ -13,6 +13,7 @@
     "typecheck": "tsc --noEmit",
     "check": "node scripts/check-rules.mjs && npm run typecheck && npm test",
     "check:fast": "node scripts/check-fast.mjs",
+    "mutate": "node scripts/mutate.mjs",
     "e2e": "playwright test",
     "gate": "node scripts/gate.mjs",
     "hooks": "node scripts/install-hooks.mjs",
