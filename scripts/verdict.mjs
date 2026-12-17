@@ -24,8 +24,9 @@ export const buildVerdict = (steps, journeyChecks, meta, required = []) => {
   return { ...meta, verdict: failed.length === 0 && proven ? 'PASS' : 'FAIL', steps, journeys, required, failed };
 };
 
-// Journey ids whose Task column equals `task` in verification/feature-map.md.
+// Omit task for the mandatory full suite. A re-grade still belongs to its original task.
 export const journeysForTask = (markdown, task) => markdown.split('\n')
-  .map((line) => line.split('|').map((c) => c.trim()))
-  .filter((cells) => /^J\d+$/.test(cells[1] ?? '') && cells[4] === task)
-  .map((cells) => cells[1]);
+  .map(line => line.split('|').map(c => c.trim()))
+  .filter(cells => /^J\d+[a-z]?$/.test(cells[1] ?? ''))
+  .filter(cells => !task || cells[4].split(/,\s*/).some(id => id.replace(/ re-grade$/, '') === task))
+  .map(cells => cells[1]);

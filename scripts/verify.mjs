@@ -10,11 +10,14 @@ const git = (...a) => spawnSync('git', a, { cwd: ROOT, encoding: 'utf8' }).stdou
 const dirty = git('status', '--porcelain', '--', '.', ':!verification/runs', ':!verification/verdicts') !== '';
 const runId = new Date().toISOString().replace(/[-:]/g, '').replace(/\.\d+Z$/, 'Z');
 const runDir = join(ROOT, 'verification/runs', runId);
-mkdirSync(runDir, { recursive: true });
+mkdirSync(join(ROOT, 'verification/runs'), { recursive: true });
+mkdirSync(runDir);
 
 const grep = arg('grep');
 const task = arg('task');
-const required = task ? journeysForTask(readFileSync(join(ROOT, 'verification/feature-map.md'), 'utf8'), task) : [];
+const map = readFileSync(join(ROOT, 'verification/feature-map.md'), 'utf8');
+const required = journeysForTask(map);
+const taskJourneys = task ? journeysForTask(map, task) : [];
 const STEPS = [
   ['rules', 'node', ['scripts/check-rules.mjs']],
   ['unit', 'node', ['--test', 'tests/**/*.test.mjs'], { TZ: 'UTC' }], // same zone as `npm test` (T15 grade D9)
@@ -34,7 +37,7 @@ const journeyChecks = Object.fromEntries(readdirSync(runDir, { withFileTypes: tr
   .filter((e) => e.isDirectory() && existsSync(join(runDir, e.name, 'checks.json')))
   .map((e) => [e.name, JSON.parse(readFileSync(join(runDir, e.name, 'checks.json'), 'utf8'))]));
 const verdict = buildVerdict(steps, journeyChecks, {
-  runId, task, grep, commit: git('rev-parse', '--short', 'HEAD'), dirty, at: new Date().toISOString(),
+  runId, task, taskJourneys, grep, commit: git('rev-parse', 'HEAD'), dirty, at: new Date().toISOString(),
 }, required);
 writeFileSync(join(runDir, 'verdict.json'), `${JSON.stringify(verdict, null, 2)}\n`);
 console.log(`${verdict.verdict} — verification/runs/${runId}/verdict.json${verdict.failed.length ? ` — failed: ${verdict.failed.join(', ')}` : ''}`);

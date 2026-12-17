@@ -8,6 +8,7 @@ mkdir -p output/playwright
   scratch=$(mktemp -d)
   trap 'if [ -n "${pid:-}" ]; then kill "$pid" 2>/dev/null || true; wait "$pid" || true; fi; rm -rf "$scratch"' EXIT
   trap 'exit 130' INT TERM
+  export TMPDIR="$scratch"
   export DAYBOOK_DATA_DIR="$scratch/data" DAYBOOK_CASES_DIR="$scratch/cases"
   export E2E_LIVE=0 DAYBOOK_LLM_REPLAY="$PWD/verification/journeys/replay"
   DAYBOOK_PORT=0 node server/main.mjs >"$RUN_DIR/server.log" 2>&1 &

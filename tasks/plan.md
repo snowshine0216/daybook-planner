@@ -33,3 +33,9 @@ Checkpoints with Snow (pause only for a one-way door or a scope change, otherwis
 | Scheduler | Hybrid LLM + validator + greedy | Pure LLM / pure solver | Low (isolated in `js/lib/schedule.js`) |
 | Storage | JSON files, traces as JSONL | SQLite | Medium (store adapter only) |
 | Rolling horizon | 7 days of daily blocks | Whole month | Low (one constant + the check-in job) |
+
+## Verification workflow follow-up
+
+| # | Task | Acceptance criteria | Evidence | Size |
+|---|---|---|---|---|
+| VFY | Enforce verification and independent grading | Every feature-map journey has a skill recipe and real browser test. Full verification requires every mapped journey. Task closure requires an independent PASS for the same clean revision, task and run. | Map parity and negative gate tests, full verification logs, screenshots, checks and independent verdict | M |

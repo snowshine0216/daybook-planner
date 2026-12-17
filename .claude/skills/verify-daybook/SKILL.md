@@ -42,3 +42,18 @@ The helper closes Chrome, stops only its own Node child and removes scratch on e
 ## Helpers
 
 The executable `journey.sh` above uses the existing Playwright journeys and verification/journeys/evidence.mjs fixture. No separate helper installation is needed.
+
+## Mandatory completion check
+
+Use this from the repository root for a clean committed candidate. Substitute the actual task for VFY. The temporary root also isolates the private servers started by J1 and J9.
+
+```sh
+(
+  set -eu
+  scratch=$(mktemp -d)
+  trap 'rm -rf "$scratch"' EXIT
+  TMPDIR="$scratch" DAYBOOK_DATA_DIR="$scratch/data" E2E_LIVE=0 E2E_PORT=4318 npm run verify -- --task VFY
+)
+```
+
+Full verification must cover every ID in verification/feature-map.md. A PASS is ready for review only. Invoke [grade-daybook](../grade-daybook/SKILL.md) with a fresh independent reviewer, then run `npm run complete -- VFY <runId>` using the actual task and run ID. Only a successful completion check permits marking the task done. Record the verified commit, run and report path together.
