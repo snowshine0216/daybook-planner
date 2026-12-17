@@ -11,7 +11,7 @@ const toggle = (s, key, label, description, checked) => `<label class="setting-t
   <input id="setting-${key}" type="checkbox" data-setting="${key}"${checked ? ' checked' : ''}${disabled(s)}></label>`;
 
 const freeTime = (s) => `<section class="panel">${sectionHead('01', 'Free time &amp; schedule display', 'Set when AI can schedule blocks (default weekly, this week, or a custom date span) and the visible timeline hours.')}
-  ${freeTimeEditor({ availability: s.availability, planCap: s.planCap, displayHours: s.displayHours, today: s.today, disabled: disabled(s), prefix: 'set' })}</section>`;
+  ${freeTimeEditor({ availability: s.availability, planCap: s.planCap, displayHours: s.displayHours, today: s.today, disabled: disabled(s), prefix: 'set', editingFreeRange: s.editingFreeRange, showSummary: true })}</section>`;
 
 const proactive = (s) => {
   const p = proactiveOf(s.settings);

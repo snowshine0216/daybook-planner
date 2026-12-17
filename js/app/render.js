@@ -77,7 +77,7 @@ const mainView = (s) => {
   if (s.view === 'review') return reviewView(reviewModel(s));
   if (s.view === 'plan') return planView({ pursuits: s.pursuits, items: s.items, intake: s.intake, intakeModel: s.intakeModel, editingPursuit: s.editingPursuit,
     arrangement: s.arrangement, planModel: s.planModel, planCap: s.planCap, intakeRound: s.intakeRound, today: s.today, nowHour: s.nowHour,
-    availability: s.availability, freeEditorOpen: s.freeEditorOpen, displayHours: s.displayHours });
+    availability: s.availability, freeEditorOpen: s.freeEditorOpen, displayHours: s.displayHours, editingFreeRange: s.editingFreeRange });
   if (s.view === 'coach') return coachView({ chat: currentChat(s), chats: s.chats, coach: s.coach, model: s.coachModel, items: s.items, notesShared: s.notesOptIn === true });
   if (s.view === 'overview') return overviewView({ data: s, ctx: roadmapCtx(s), today: s.today,
     filters: { query: s.ovQuery, status: s.ovStatus, goal: s.ovGoal, when: s.ovWhen } });

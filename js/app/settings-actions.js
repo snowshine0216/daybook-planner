@@ -43,30 +43,33 @@ const scopeBounds = (s, payload) => {
   return { from: payload.from, to: payload.to, label: payload.label };
 };
 
+const validBounds = (scope, b) => scope === 'default' || Boolean(b.from && b.to && b.from <= b.to);
+
 const saveFreeTime = (deps) => async (payload) => {
   const s = deps.getState();
   const parsed = parseDays(payload.byDayText);
   if (!parsed.ok) { deps.toast(parsed.error); return false; }
   const bounds = scopeBounds(s, payload);
-  if (payload.scope !== 'default' && (!bounds.from || !bounds.to || bounds.from > bounds.to)) {
-    deps.toast('Choose a valid From and To date for this free-time span.');
-    return false;
-  }
+  if (!validBounds(payload.scope, bounds)) { deps.toast('Choose a valid From and To date for this free-time span.'); return false; }
   const free = availabilityOf(s.availability, DEFAULT_TEMPLATE);
-  const record = { ...saveFreeScope(free, { scope: payload.scope, byDay: parsed.byDay, ...bounds, id: deps.makeId('range') }), updatedAt: deps.now() };
+  const id = payload.scope === 'range' && payload.rangeId ? payload.rangeId : deps.makeId('range');
+  const record = { ...saveFreeScope(free, { scope: payload.scope, byDay: parsed.byDay, ...bounds, id }), updatedAt: deps.now() };
   if (!(await deps.put('availability', record))) return false;
   const cap = Math.min(12, Math.max(1, Math.floor(Number(payload.cap)) || s.planCap || 3));
   await deps.put('availability', { id: CAP_ID, hours: cap });
-  deps.setState({ planCap: cap, freeEditorOpen: false });
+  deps.setState({ planCap: cap, freeEditorOpen: false, editingFreeRange: null });
   if (payload.dayStartHour !== undefined) await saveDisplay(deps, deps.getState(), Number(payload.dayStartHour), Number(payload.dayEndHour));
   deps.toast('Free time and schedule display saved.');
   return true;
 };
 
 const deleteFreeRange = (deps) => async (id) => {
-  const free = availabilityOf(deps.getState().availability, DEFAULT_TEMPLATE);
-  const record = { ...removeFreeRange(free, id), updatedAt: deps.now() };
-  if (await deps.put('availability', record)) deps.toast('Date range removed.');
+  const s = deps.getState();
+  const record = { ...removeFreeRange(availabilityOf(s.availability, DEFAULT_TEMPLATE), id), updatedAt: deps.now() };
+  if (await deps.put('availability', record)) {
+    if (s.editingFreeRange === id) deps.setState({ editingFreeRange: null });
+    deps.toast('Date range removed.');
+  }
 };
 
 const confirmed = (kind, token) => (kind === 'data' && token === 'DELETE') || (kind === 'traces' && token === 'DELETE TRACES');

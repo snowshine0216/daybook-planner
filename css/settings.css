@@ -48,7 +48,9 @@
 }
 /* Free time & schedule display editor (Settings & Plan) */
 .ft-form { display: grid; gap: 12px; }
-.ft-scope { flex-wrap: wrap; gap: 8px; }
+.ft-scope { flex-wrap: wrap; gap: 8px; align-items: center; }
+.ft-scope select, .ft-scope input[type="date"] { width: auto; flex: none; }
+.ft-scope input[name="label"] { width: auto; flex: 1; min-width: 150px; }
 .ft-days { display: grid; gap: 8px; }
 .ft-day { display: grid; grid-template-columns: 44px minmax(0, 1fr); gap: 8px; align-items: center; }
 .ft-day input { font-variant-numeric: tabular-nums; }
@@ -56,5 +58,10 @@
 .ft-tools input.num { width: 84px; flex: none; }
 .ft-tools select { width: auto; flex: none; }
 .ft-summary { justify-content: space-between; flex-wrap: wrap; padding: 8px 10px; background: var(--sunk); border-radius: 8px; font-size: 14px; }
+.ft-editing-bar { justify-content: space-between; flex-wrap: wrap; padding: 8px 12px; background: var(--accent-soft, rgba(185, 72, 42, .12)); border: 1px solid var(--accent); border-radius: 8px; font-size: 13px; }
 .ft-ranges ul { list-style: none; padding: 0; margin: 6px 0 0; display: grid; gap: 6px; }
-.ft-range-item { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 6px 10px; background: var(--sunk); border-radius: 8px; font-size: 13px; }
+.ft-range-item { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 6px 10px; background: var(--sunk); border: 1px solid transparent; border-radius: 8px; font-size: 13px; }
+.ft-range-item.is-editing { border-color: var(--accent); }
+.ft-range-open { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; text-align: left; background: none; border: 0; padding: 4px 2px; color: inherit; font: inherit; cursor: pointer; }
+.ft-range-open:hover strong { text-decoration: underline; }
+.ft-range-acts { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }

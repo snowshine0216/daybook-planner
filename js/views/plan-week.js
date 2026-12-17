@@ -68,18 +68,18 @@ const status = (a) => (a?.status === 'running' ? 'Asking the model (up to 2 min 
 const pinCount = (a) => (a?.status === 'ready' ? a.result.proposal.blocks.filter((b) => b.pinned).length : 0);
 const runLabel = (a) => (a?.status === 'ready' ? `Regenerate${pinCount(a) ? ` (keeps ${pinCount(a)} pinned)` : ''}` : 'Arrange my week');
 
-const freeBarSummary = ({ availability = [], today = '', freeEditorOpen = false, planCap, displayHours }) => {
+const freeBarSummary = ({ availability = [], today = '', freeEditorOpen = false, planCap, displayHours, editingFreeRange = null }) => {
   const free = availabilityOf(availability, DEFAULT_TEMPLATE);
   return `<div class="row ft-summary" id="plan-free-summary">
     <span class="muted"><strong>Free time:</strong> ${esc(summarizeFreeTime(free, today))}</span>
     <button type="button" class="chip-btn" data-action="plan-free-toggle">${freeEditorOpen ? 'Hide editor' : 'Edit schedule'}</button>
-  </div>${freeEditorOpen ? freeTimeEditor({ availability, planCap, displayHours, today, prefix: 'plan' }) : ''}`;
+  </div>${freeEditorOpen ? freeTimeEditor({ availability, planCap, displayHours, today, prefix: 'plan', editingFreeRange }) : ''}`;
 };
 
-export const planWeekPanel = ({ arrangement: a, planModel, planCap, today, nowHour, availability = [], freeEditorOpen = false, displayHours }) => `<section class="panel" id="arrange">
+export const planWeekPanel = ({ arrangement: a, planModel, planCap, today, nowHour, availability = [], freeEditorOpen = false, displayHours, editingFreeRange = null }) => `<section class="panel" id="arrange">
   <h2 class="sec">Next 7 days</h2>
   <p class="muted">The model proposes blocks for your pursuits. Code checks every rule; one repair round, then a rule-based fallback.</p>
-  ${freeBarSummary({ availability, today, freeEditorOpen, planCap, displayHours })}
+  ${freeBarSummary({ availability, today, freeEditorOpen, planCap, displayHours, editingFreeRange })}
   <div class="row">
     <label class="muted" for="plan-cap">Max hours a day</label><input id="plan-cap" type="number" min="1" max="12" value="${planCap}" class="num">
     <label class="muted" for="plan-model">Model</label><select id="plan-model" data-keep>${options(planModel)}</select>

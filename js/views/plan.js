@@ -126,9 +126,9 @@ const pursuitTable = (pursuits, items, canAdd, today) => `<section class="panel"
   ${canAdd ? '<div class="row"><button type="button" class="btn" data-action="draft-add">Add a pursuit by hand</button></div>' : ''}
 </section>`;
 
-export const planView = ({ pursuits, items, intake, intakeModel, editingPursuit, arrangement, planModel, planCap, intakeRound = 0, today = '', nowHour = -1, availability = [], freeEditorOpen = false, displayHours }) => {
+export const planView = ({ pursuits, items, intake, intakeModel, editingPursuit, arrangement, planModel, planCap, intakeRound = 0, today = '', nowHour = -1, availability = [], freeEditorOpen = false, displayHours, editingFreeRange = null }) => {
   const active = [...pursuits].sort((a, b) => (a.deadline ?? '9999').localeCompare(b.deadline ?? '9999') || a.title.localeCompare(b.title));
   const editing = pursuits.find((p) => p.id === editingPursuit);
   return `<div class="plan">${intakePanel(intake, intakeModel, intakeRound)}${intake?.drafts ? draftForm(intake, pursuits) : ''}${editing ? editForm(editing) : ''}`
-    + `${pursuitTable(active, items, !intake?.drafts, today)}${pursuits.length ? planWeekPanel({ arrangement, planModel, planCap, today, nowHour, availability, freeEditorOpen, displayHours }) : ''}</div>`;
+    + `${pursuitTable(active, items, !intake?.drafts, today)}${pursuits.length ? planWeekPanel({ arrangement, planModel, planCap, today, nowHour, availability, freeEditorOpen, displayHours, editingFreeRange }) : ''}</div>`;
 };

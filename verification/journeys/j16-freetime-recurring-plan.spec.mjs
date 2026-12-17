@@ -45,6 +45,20 @@ const saveHolidayRangeAndCheckDay = async (page, { shot, check }) => {
   const display = (await api(page, 'GET', '/api/data/settings')).find((d) => d.id === 'display');
   check('Settings saved HH:MM weekly template and Holiday date range', avail?.byDay?.[1]?.[0]?.[0] === '07:30' && avail?.ranges?.[0]?.label === 'Holiday', avail);
   check('Settings saved visible timeline hours 07:00-23:00', display?.dayStartHour === 7 && display?.dayEndHour === 23, display);
+};
+
+const editSavedHolidayRange = async (page, { shot, check }) => {
+  const form = page.locator('[data-form="free-time-save"]');
+  await form.locator('.ft-range-open').first().click();
+  await form.locator('.ft-editing-bar').waitFor();
+  const vals = { from: await form.locator('[name="from"]').inputValue(), label: await form.locator('[name="label"]').inputValue(), mon: await form.locator('[name="day.1"]').inputValue() };
+  check('clicking saved date range in Settings loads its span and hours', vals.from === '2026-12-21' && vals.label === 'Holiday' && vals.mon.includes('10:00'), vals);
+  await shot('settings-holiday-editing');
+  await form.locator('[name="day.6"]').fill('10:00-11:30');
+  await form.locator('button[type="submit"]').click();
+  await expect.poll(async () => (await api(page, 'GET', '/api/data/availability')).find((d) => d.id === 'availability')?.ranges?.[0]?.byDay?.[6]?.[0]?.[1]).toBe('11:30');
+  const avail = (await api(page, 'GET', '/api/data/availability')).find((d) => d.id === 'availability');
+  check('editing saved date range updates it in place without duplicates', avail?.ranges?.length === 1 && avail.ranges[0].byDay[6][0][1] === '11:30', avail?.ranges);
   await page.goto('/#day');
   const firstHour = await page.locator('.timeline .hour').first().textContent();
   check('Day view respects configured visible start hour 07:00', firstHour === '07:00', firstHour);
@@ -65,6 +79,8 @@ const intakeRecurring = async (page, { shot, check }) => {
   check('Plan shows saved Free Time summary before Arrange', summary.includes('07:30–08:30'), summary);
   await page.locator('[data-action="plan-free-toggle"]').click();
   check('Plan Edit free time opens editor pre-arrange', await page.locator('#arrange [data-form="free-time-save"]').isVisible());
+  await page.locator('#arrange .ft-range-open').first().click();
+  check('clicking saved date range in Plan loads its hours into editor', (await page.locator('#arrange [name="day.1"]').inputValue()).includes('10:00'));
   await page.locator('[data-action="plan-free-toggle"]').click();
 };
 
@@ -93,6 +109,7 @@ test('J16 Settings & Plan free time + date range + visible hours + recurring dai
   await reset(page);
   await saveDefaultFreeTime(page, evidence);
   await saveHolidayRangeAndCheckDay(page, evidence);
+  await editSavedHolidayRange(page, evidence);
   await intakeRecurring(page, evidence);
   await arrangeAndVerifyDisk(page, evidence);
 });
