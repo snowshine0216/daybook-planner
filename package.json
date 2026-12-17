@@ -12,6 +12,8 @@
     "test": "TZ=UTC node --test \"tests/**/*.test.mjs\"",
     "check": "node scripts/check-rules.mjs && npm test",
     "e2e": "playwright test",
+    "gate": "node scripts/gate.mjs",
+    "hooks": "node scripts/install-hooks.mjs",
     "complete": "node scripts/complete.mjs",
     "verify": "node --env-file-if-exists=.env scripts/verify.mjs",
     "traces": "node --env-file-if-exists=.env scripts/traces.mjs",

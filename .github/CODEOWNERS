@@ -1,0 +1,10 @@
+/.github/ @snowshine0216
+/.githooks/ @snowshine0216
+/.agents/ @snowshine0216
+/.claude/skills/ @snowshine0216
+/scripts/ @snowshine0216
+/tests/ @snowshine0216
+/verification/ @snowshine0216
+/package*.json @snowshine0216
+/playwright.config.mjs @snowshine0216
+/CLAUDE.md @snowshine0216

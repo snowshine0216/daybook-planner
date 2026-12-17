@@ -1,19 +1,14 @@
 // Read-only task closure gate. Run from the repository root.
-import { execFileSync } from 'node:child_process';
+import { git, head, inspectTip, keyPath, gradePath, knownTask, ids } from './gate-git.mjs';
+import { gradeDetails, signedBody, requireProof } from './gate-policy.mjs';
 import { readFileSync, readdirSync } from 'node:fs';
 import { canClose } from './completion.mjs';
-import { buildVerdict, journeysForTask } from './verdict.mjs';
+import { buildVerdict } from './verdict.mjs';
 
 const read = path => readFileSync(path, 'utf8');
-const git = (...args) => execFileSync('git', args, { encoding: 'utf8' }).trim();
 const [task, id] = process.argv.slice(2);
-const requireProof = (ok, message) => { if (!ok) throw new Error(message); };
 const root = 'verification/runs/' + id;
 const json = file => JSON.parse(read(root + '/' + file));
-const map = read('verification/feature-map.md');
-const ids = journeysForTask(map);
-const known = () => ['tasks/plan.md', 'tasks/plan-scheduling-v2.md', 'verification/corrections.md']
-  .some(path => read(path).split('\n').some(line => line.startsWith('| ' + task + ' |')));
 
 const checkEvidence = run => {
   const checks = Object.fromEntries(ids.map(j => [j, json(j + '/checks.json')]));
@@ -29,13 +24,18 @@ const checkEvidence = run => {
 };
 
 const complete = () => {
-  requireProof(/^[A-Z0-9-]+$/.test(task) && known() && /^\d{8}T\d{6}Z$/.test(id), 'Expected known task and run ID');
-  const dirty = git('status', '--porcelain', '--', '.', ':!verification/runs', ':!verification/verdicts');
+  knownTask(task);
+  requireProof(/^\d{8}T\d{6}Z$/.test(id), 'Expected known task and run ID');
+  const dirty = git('status', '--porcelain', '--', '.', ':!verification/runs', ':!' + gradePath(task));
   requireProof(!dirty, 'Commit implementation changes and verify the clean revision');
   const run = json('verdict.json');
   checkEvidence(run);
-  const grade = read('verification/verdicts/' + task + '.md');
-  requireProof(canClose(run, grade, task, id, git('rev-parse', 'HEAD')), 'Verification or independent grade missing, stale or failed');
+  const key = read(keyPath + '.pub');
+  const grade = signedBody(read(gradePath(task)), key);
+  const candidate = head() === run.commit ? head() : inspectTip(head(), key).commit;
+  if (head() !== run.commit) requireProof(!git('status', '--porcelain', '--', gradePath(task)), 'Grade changed');
+  gradeDetails({ files: [gradePath(task)], parents: [candidate], grade, ids });
+  requireProof(canClose(run, grade, task, id, candidate), 'Verification or independent grade missing, stale or failed');
   console.log('PASS', task, id, run.commit);
 };
 
