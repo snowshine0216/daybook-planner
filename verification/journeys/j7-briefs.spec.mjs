@@ -89,6 +89,12 @@ const openTab = async (page, bad, iso = `${THU}T07:30:00+08:00`) => {
   await t.clock.setFixedTime(new Date(iso));
   return t;
 };
+const titleFits = tab => tab.locator('.tl-item [data-item="j7-long"] .title').evaluate(title => {
+  const slot = title.closest('.tl-item').getBoundingClientRect();
+  const box = title.getBoundingClientRect();
+  return box.height > 0 && box.top >= slot.top && box.bottom <= slot.bottom && title.textContent.length > 80;
+});
+
 const twoTabs = async (page, { check, dir }) => {
   const bad = [];
   const tabs = [await openTab(page, bad), await openTab(page, bad)];
@@ -99,6 +105,7 @@ const twoTabs = async (page, { check, dir }) => {
   check('two tabs at once: one Thursday morning record and one generation (one plan id) in the traces', onDisk('briefs').filter((b) => b.id === `morning:${THU}`).length === 1 && thursdayPlans().size === 1, [...thursdayPlans()]);
   const widths = await Promise.all(tabs.map((t) => t.evaluate(() => [document.documentElement.scrollWidth, ...[...document.querySelectorAll('.brief')].map((b) => b.scrollWidth - b.clientWidth)])));
   check('390px: an unbroken task title wraps inside the card (no sideways scroll)', widths.every(([w, ...over]) => w <= 390 && over.every((o) => o <= 0)), widths);
+  check('390px: the long 20:00 task title stays inside its hour in both tabs', (await Promise.all(tabs.map(titleFits))).every(Boolean));
   await tabs[0].screenshot({ path: join(dir, 'two-tabs-390.png'), fullPage: true });
   check('the two tabs had no errors (a 409 on the lost claim is the expected answer)', bad.length === 0, bad);
   await Promise.all(tabs.map((t) => t.close()));

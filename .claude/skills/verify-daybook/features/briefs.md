@@ -26,11 +26,11 @@ Preconditions: [the J7 journey](../../../../verification/journeys/j7-briefs.spec
   - The evening summary counts done today from the data.
   - The check-in shows done / target per goal and next week, writes nothing before Apply, Apply writes next week's target hours as pursuit blocks in `items.json`, Undo removes them, trace outcome applied → undone.
   - Two tabs make one claim and one generation and the other catches up when visible.
-  - Unbroken titles wrap at 390px.
+  - At 390px the brief wraps and the 20:00 task title stays above 21:00 in both tabs.
   - A second window's Apply adds nothing.
   - Monday shows last week's check-in without Regenerate.
   - Failed saves leave "Apply was interrupted" with Apply / Undo, Apply again ends with the same 4h.
-  - D4: no note text in brief traces (23 checks).
+  - D4: no note text in brief traces.
 
 ## Gotchas
 
