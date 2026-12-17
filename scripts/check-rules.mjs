@@ -1,6 +1,6 @@
 // I/O shell for scripts/rules.mjs. Usage: node scripts/check-rules.mjs [--write-baseline]
 // The baseline lists violations in code imported before T0; it may only shrink (new entries need Snow's OK).
-import { readdirSync, readFileSync, writeFileSync, existsSync } from 'node:fs';
+import { readdirSync, readFileSync, writeFileSync, existsSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { checkFile, checkRoot, compareBaseline, violationKey } from './rules.mjs';
 
@@ -11,6 +11,8 @@ const BASELINE = join(ROOT, 'scripts/rules-baseline.json');
 const walk = (dir) => readdirSync(dir, { withFileTypes: true }).flatMap((e) => {
   if (SKIP.has(e.name) || (e.name === 'runs' && dir.endsWith('verification'))) return [];
   const full = join(dir, e.name);
+  // Project skill aliases point to directories already visited at their canonical paths.
+  if (e.isSymbolicLink() && statSync(full).isDirectory()) return [];
   return e.isDirectory() ? walk(full) : [relative(ROOT, full)];
 });
 
