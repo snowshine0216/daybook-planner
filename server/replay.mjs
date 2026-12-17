@@ -3,6 +3,7 @@
 // Recording: {"entries": [{"match": "substring of the request body", "body": {OpenAI-style envelope}, "status": 200}]}
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
+import { validateReplayBody } from './replay-schema.mjs';
 
 const TOP_KEYS = new Set(['entries']);
 const ENTRY_KEYS = new Set(['match', 'job', 'model', 'promptVersion', 'recordedAt', 'traceId', 'callId', 'ms', 'status', 'body', 'crafted']);
@@ -14,6 +15,7 @@ export const validateReplayEntry = (entry) => {
   if (typeof entry.match !== 'string' || !entry.match) throw new Error('replay entry requires non-empty match string');
   if (!entry.body || typeof entry.body !== 'object') throw new Error('replay entry requires body object');
   if (SENSITIVE_RE.test(JSON.stringify(entry))) throw new Error('sensitive payload detected in replay entry');
+  validateReplayBody(entry.body);
   return entry;
 };
 

@@ -6,6 +6,7 @@ import { mkdtempSync, mkdirSync, writeFileSync, readdirSync, readFileSync, rmSyn
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { loadReplay, parseReplayFile } from '../../server/replay.mjs';
+import { buildTrace } from '../../js/lib/traces.js';
 import { createFsStore } from '../../server/store-fs.mjs';
 import { validateSchedule } from '../../js/lib/schedule.js';
 import { sanitizeScheduleIncident, parseScheduleIncident, promoteDaybookIncident, replayDaybookIncident } from '../../scripts/incident-trace.mjs';
@@ -44,7 +45,7 @@ test('F04 & 6a: trace:to-test strips canaries, deduplicates fixtures and blocks 
   const dir = mkdtempSync(join(tmpdir(), 'daybook-f04-'));
   try {
     mkdirSync(join(dir, 'traces'), { recursive: true });
-    writeFileSync(join(dir, 'traces/2026-12-17.jsonl'), `${JSON.stringify(sampleRawTrace)}\n`);
+    writeFileSync(join(dir, 'traces/2026-12-17.jsonl'), `${JSON.stringify(buildTrace({id:sampleRawTrace.id,job:'schedule.propose',at:'2026-12-17T00:00:00Z',request:{messages:[{role:'user',content:JSON.stringify(sampleRawTrace.input)}]},response:{text:JSON.stringify(sampleRawTrace.proposal)}}))}\n${JSON.stringify({type:'outcome',id:sampleRawTrace.id,outcome:{validator:{ok:false,codes:['recurring_duplicate']}}})}\n`);
     const outDir = join(dir, 'incidents');
     const runCli = () => JSON.parse(execFileSync(process.execPath, ['scripts/trace-to-test.mjs', 'tr_rec_01', '--trace-dir', join(dir, 'traces'), '--out-dir', outDir], { cwd: ROOT, encoding: 'utf8' }));
     const [first, second] = [runCli(), runCli()];

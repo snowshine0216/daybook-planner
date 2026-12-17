@@ -1,54 +1,49 @@
 // Privacy-safe Daybook incident sanitizer, deduplicated fixture promoter and replay check (F03, F04, F05).
 import { createHash } from 'node:crypto';
-import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { validateSchedule } from '../js/lib/schedule.js';
 
-const INCIDENT_KEYS = new Set(['version', 'scenario', 'expectedViolation', 'input', 'proposal']);
-const SENSITIVE_RE = /\bsk-[a-zA-Z0-9]{10,}\b|PRIVATE_CANARY|SECRET_NOTE_CANARY/;
+import { readInput, readProposal, readIncident, VIOLATIONS } from './incident-schema.mjs';
+import { parseProposal } from '../js/lib/schedule-prompt.js';
 
 export const isIncidentCaptureEnabled = (env = process.env) => env.DAYBOOK_INCIDENT_CAPTURE !== '0';
 
-const sanitizePursuits = (pursuits) => (pursuits ?? []).map((p, i) => ({
-  id: p.scheduleType === 'recurring' ? `r${i + 1}` : `p${i + 1}`,
-  ...(p.scheduleType ? { scheduleType: p.scheduleType } : {}),
-  ...(p.cadence ? { cadence: p.cadence } : {}),
-  ...(p.requiredDates ? { requiredDates: [...p.requiredDates] } : {}),
-  ...(p.allowedDates ? { allowedDates: [...p.allowedDates] } : {}),
-  ...(Number.isInteger(p.timesPerWeek) ? { timesPerWeek: p.timesPerWeek } : {}),
-  ...(Number.isInteger(p.sessionMinutes) ? { sessionMinutes: p.sessionMinutes } : {}),
-  ...(Number.isInteger(p.effortHours) ? { effortHours: p.effortHours } : {}),
-  ...(p.deadline ? { deadline: p.deadline } : {}),
-}));
+// Unknown references get synthetic u IDs too; they still exercise unknown_pursuit.
+const remap = (input, proposal) => {
+  const known = new Map(input.pursuits.map((p, i) => [p.id, `${p.scheduleType === 'recurring' ? 'r' : 'p'}${i + 1}`]));
+  const refs = [...input.pursuits.map((p) => p.after), ...(input.pins ?? []).map((b) => b.pursuitId),
+    ...(proposal.blocks ?? []).map((b) => b.pursuitId), ...(proposal.unscheduled ?? []).map((b) => b.pursuitId)].filter((x) => x !== undefined);
+  const unknown = [...new Set(refs.filter((x) => !known.has(x)))];
+  const ids = new Map([...known, ...unknown.map((x, i) => [x, `u${i + 1}`])]);
+  const block = (b) => ({ ...b, pursuitId: ids.get(b.pursuitId) });
+  return {
+    input: { ...input, pursuits: input.pursuits.map((p) => ({ ...p, id: ids.get(p.id), ...(p.after !== undefined ? {after:ids.get(p.after)} : {}) })),
+      ...(input.pins ? {pins:input.pins.map(block)} : {}) },
+    proposal: { ...proposal, blocks: proposal.blocks.map(block), unscheduled: (proposal.unscheduled ?? []).map(block) },
+  };
+};
 
-const mapIds = (pursuits) => Object.fromEntries((pursuits ?? []).map((p, i) => [p.id, p.scheduleType === 'recurring' ? `r${i + 1}` : `p${i + 1}`]));
-
-const sanitizeBlocks = (blocks, idMap) => (blocks ?? []).map((b) => ({
-  pursuitId: idMap[b.pursuitId] ?? b.pursuitId, date: b.date, startMin: b.startMin, durationMin: b.durationMin,
-}));
+const scheduleData = (trace) => {
+  if (trace.type !== 'trace') return trace;
+  if (!['schedule.propose','schedule.repair'].includes(trace.job)) throw new Error('not a schedule trace');
+  const message = trace.request?.messages?.find((m) => m.role === 'user');
+  const expectedViolation = trace.outcome?.validator?.codes?.find((code) => VIOLATIONS.includes(code));
+  if (!expectedViolation) throw new Error('trace requires a folded validator outcome');
+  const proposal = parseProposal(JSON.parse(trace.response?.text));
+  if (!proposal) throw new Error('trace has no replayable schedule proposal');
+  return { input: JSON.parse(message?.content), proposal, expectedViolation };
+};
 
 export const sanitizeScheduleIncident = (rawTrace, { enabled = true } = {}) => {
   if (!enabled) return null;
-  const idMap = mapIds(rawTrace.input?.pursuits);
-  const input = {
-    start: rawTrace.input.start, days: rawTrace.input.days, dailyCapHours: rawTrace.input.dailyCapHours,
-    availability: rawTrace.input.availability, pursuits: sanitizePursuits(rawTrace.input.pursuits),
-  };
-  return parseScheduleIncident({
-    version: 1, scenario: rawTrace.scenario ?? 'recurrence-incident',
-    expectedViolation: rawTrace.expectedViolation, input,
-    proposal: { blocks: sanitizeBlocks(rawTrace.proposal?.blocks, idMap), unscheduled: [] },
-  });
+  const raw = scheduleData(rawTrace);
+  const mapped = remap(raw.input, raw.proposal);
+  return parseScheduleIncident({ version:1, scenario: raw.scenario ?? 'schedule-incident', expectedViolation:raw.expectedViolation,
+    input:readInput(mapped.input, false), proposal:readProposal(mapped.proposal, false) });
 };
 
-export const parseScheduleIncident = (raw) => {
-  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) throw new Error('incident must be an object');
-  for (const k of Object.keys(raw)) if (!INCIDENT_KEYS.has(k)) throw new Error(`unknown incident field: ${k}`);
-  if (raw.version !== 1 || !/^[a-z0-9-]{2,64}$/.test(raw.scenario ?? '')) throw new Error('invalid incident header');
-  if (typeof raw.expectedViolation !== 'string' || !raw.expectedViolation) throw new Error('missing expectedViolation');
-  if (SENSITIVE_RE.test(JSON.stringify(raw))) throw new Error('sensitive payload detected in incident');
-  return raw;
-};
+export const parseScheduleIncident = (raw) => readIncident(raw, true);
 
 export const incidentFixtureId = (raw) => {
   const inc = parseScheduleIncident(raw);
@@ -64,12 +59,16 @@ export const promoteDaybookIncident = (raw, outDir) => {
   }
   const id = incidentFixtureId(inc);
   const filePath = join(abs, `${id}.json`);
-  const existed = existsSync(filePath);
-  if (!existed) {
-    mkdirSync(abs, { recursive: true });
-    writeFileSync(filePath, `${JSON.stringify({ id, incident: inc }, null, 2)}\n`, 'utf8');
+  const serialized = `${JSON.stringify({ id, incident: inc }, null, 2)}\n`;
+  mkdirSync(abs, { recursive: true });
+  try {
+    writeFileSync(filePath, serialized, { encoding:'utf8', flag:'wx' });
+    return { id, path:filePath, created:true, deduplicated:false };
+  } catch (error) {
+    if (error.code !== 'EEXIST') throw error;
+    if (readFileSync(filePath,'utf8') !== serialized) throw new Error('existing incident fixture differs; review before recovery');
+    return { id, path:filePath, created:false, deduplicated:true };
   }
-  return { id, path: filePath, created: !existed, deduplicated: existed };
 };
 
 export const replayDaybookIncident = (raw, validator = validateSchedule) => {
