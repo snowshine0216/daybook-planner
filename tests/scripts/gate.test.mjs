@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { gradeDetails, pushTargets, criteriaForTask } from '../../scripts/gate-policy.mjs';
+import { gradeDetails, pushTargets, criteriaForTask, checkCriteriaSteps } from '../../scripts/gate-policy.mjs';
 
 const commit = 'a'.repeat(40);
 const id = '20261217T120000Z';
@@ -44,6 +44,19 @@ test('criteriaForTask reads registered criterion IDs and evidence types from pla
     { id: 'D2', evidenceType: 'rules+unit', outcome: 'AST boundaries' },
   ]);
   assert.deepEqual(criteriaForTask(md, 'GATE'), []);
+});
+
+test('registered evidence types must be cited in criterion rows and backed by passing steps (D1/D7)', () => {
+  const criteria = [{ id: 'D7', evidenceType: 'unit+mutate' }];
+  const make = (ev) => ['Verdict: PASS', 'Task: TRUST', 'Run: ' + id, 'Commit: ' + commit, 'Independent: yes',
+    '', '| Criterion | Result | Evidence |', '|---|---|---|',
+    `| D7 | MET | ${ev} |`, '| J0 | MET | J0/checks.json |'].join('\n');
+  const inspect = (ev) => gradeDetails({ files: ['verification/verdicts/TRUST.md'], parents: [commit], grade: make(ev), ids: ['J0'], criteria });
+  assert.deepEqual(inspect('unit.log and mutate.log both pass'), { task: 'TRUST', id, commit });
+  assert.throws(() => inspect('arbitrary prose without logs'), /Evidence for D7 must cite unit/);
+  assert.throws(() => inspect('unit.log only'), /Evidence for D7 must cite mutate/);
+  assert.doesNotThrow(() => checkCriteriaSteps(criteria, [{ name: 'unit', ok: true }, { name: 'mutate', ok: true }]));
+  assert.throws(() => checkCriteriaSteps(criteria, [{ name: 'unit', ok: true }]), /Missing passing step mutate for D7/);
 });
 
 test('the hook inspects all published objects, excluding only deletion records', () => {

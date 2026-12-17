@@ -28,13 +28,15 @@ const STEPS = [
     '--test-reporter=./scripts/test-reporter.mjs', `--test-reporter-destination=${unitResultsFile}`,
     'tests/**/*.test.mjs',
   ], { TZ: 'UTC' }], // same zone as `npm test` (T15 grade D9)
+  ['mutate', 'node', ['scripts/mutate.mjs']],
   ['e2e', 'npx', ['playwright', 'test', ...(grep ? ['--grep', grep] : [])]],
 ];
 
 const runStep = ([name, cmd, args, env = {}]) => {
   const t0 = Date.now();
   const r = spawnSync(cmd, args, { cwd: ROOT, encoding: 'utf8', env: { ...process.env, RUN_DIR: runDir, ...env } });
-  writeFileSync(join(runDir, `${name}.log`), `${r.stdout ?? ''}${r.stderr ?? ''}`);
+  const raw = `${r.stdout ?? ''}${r.stderr ?? ''}`;
+  writeFileSync(join(runDir, `${name}.log`), raw.trim() ? raw : (r.status === 0 ? `ok (${name})\n` : ''));
   console.log(`${r.status === 0 ? 'ok  ' : 'FAIL'} ${name} (${Date.now() - t0}ms)`);
   return { name, ok: r.status === 0, ms: Date.now() - t0 };
 };

@@ -28,65 +28,66 @@ const makeRepo = () => {
   return { dir, commit: git(dir, 'rev-parse', 'HEAD'), privateKey };
 };
 
-const writeJourneys = (runDir, ids) => {
+const writeJourneys = (runDir, ids, steps) => {
   for (const j of ids) {
     mkdirSync(join(runDir, j), { recursive: true });
     writeFileSync(join(runDir, j, 'checks.json'), JSON.stringify([{ name: 'ok', ok: true }]));
     writeFileSync(join(runDir, j, '01.png'), 'png');
   }
-  for (const s of ['rules', 'unit', 'e2e']) writeFileSync(join(runDir, `${s}.log`), 'ok\n');
+  for (const s of steps) writeFileSync(join(runDir, `${s}.log`), 'ok\n');
   writeFileSync(join(runDir, 'playwright.json'), JSON.stringify({ stats: { expected: ids.length, skipped: 0, flaky: 0, unexpected: 0 } }));
 };
 
-const writeRun = (dir, commit, { mode = 'full', skipC1 = false, runCommit = commit } = {}) => {
+const writeRun = (dir, commit, { mode = 'full', skipC1 = false, runCommit = commit, omitMutate = false } = {}) => {
   const runDir = join(dir, 'verification/runs', RUN);
   const ids = journeysForTask(readFileSync(join(dir, 'verification/feature-map.md'), 'utf8'));
   const reg = JSON.parse(readFileSync(join(dir, 'verification/correction-checks.json'), 'utf8'));
   const units = Object.entries(reg).flatMap(([cid, e]) => (e.unit ?? []).map((u) => ({
     ...u, status: skipC1 && cid === 'C1' ? 'skipped' : 'passed',
   })));
+  const stepNames = omitMutate ? ['rules', 'typecheck', 'unit', 'e2e'] : ['rules', 'typecheck', 'unit', 'mutate', 'e2e'];
   mkdirSync(runDir, { recursive: true });
-  writeJourneys(runDir, ids);
+  writeJourneys(runDir, ids, stepNames);
   writeFileSync(join(runDir, 'unit-results.json'), JSON.stringify(units));
   const journeys = Object.fromEntries(ids.map((j) => [j, { ok: true, checks: 1, failed: [] }]));
   writeFileSync(join(runDir, 'verdict.json'), JSON.stringify({
     runId: RUN, task: 'TRUST', grep: null, mode, commit: runCommit, dirty: false, verdict: 'PASS',
-    steps: ['rules', 'unit', 'e2e'].map((name) => ({ name, ok: true, ms: 1 })), journeys, failed: [],
+    steps: stepNames.map((name) => ({ name, ok: true, ms: 1 })), journeys, failed: [],
   }));
   return ids;
 };
+
+const sampleEvidence = 'rules.log typecheck.log unit.log mutate.log verdict.json J0/checks.json';
 
 const signGrade = (dir, commit, ids, privateKey, { omitCriterion = null, tamper = false } = {}) => {
   const criteria = criteriaForTask(readFileSync(join(dir, 'tasks/plan.md'), 'utf8'), 'TRUST')
     .filter((c) => c.id !== omitCriterion);
   const rows = [
-    ...criteria.map((c) => `| ${c.id} — ${c.outcome} | MET | verified |`),
+    ...criteria.map((c) => `| ${c.id} — ${c.outcome} | MET | ${sampleEvidence} |`),
     ...ids.map((j) => `| ${j} | MET | ${j}/checks.json |`),
   ];
   const body = `Verdict: PASS\nTask: TRUST\nRun: ${RUN}\nCommit: ${commit}\nIndependent: yes\n\n| Criterion | Result | Evidence |\n|---|---|---|\n${rows.join('\n')}\n`;
   const sig = sign(null, Buffer.from(body), privateKey).toString('base64');
-  const out = `${tamper ? body.replace('verified', 'edited') : body}\n<!-- daybook-ed25519: ${sig} -->\n`;
+  const out = `${tamper ? body.replace('verdict.json', 'edited.json') : body}\n<!-- daybook-ed25519: ${sig} -->\n`;
   writeFileSync(join(dir, 'verification/verdicts/TRUST.md'), out);
 };
 
 const runComplete = (cwd) => execFileSync(process.execPath, ['scripts/complete.mjs', 'TRUST', RUN], { cwd, encoding: 'utf8' });
 
-test('Checkpoint 3a: signed happy path closes and rejects missing criterion, skipped check, fast mode, stale run or tamper', () => {
+test('Checkpoint 3a: signed happy path closes and rejects missing criterion, missing mutate, skipped check, fast mode, stale run or tamper', () => {
   const { dir, commit, privateKey } = makeRepo();
   try {
     const ids = writeRun(dir, commit);
     signGrade(dir, commit, ids, privateKey);
     assert.match(runComplete(dir), /^PASS TRUST/);
-    signGrade(dir, commit, ids, privateKey, { omitCriterion: 'D4' });
-    assert.throws(() => runComplete(dir));
-    signGrade(dir, commit, ids, privateKey, { tamper: true });
-    assert.throws(() => runComplete(dir));
+    for (const bad of [{ omitCriterion: 'D4' }, { tamper: true }]) {
+      signGrade(dir, commit, ids, privateKey, bad);
+      assert.throws(() => runComplete(dir));
+    }
     signGrade(dir, commit, ids, privateKey);
-    writeRun(dir, commit, { skipC1: true });
-    assert.throws(() => runComplete(dir));
-    writeRun(dir, commit, { mode: 'fast' });
-    assert.throws(() => runComplete(dir));
-    writeRun(dir, commit, { runCommit: 'b'.repeat(40) });
-    assert.throws(() => runComplete(dir));
+    for (const bad of [{ omitMutate: true }, { skipC1: true }, { mode: 'fast' }, { runCommit: 'b'.repeat(40) }]) {
+      writeRun(dir, commit, bad);
+      assert.throws(() => runComplete(dir));
+    }
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });

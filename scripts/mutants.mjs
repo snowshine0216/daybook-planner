@@ -61,6 +61,12 @@ export const MUTANTS = [
     tests: ['tests/scripts/gate.test.mjs'],
   },
   {
+    id: 'gate-evidence-type', batch: 'gate', file: 'scripts/gate-policy.mjs',
+    find: 'if (re) requireProof(re.test(evidence), `Evidence for ${cid} must cite ${tok}`);',
+    replace: 'if (re) requireProof(evidence.length > 0, `Evidence for ${cid} must cite ${tok}`);',
+    tests: ['tests/scripts/gate.test.mjs'],
+  },
+  {
     id: 'gate-signature-verify', batch: 'gate', file: 'scripts/gate-policy.mjs',
     find: 'requireProof(verify(null, Buffer.from(body), publicKey, Buffer.from(match[1], \'base64\')), \'Invalid grade signature\');',
     replace: 'requireProof(Boolean(publicKey), \'Invalid grade signature\');',

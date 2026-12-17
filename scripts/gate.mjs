@@ -24,7 +24,7 @@ const verify = () => {
 };
 
 const criteriaLine = (criteria) => (criteria.length
-  ? 'Include one separate MET row for each registered criterion ID: ' + criteria.map((c) => `${c.id} (${c.evidenceType})`).join(', ') + '.'
+  ? 'Include one separate MET row for each registered criterion ID and cite its executed evidence logs (rules.log, typecheck.log, unit.log, mutate.log, checks.json, verdict.json): ' + criteria.map((c) => `${c.id} (${c.evidenceType})`).join(', ') + '.'
   : 'Include task criteria rows matching tasks/plan.md.');
 
 const review = (id, criteria) => {
