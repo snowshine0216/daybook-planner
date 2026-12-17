@@ -1,5 +1,6 @@
 // Pure rules for the data API: which collections exist, how documents change, which snapshots to prune.
 import { validDate } from '../js/lib/dates-check.js';
+import { availabilityError, recurrenceError } from './document-shapes.mjs';
 import { DAY_MINUTES, MAX_DURATION } from '../js/lib/time.js';
 
 export const COLLECTIONS = Object.freeze(['items', 'notes', 'goals', 'reviews', 'pursuits', 'milestones', 'weekTargets', 'roadmaps', 'availability', 'briefs', 'chats', 'settings', 'recurrences']);
@@ -32,13 +33,12 @@ const itemError = (doc) => {
 /** @param {Record<string, any>} doc @param {string | null} collection @returns {string | null} */
 const collectionError = (doc, collection) => {
   if (collection === 'items') return itemError(doc);
-  if (collection === 'availability') {
-    if (doc.byDay !== undefined && (!doc.byDay || typeof doc.byDay !== 'object' || Array.isArray(doc.byDay))) return 'availability byDay must be an object';
-    if (doc.ranges !== undefined && !Array.isArray(doc.ranges)) return 'availability ranges must be an array';
-  }
+  if (collection === 'availability') return availabilityError(doc);
   if (collection === 'recurrences') {
     if (doc.startDate !== undefined && !validDate(doc.startDate)) return 'recurrence startDate must be YYYY-MM-DD';
-    if (doc.startMin !== undefined && doc.startMin !== null && (!Number.isInteger(doc.startMin) || doc.startMin < 0 || doc.startMin >= DAY_MINUTES)) return 'recurrence startMin must be integer 0-1439';
+    const timing = itemError(doc);
+    if (timing) return timing;
+    return recurrenceError(doc);
   }
   return null;
 };

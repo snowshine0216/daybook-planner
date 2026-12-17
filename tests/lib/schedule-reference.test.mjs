@@ -94,6 +94,15 @@ const exactFeasible = (input) => {
   return search(0, new Set(), {});
 };
 
+const assertMinutes = (input, out, feasible) => {
+  for (const p of input.pursuits) {
+    const placed = out.blocks.filter((b) => b.pursuitId === p.id).reduce((sum, b) => sum + durOf(b), 0);
+    const remaining = out.unscheduled.filter((u) => u.pursuitId === p.id).reduce((sum, u) => sum + (u.minutes ?? u.hours * 60), 0);
+    assert.equal(placed + remaining, p.effortHours * 60, 'all requested minutes must be accounted for');
+    if (feasible) assert.equal(placed, p.effortHours * 60, 'feasible control must schedule all requested minutes');
+  }
+};
+
 test('differential exact check: small feasible & infeasible cases agree with independent reference (C08)', () => {
   const base = { start: '2026-12-14', days: 2, availability: { weekday: [[9, 11]], weekend: [] }, busy: [], pins: [] };
   const cases = [
@@ -107,7 +116,8 @@ test('differential exact check: small feasible & infeasible cases agree with ind
     const out = greedySchedule(input);
     assert.deepEqual(refCheck(input, out).filter((e) => !e.startsWith('manual_override:')), []);
     if (!feasible) assert.ok(out.unscheduled.length > 0, 'infeasible case must report unscheduled work');
-    if (out.unscheduled.length === 0) assert.equal(feasible, true);
+    if (feasible) assert.deepEqual(out.unscheduled, [], 'feasible control must place every minute');
+    assertMinutes(input, out, feasible);
   }
 });
 

@@ -4,7 +4,7 @@ import { readFile, open, rename, mkdir, cp, readdir, rm } from 'node:fs/promises
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { randomUUID } from 'node:crypto';
-import { COLLECTIONS, upsert, removeById, snapshotsToPrune } from './collections.mjs';
+import { COLLECTIONS, docError, upsert, removeById, snapshotsToPrune } from './collections.mjs';
 import { withFsLock } from './fs-lock.mjs';
 
 const SNAPSHOT_DAYS = 30;
@@ -117,7 +117,11 @@ export const createFsStore = ({ dir, today, stamp = () => new Date().toISOString
     /** @param {string} name */
     list: (name) => queue('data', () => readJson(file(name))),
     /** @param {string} name @param {any} doc @param {{ ifUpdated?: string }} [opts] */
-    put: (name, doc, { ifUpdated } = {}) => mutate(name, (list) => guarded(list, doc, ifUpdated)),
+    put: async (name, doc, { ifUpdated } = {}) => {
+      const error = docError(doc, doc?.id ?? '', name);
+      if (error) throw new Error(`invalid document: ${error}`);
+      return mutate(name, (list) => guarded(list, doc, ifUpdated));
+    },
     /** @param {string} name @param {string} id */
     remove: (name, id) => mutate(name, (list) => removeById(list, id)),
     clear,
