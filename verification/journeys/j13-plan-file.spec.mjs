@@ -64,7 +64,9 @@ const importAgain = async (page, { check }, first) => {
 const replaceIt = async (page, { shot, check }, first) => {
   await api(page, 'PUT', '/api/data/goals/goal-extra', { id: 'goal-extra', kind: 'outcome', title: 'Extra goal', startDate: '2026-12-16', targetDate: '2027-03-01', weeklyBudgetHours: 2 });
   await page.reload();
+  await expect(page.getByRole('heading', { name: 'Extra goal' })).toBeVisible();
   await choose(page, 'my-plan.json', first.text);
+  await expect(page.locator('#plan-import-preview')).toBeVisible();
   await page.locator('.pf-replace summary').click();
   await page.locator('#plan-replace-typed').fill('replace');
   await page.getByRole('button', { name: 'Replace my plan' }).click();
