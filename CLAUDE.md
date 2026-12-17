@@ -68,7 +68,7 @@ Node: `source ~/.nvm/nvm.sh` first (v24.14.1).
 ## Process
 
 - Route work through `using-agent-skills`. Substantive work goes through spec (`docs/`) → tasks (`tasks/`) → approval → `incremental-implementation` + `test-driven-development`.
-- Run both project skills in order for every task. Use `verify-daybook` on the clean implementation commit, then `grade-daybook` with a fresh independent reviewer. Before recording completion or committing the grade, require `npm run complete -- <task> <runId>` to exit zero. A focused run, an old grade or verification alone cannot close a task.
+- Run both skills automatically with `npm run gate -- <task>` on a clean implementation commit. The command runs verify-daybook, requests a fresh read-only grade-daybook review and checks completion before and after the signed grade commit. Use `npm run hooks` in a new clone. Never bypass these checks, sign by hand, approve deployments or merge on the owner's behalf. See docs/verification-gate.md.
 - Done = proven: a task closes only with the evidence named in `tasks/plan.md` and a PASS verdict from a grader that did not build it (Snow's Rules 1–5, `docs/SPEC.md` §6).
 - Every correction from Snow gets a row in `verification/corrections.md` and becomes a deterministic check.
 - Branch: `feat/llm-coach`. Make scoped local commits once the spec is approved. `origin` exists (`snowshine0216/daybook-planner`); no push, PR or merge without an explicit go-ahead. `gh` account: `snowshine0216`.

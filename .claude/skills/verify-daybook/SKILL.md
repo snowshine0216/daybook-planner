@@ -45,15 +45,4 @@ The executable `journey.sh` above uses the existing Playwright journeys and veri
 
 ## Mandatory completion check
 
-Use this from the repository root for a clean committed candidate. Substitute the actual task for VFY. The temporary root also isolates the private servers started by J1 and J9.
-
-```sh
-(
-  set -eu
-  scratch=$(mktemp -d)
-  trap 'rm -rf "$scratch"' EXIT
-  TMPDIR="$scratch" DAYBOOK_DATA_DIR="$scratch/data" E2E_LIVE=0 E2E_PORT=4318 npm run verify -- --task VFY
-)
-```
-
-Full verification must cover every ID in verification/feature-map.md. A PASS is ready for review only. Invoke [grade-daybook](../grade-daybook/SKILL.md) with a fresh independent reviewer, then run `npm run complete -- VFY <runId>` using the actual task and run ID. Only a successful completion check permits marking the task done. Record the verified commit, run and report path together.
+Run `npm run gate -- VFY` with the actual task on a clean local implementation commit. This runs the full suite with disposable storage and replay, dispatches a fresh [grade-daybook](../grade-daybook/SKILL.md) reviewer and signs only a successful report. It requires `npm run complete -- VFY <runId>` before and after the isolated grade commit. Never substitute a focused run. Keep the reviewer report and evidence. See [the publication gate](../../../docs/verification-gate.md) for setup and owner approval.
