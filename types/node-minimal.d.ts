@@ -1,6 +1,7 @@
 // Minimal ambient Node 24 declarations for checked server boundary files (no @types/node dependency).
 declare interface Buffer extends Uint8Array { toString(encoding?: string): string; }
 declare const Buffer: { concat(list: readonly Uint8Array[]): Buffer; from(input: string, encoding?: string): Buffer; };
+declare const process: { pid: number; kill(pid: number, signal?: number): boolean; };
 
 declare module 'node:fs/promises' {
   export function readFile(path: string, encoding: 'utf8'): Promise<string>;

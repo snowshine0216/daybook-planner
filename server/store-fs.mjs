@@ -1,10 +1,11 @@
-// File store (I/O): one JSON file per collection, atomic tmp+rename writes, one write queue shared by collections,
+// File store (I/O): one JSON file per collection, atomic tmp+fsync+rename writes, cross-process lock,
 // a snapshot of all files before the first write of each day (30 kept), and a trash copy before any clear.
-import { readFile, writeFile, rename, mkdir, cp, readdir, rm } from 'node:fs/promises';
+import { readFile, open, rename, mkdir, cp, readdir, rm } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { randomUUID } from 'node:crypto';
 import { COLLECTIONS, upsert, removeById, snapshotsToPrune } from './collections.mjs';
+import { withFsLock } from './fs-lock.mjs';
 
 const SNAPSHOT_DAYS = 30;
 
@@ -16,11 +17,18 @@ const readJson = async (file) => {
   return value;
 };
 
-/** @param {string} file @param {unknown} value */
-const writeAtomic = async (file, value) => {
+/** @param {string} file @param {unknown} value @param {((stage: string, file: string) => void) | undefined} onWriteStage */
+const writeAtomic = async (file, value, onWriteStage) => {
   const tmp = `${file}.${randomUUID()}.tmp`;
-  await writeFile(tmp, `${JSON.stringify(value, null, 2)}\n`);
+  const fh = await open(tmp, 'wx');
+  try {
+    await fh.writeFile(`${JSON.stringify(value, null, 2)}\n`);
+    onWriteStage?.('before-sync', file);
+    await fh.sync();
+  } finally { await fh.close(); }
+  onWriteStage?.('before-rename', file);
   await rename(tmp, file);
+  onWriteStage?.('after-rename', file);
 };
 
 /** @param {string} dir @param {string} dest */
@@ -59,26 +67,26 @@ const guarded = (list, doc, ifUpdated) => {
   return upsert(list, doc);
 };
 
-/** @param {{ dir: string, today: () => string, stamp?: () => string }} opts */
-export const createFsStore = ({ dir, today, stamp = () => new Date().toISOString().replace(/[:.]/g, '-') }) => {
+/** @param {{ dir: string, today: () => string, stamp?: () => string, onWriteStage?: (stage: string, file: string) => void, lockOpts?: { timeoutMs?: number, staleMs?: number, retryMs?: number } }} opts */
+export const createFsStore = ({ dir, today, stamp = () => new Date().toISOString().replace(/[:.]/g, '-'), onWriteStage, lockOpts }) => {
   const queue = serialQueue();
-  /** @template T @param {string} _name @param {() => Promise<T>} task @returns {Promise<T>} */
-  const enqueue = (_name, task) => queue('data', task);
+  /** @template T @param {() => Promise<T>} task @returns {Promise<T>} */
+  const locked = (task) => queue('data', () => withFsLock(dir, task, lockOpts));
   /** @param {string} name */
   const file = (name) => join(dir, `${name}.json`);
   const prepare = async () => { await mkdir(dir, { recursive: true }); await snapshotOnce(dir, today()); };
   /** @param {string} name @param {(list: any[]) => any[]} change */
-  const mutate = (name, change) => enqueue(name, async () => {
+  const mutate = (name, change) => locked(async () => {
     await prepare();
     const next = change(await readJson(file(name)));
-    await writeAtomic(file(name), next);
+    await writeAtomic(file(name), next, onWriteStage);
     return next;
   });
   /** @param {string} name */
-  const clear = (name) => enqueue(name, async () => {
+  const clear = (name) => locked(async () => {
     await prepare();
     await copyCollections(dir, join(dir, 'trash', stamp()));
-    await writeAtomic(file(name), []);
+    await writeAtomic(file(name), [], onWriteStage);
     return [];
   });
   /** @param {string} label */
@@ -89,25 +97,25 @@ export const createFsStore = ({ dir, today, stamp = () => new Date().toISOString
     return name;
   };
   /** @param {Record<string, any[]>} lists */
-  const replaceAll = (lists) => enqueue('data', async () => {
+  const replaceAll = (lists) => locked(async () => {
     const name = await snapshot('replace');
-    await Promise.all(Object.entries(lists).map(([c, docs]) => writeAtomic(file(c), docs)));
+    for (const [c, docs] of Object.entries(lists)) await writeAtomic(file(c), docs, onWriteStage);
     return name;
   });
-  const clearAll = () => enqueue('data', async () => {
+  const clearAll = () => locked(async () => {
     await prepare();
     const name = `delete-${stamp()}-${randomUUID()}`;
     await copyCollections(dir, join(dir, 'trash', name));
-    await Promise.all(COLLECTIONS.map((c) => writeAtomic(file(c), [])));
+    for (const c of COLLECTIONS) await writeAtomic(file(c), [], onWriteStage);
     return name;
   });
   return {
     clearAll,
     /** @param {string} label */
-    snapshot: (label) => enqueue('data', () => snapshot(label)),
+    snapshot: (label) => locked(() => snapshot(label)),
     replaceAll,
     /** @param {string} name */
-    list: (name) => enqueue(name, () => readJson(file(name))),
+    list: (name) => queue('data', () => readJson(file(name))),
     /** @param {string} name @param {any} doc @param {{ ifUpdated?: string }} [opts] */
     put: (name, doc, { ifUpdated } = {}) => mutate(name, (list) => guarded(list, doc, ifUpdated)),
     /** @param {string} name @param {string} id */

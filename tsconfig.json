@@ -26,6 +26,7 @@
     "server/http.mjs",
     "server/data-api.mjs",
     "server/plan-api.mjs",
+    "server/fs-lock.mjs",
     "server/store-fs.mjs"
   ]
 }
