@@ -20,6 +20,7 @@
     "complete": "node scripts/complete.mjs",
     "verify": "node --env-file-if-exists=.env scripts/verify.mjs",
     "traces": "node --env-file-if-exists=.env scripts/traces.mjs",
+    "trace:to-test": "node scripts/trace-to-test.mjs",
     "brief": "node --env-file-if-exists=.env scripts/brief.mjs",
     "eval": "node --env-file-if-exists=.env evals/runner.mjs"
   },
