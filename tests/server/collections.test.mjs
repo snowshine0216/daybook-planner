@@ -24,6 +24,17 @@ test('docError validates shape, id agreement and id charset', () => {
   assert.match(docError({ id: 'x'.repeat(201) }, 'x'.repeat(201)), /id/);
 });
 
+test('docError rejects malformed item, availability and recurrence payloads at the persistence boundary (C05)', () => {
+  assert.equal(docError({ id: 'i1', date: '2026-12-17', startMin: 540, durationMin: 45 }, 'i1', 'items'), null);
+  assert.equal(docError({ id: 'i2', date: null, slot: null, hours: 1 }, 'i2', 'items'), null);
+  assert.match(docError({ id: 'i1', date: '2026-02-30' }, 'i1', 'items'), /date/);
+  assert.match(docError({ id: 'i1', startMin: -10 }, 'i1', 'items'), /startMin/);
+  assert.match(docError({ id: 'i1', startMin: 1400, durationMin: 60 }, 'i1', 'items'), /midnight|durationMin/);
+  assert.match(docError({ id: 'i1', slot: 25 }, 'i1', 'items'), /slot/);
+  assert.match(docError({ id: 'a1', byDay: [] }, 'a1', 'availability'), /byDay/);
+  assert.match(docError({ id: 'r1', startDate: 'bad-date' }, 'r1', 'recurrences'), /startDate/);
+});
+
 test('snapshots: keep the newest 30 days, prune the rest', () => {
   const days = Array.from({ length: 33 }, (_, i) => `2026-11-${String(i + 1).padStart(2, '0')}`);
   assert.deepEqual(snapshotsToPrune(days, 30), ['2026-11-01', '2026-11-02', '2026-11-03']);

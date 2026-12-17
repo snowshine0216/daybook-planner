@@ -22,6 +22,7 @@ const taskJourneys = task ? journeysForTask(map, task) : [];
 const unitResultsFile = join(runDir, 'unit-results.json');
 const STEPS = [
   ['rules', 'node', ['scripts/check-rules.mjs']],
+  ['typecheck', join(ROOT, 'node_modules/.bin/tsc'), ['--noEmit']],
   ['unit', 'node', [
     '--test', '--test-reporter=spec', '--test-reporter-destination=stdout',
     '--test-reporter=./scripts/test-reporter.mjs', `--test-reporter-destination=${unitResultsFile}`,

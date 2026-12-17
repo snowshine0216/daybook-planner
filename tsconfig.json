@@ -1,0 +1,31 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "NodeNext",
+    "moduleResolution": "NodeNext",
+    "allowJs": true,
+    "checkJs": true,
+    "noEmit": true,
+    "strict": true,
+    "noImplicitReturns": true,
+    "noFallthroughCasesInSwitch": true,
+    "skipLibCheck": true,
+    "lib": ["ES2023", "DOM"]
+  },
+  "include": [
+    "types/node-minimal.d.ts",
+    "js/lib/time.js",
+    "js/lib/dates.js",
+    "js/lib/dates-check.js",
+    "js/lib/availability.js",
+    "js/lib/schedule-blocks.js",
+    "js/lib/schedule-input.js",
+    "js/lib/schedule.js",
+    "js/lib/greedy.js",
+    "server/collections.mjs",
+    "server/http.mjs",
+    "server/data-api.mjs",
+    "server/plan-api.mjs",
+    "server/store-fs.mjs"
+  ]
+}
