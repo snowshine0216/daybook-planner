@@ -19,6 +19,8 @@ export const buildVerdict = (steps, journeyChecks, meta, required = []) => {
     ...Object.entries(journeys).flatMap(([id, j]) => j.failed.map((n) => `${id}:${n}`)),
     ...required.filter((id) => !journeys[id]).map((id) => `missing journey ${id}`),
     ...(meta.grep ? [`partial run (--grep ${meta.grep}) cannot close a task`] : []),
+    ...(meta.mode === 'fast' ? ['fast check cannot substitute for full verification'] : []),
+    ...(meta.corrections && !meta.corrections.ok ? meta.corrections.problems.map((p) => `correction:${p}`) : []),
   ];
   const proven = Object.keys(journeys).length > 0;
   return { ...meta, verdict: failed.length === 0 && proven ? 'PASS' : 'FAIL', steps, journeys, required, failed };

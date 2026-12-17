@@ -5,6 +5,7 @@ import { readFileSync, readdirSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { test, expect } from './evidence.mjs';
 import { foldTraces } from '../../js/lib/traces.js';
+import { checkTitleContainment, probeSeededTitleOverflow } from './layout-checks.mjs';
 
 const DATA = process.env.DAYBOOK_DATA_DIR;
 const WED = '2026-12-16';
@@ -80,7 +81,7 @@ const evening = async (page, { shot, check }) => {
 
 // M4/N3/N4 (T14 grade): two tabs open Thursday 07:30 at the same time at 390px. One claim, one generation (one plan
 // traceId; a repair shares it); a tab that saw the pending record catches up when it becomes visible; no sideways scroll.
-const thursdayPlans = () => new Set(foldTraces(traceRecords()).filter((t) => t.job === 'brief.morning' && JSON.stringify(t.request).includes(THU)).map((t) => t.traceId));
+const thursdayPlans = () => new Set(briefCalls('brief.morning').filter((t) => JSON.stringify(t.request).includes(THU)).map((t) => t.traceId));
 const openTab = async (page, bad, iso = `${THU}T07:30:00+08:00`) => {
   const t = await page.context().newPage();
   t.on('response', (r) => { if (r.status() >= 400 && !(r.status() === 409 && /\/api\/data\/briefs\//.test(r.url()))) bad.push(`${r.status()} ${r.url()}`); });
@@ -89,11 +90,10 @@ const openTab = async (page, bad, iso = `${THU}T07:30:00+08:00`) => {
   await t.clock.setFixedTime(new Date(iso));
   return t;
 };
-const titleFits = tab => tab.locator('.tl-item [data-item="j7-long"] .title').evaluate(title => {
-  const slot = title.closest('.tl-item').getBoundingClientRect();
-  const box = title.getBoundingClientRect();
-  return box.height > 0 && box.top >= slot.top && box.bottom <= slot.bottom && title.textContent.length > 80;
-});
+const titleFits = async (tab) => {
+  const { slot, bad, good, len } = await probeSeededTitleOverflow(tab);
+  return checkTitleContainment(good, slot).ok && !checkTitleContainment(bad, slot).ok && len > 80;
+};
 
 const twoTabs = async (page, { check, dir }) => {
   const bad = [];

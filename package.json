@@ -10,7 +10,10 @@
   "scripts": {
     "start": "node --env-file-if-exists=.env server/main.mjs",
     "test": "TZ=UTC node --test \"tests/**/*.test.mjs\"",
-    "check": "node scripts/check-rules.mjs && npm test",
+    "typecheck": "tsc --noEmit",
+    "check": "node scripts/check-rules.mjs && npm run typecheck && npm test",
+    "check:fast": "node scripts/check-fast.mjs",
+    "mutate": "node scripts/mutate.mjs",
     "e2e": "playwright test",
     "gate": "node scripts/gate.mjs",
     "hooks": "node scripts/install-hooks.mjs",
@@ -21,6 +24,7 @@
     "eval": "node --env-file-if-exists=.env evals/runner.mjs"
   },
   "devDependencies": {
-    "@playwright/test": "^1.66.0"
+    "@playwright/test": "^1.66.0",
+    "typescript": "^5.9.3"
   }
 }

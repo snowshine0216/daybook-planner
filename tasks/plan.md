@@ -40,3 +40,16 @@ Checkpoints with Snow (pause only for a one-way door or a scope change, otherwis
 |---|---|---|---|---|
 | VFY | Enforce verification and independent grading | Every feature-map journey has a skill recipe and real browser test. Full verification requires every mapped journey. Task closure requires an independent PASS for the same clean revision, task and run. | Map parity and negative gate tests, full verification logs, screenshots, checks and independent verdict | M |
 | GATE | Automate both skills before publication | One local command runs full replay verification and a fresh read-only grader, then checks completion. Reject ungraded pushes, changes after grading and mixed grade/code commits. Preserve the grade-only commit. CI reruns the suite, validates grade provenance and waits for owner approval. | Negative and positive gate tests, clean full run, fresh grade, installed hook and active main rules. Inspect hosted jobs and owner approval separately after publication. | M |
+| TRUST | Agent trust loop hardening (C01–C15) | Register acceptance criteria and executed correction checks; add fast non-closing checks; enable no-emit JSDoc type checking and AST boundary rules; expand scheduling fuzzing, exact reference and targeted mutations; enforce cross-process writer contract and recovery; strengthen mobile framing and persistence journeys. | Full isolated `npm run verify`, mutation check, signed `TRUST` verdict covering D1–D7 and all 21 journeys. | L |
+
+## Acceptance criteria registry
+
+| Task | Criterion ID | Evidence type | Observable outcome |
+|---|---|---|---|
+| TRUST | D1 | unit+gate | Every registered criterion ID and correction check is bound to executed evidence in the grade report |
+| TRUST | D2 | rules+unit | Pure core and gateway boundaries are enforced through AST and import analysis without growing the baseline |
+| TRUST | D3 | unit | Seeded scheduling fuzzing and an independent exact reference detect seeded violations |
+| TRUST | D4 | unit | Cross-process writer contract is modeled and verified under concurrent writes and crash recovery |
+| TRUST | D5 | e2e | Real UI and storage journeys verify mobile calendar framing, title containment and restart persistence |
+| TRUST | D6 | typecheck+unit | Vanilla ESM no-emit checkJs and runtime boundary validation pass without build steps |
+| TRUST | D7 | unit+mutate | Correction ledger requires executed checks and targeted mutations are detected |

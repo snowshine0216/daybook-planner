@@ -1,4 +1,6 @@
 // Pure repo rules (Rule 5: every correction becomes a deterministic check). I/O lives in check-rules.mjs.
+import { checkAst } from './rules-ast.mjs';
+
 const MAX_MODULE_LINES = 200;
 const MAX_FUNCTION_LINES = 20;
 const GATEWAY_FILES = new Set(['server/llm.mjs', 'server/providers.mjs']);
@@ -30,7 +32,7 @@ const scanClose = (text, open) => {
 };
 
 const v = (rule, file, line, name, detail) => ({ rule, file, line, name, detail });
-const RULE_SOURCES = new Set(['scripts/rules.mjs', 'tests/scripts/rules.test.mjs']);
+const RULE_SOURCES = new Set(['scripts/rules.mjs', 'scripts/rules-ast.mjs', 'tests/scripts/rules.test.mjs']);
 const isScript = (path) => /\.(m?js|cjs)$/.test(path);
 const isCode = (path) => (isScript(path) || path.endsWith('.html')) && !path.startsWith('prototype/') && !path.startsWith('node_modules/');
 
@@ -40,16 +42,8 @@ const sizeRules = (path, text) => [
     .map((s) => v('max-function-lines', path, s.start, s.name, `${s.lines} lines > ${MAX_FUNCTION_LINES}`)),
 ];
 
-// Real provider endpoints or key names: only the gateway may touch them, tests included (no live calls in tests).
-const PROVIDER_RE = /aliyuncs\.com|deepseek\.com|openai\.com|anthropic\.com|generativelanguage\.googleapis|DASHSCOPE_(API_KEY|BASE_URL)|DEEPSEEK_API_KEY/i;
-// Setting auth headers outside the gateway (tests may assert on them against a local stub).
-const AUTH_RE = /['"]authorization['"]\s*[,:]|\bauthorization\s*:|\bBearer\s/i;
-
 const LINE_RULES = [
   { rule: 'excuse-comment', when: (p) => !p.startsWith('tests/'), re: /(\/\/|\/\*|^\s*\*).*\b(should (never|not) happen|just in case|defensive(ly)?)\b/i },
-  { rule: 'impure-lib', when: (p) => p.startsWith('js/lib/'), re: /\bconsole\.|\bDate\.now\(|\bnew Date\(\)|\bMath\.random\(|\bfetch\(|\bdocument\.|\bwindow\.|\blocalStorage\b/ },
-  { rule: 'provider-outside-gateway', when: (p) => !GATEWAY_FILES.has(p) && !RULE_SOURCES.has(p), re: PROVIDER_RE },
-  { rule: 'provider-outside-gateway', when: (p) => !GATEWAY_FILES.has(p) && !RULE_SOURCES.has(p) && !p.startsWith('tests/'), re: AUTH_RE },
 ];
 
 const lineRules = (path, text) => text.split('\n').flatMap((line, i) => LINE_RULES
@@ -59,7 +53,16 @@ const lineRules = (path, text) => text.split('\n').flatMap((line, i) => LINE_RUL
 const dedupe = (vs) => vs.filter((x, i) => vs.findIndex((y) => y.rule === x.rule && y.line === x.line) === i);
 
 export const checkFile = ({ path, text }) => (isCode(path)
-  ? dedupe([...(isScript(path) ? sizeRules(path, text) : []), ...lineRules(path, text)]) : []);
+  ? dedupe([
+    ...(isScript(path) ? sizeRules(path, text) : []),
+    ...lineRules(path, text),
+    ...checkAst({
+      path, text,
+      checkImpure: path.startsWith('js/lib/'),
+      checkProvider: !GATEWAY_FILES.has(path) && !RULE_SOURCES.has(path),
+      checkAuth: !GATEWAY_FILES.has(path) && !RULE_SOURCES.has(path) && !path.startsWith('tests/'),
+    }),
+  ]) : []);
 
 export const checkRoot = ({ rootFiles, agents }) => [
   ...rootFiles.filter((f) => f.endsWith('.md') && !ROOT_DOCS.has(f))

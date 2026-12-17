@@ -17,7 +17,7 @@ test('only a matching independent grade can close a verified clean revision', as
   const grade = 'Verdict: PASS\nTask: T6\nRun: r1\nCommit: abc\nIndependent: yes\n\n| Drag | MET | J10/checks.json |';
   const check = (changes, report = grade) => canClose({ ...run, ...changes }, report, 'T6', 'r1', 'abc');
   assert.equal(check({}), true);
-  for (const change of [{ dirty: true }, { task: 'T7' }, { runId: 'r2' }, { commit: 'def' }, { grep: 'J1' }, { verdict: 'FAIL' }])
+  for (const change of [{ dirty: true }, { task: 'T7' }, { runId: 'r2' }, { commit: 'def' }, { grep: 'J1' }, { verdict: 'FAIL' }, { mode: 'fast' }, { corrections: { ok: false, problems: ['C1'] } }])
     assert.equal(check(change), false);
   for (const bad of ['', 'Verdict: PASS', ...['PASS', 'T6', 'r1', 'abc', 'yes', 'MET'].map(s => grade.replace(s, 'FAIL'))])
     assert.equal(check({}, bad), false);

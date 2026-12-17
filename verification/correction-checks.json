@@ -1,0 +1,62 @@
+{
+  "C1": {
+    "rules": ["docs-placement"],
+    "unit": [
+      { "file": "tests/scripts/rules.test.mjs", "name": "docs-placement: no specs or task lists at the repo root (correction C1)" }
+    ],
+    "journeys": []
+  },
+  "C2": {
+    "rules": ["agents-pointer"],
+    "unit": [
+      { "file": "tests/scripts/rules.test.mjs", "name": "agents-pointer: AGENTS.md must point to CLAUDE.md and stay short (correction C2)" }
+    ],
+    "journeys": []
+  },
+  "C3": {
+    "rules": [],
+    "unit": [
+      { "file": "tests/evals/graders.test.mjs", "name": "intake gold may list several accepted readings (kind family, deadline), and the check names them" }
+    ],
+    "journeys": []
+  },
+  "C4": {
+    "rules": [],
+    "unit": [
+      { "file": "tests/evals/judge.test.mjs", "name": "canonical rule C4: every rubric item is one specific yes/no question (\"Yes if …\"), no scales" }
+    ],
+    "journeys": []
+  },
+  "C5": {
+    "rules": [],
+    "unit": [
+      { "file": "tests/evals/graders-summary-coach.test.mjs", "name": "c07 must leave Old report untouched, including whitespace-normalized ids" },
+      { "file": "tests/evals/graders-summary-coach.test.mjs", "name": "c10 accepts a conflict warning or just an available one-hour call with Mom today" },
+      { "file": "tests/evals/graders-summary-coach.test.mjs", "name": "e02 uses noon UTC for the overdue task finished today" }
+    ],
+    "journeys": []
+  },
+  "C6": {
+    "rules": [],
+    "unit": [
+      { "file": "tests/lib/time.test.mjs", "name": "parseClock parses HH:MM and H:MM and rejects invalid clocks" },
+      { "file": "tests/lib/recurrence.test.mjs", "name": "expandDates and materializeMissing generate daily, weekdays, weekly and custom-day instances without duplicates" }
+    ],
+    "journeys": ["J15", "J16"]
+  },
+  "C7": {
+    "rules": [],
+    "unit": [
+      { "file": "tests/views/free-time-editor.test.mjs", "name": "saved date ranges are clickable to view/edit and show an Edit button alongside Remove (C7)" }
+    ],
+    "journeys": ["J16"]
+  },
+  "C8": {
+    "rules": [],
+    "unit": [
+      { "file": "tests/scripts/completion.test.mjs", "name": "the map, skill index, recipes and Playwright titles agree one to one" },
+      { "file": "tests/scripts/completion.test.mjs", "name": "only a matching independent grade can close a verified clean revision" }
+    ],
+    "journeys": []
+  }
+}

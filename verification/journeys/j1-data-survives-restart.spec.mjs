@@ -32,9 +32,14 @@ test('J1 data survives a server restart', async ({ page, evidence }) => {
   await stop(first);
   const second = await startServer({ port, dataDir: dir });
   await page.reload();
-  await page.locator('[data-item]', { hasText: TITLE }).waitFor();
+  const card = page.locator('[data-item]', { hasText: TITLE });
+  await card.waitFor();
   await evidence.shot('after-restart');
-  evidence.check('task is listed after the restart', (await page.locator('[data-item]', { hasText: TITLE }).count()) === 1);
+  const saved = onDisk().find((i) => i.title === TITLE);
+  const domId = await card.getAttribute('data-item');
+  const slotAttr = await card.evaluate((el) => el.closest('.tl-item')?.getAttribute('data-start'));
+  evidence.check('task is listed after the restart', (await card.count()) === 1);
+  evidence.check('post-restart DOM id and slot match items.json on disk (C14)', Boolean(saved && domId === saved.id && Number(slotAttr) === saved.slot), { saved, domId, slotAttr });
   evidence.check('items.json still has the task after the restart', onDisk().filter((i) => i.title === TITLE).length === 1, onDisk());
   evidence.check('a daily snapshot folder exists', readdirSync(join(dir, 'snapshots')).length === 1, readdirSync(join(dir, 'snapshots')));
   await stop(second);

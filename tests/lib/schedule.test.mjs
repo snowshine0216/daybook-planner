@@ -101,3 +101,21 @@ test('checkSummary turns violations into the UI checks list', () => {
   assert.equal(bad.find((c) => c.id === 'cap').ok, false);
   assert.match(bad.find((c) => c.id === 'cap').text, /2026-12-17/);
 });
+
+test('validateSchedule rejects duplicate recurring sessions on the same day and wrong recurring days (C09)', () => {
+  const input = {
+    start: '2026-12-14', days: 3, dailyCapHours: 4,
+    availability: { weekday: [['09:00', '12:00']], weekend: [] },
+    pursuits: [{ id: 'r1', scheduleType: 'recurring', cadence: 'daily', requiredDates: ['2026-12-14', '2026-12-15'], sessionMinutes: 30 }],
+  };
+  const dup = withBlocks([
+    { pursuitId: 'r1', date: '2026-12-14', startMin: 540, durationMin: 30 },
+    { pursuitId: 'r1', date: '2026-12-14', startMin: 600, durationMin: 30 },
+  ]);
+  assert.ok(codes(validateSchedule(input, dup)).includes('recurring_duplicate'));
+  const wrongDay = withBlocks([
+    { pursuitId: 'r1', date: '2026-12-14', startMin: 540, durationMin: 30 },
+    { pursuitId: 'r1', date: '2026-12-16', startMin: 540, durationMin: 30 },
+  ]);
+  assert.ok(codes(validateSchedule(input, wrongDay)).includes('recurring_date'));
+});

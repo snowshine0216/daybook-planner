@@ -3,11 +3,17 @@ import { validDate } from './dates-check.js';
 import { parseClock, SNAP_MIN } from './time.js';
 import { blockShapeValid, busyShapeValid, blockStartMin, blockDurationMin, isRecurringPursuit } from './schedule-blocks.js';
 
+/** @typedef {import('./schedule-types.js').ScheduleViolation} ScheduleViolation */
+/** @typedef {import('./schedule-types.js').Pursuit} Pursuit */
+/** @typedef {import('./schedule-types.js').ScheduleBlock} ScheduleBlock */
+
 export { validDate };
-const int = (n, lo, hi) => Number.isInteger(n) && n >= lo && n <= hi;
+/** @param {unknown} n @param {number} lo @param {number} hi @returns {n is number} */
+const int = (n, lo, hi) => Number.isInteger(n) && /** @type {number} */ (n) >= lo && /** @type {number} */ (n) <= hi;
+/** @param {string} message @returns {ScheduleViolation} */
 const err = (message) => ({ code: 'input', message, pin: false });
 
-// Numeric windows must be whole hours [0..23, 1..24]; string windows must be strict "HH:MM" pairs (15-min or minute valid).
+/** @param {unknown} w @returns {boolean} */
 const windowOk = (w) => {
   if (!Array.isArray(w) || w.length !== 2) return false;
   if (typeof w[0] === 'number' && typeof w[1] === 'number') return int(w[0], 0, 23) && int(w[1], 1, 24) && w[0] < w[1];
@@ -17,11 +23,14 @@ const windowOk = (w) => {
   }
   return false;
 };
+/** @param {unknown} ws @returns {boolean} */
 const windowsOk = (ws) => Array.isArray(ws) && ws.every(windowOk);
 
+/** @param {any} r @returns {boolean} */
 const rangeOk = (r) => validDate(r?.from) && validDate(r?.to) && r.from <= r.to
-  && r?.byDay && typeof r.byDay === 'object' && Object.values(r.byDay).every(windowsOk);
+  && Boolean(r?.byDay) && typeof r.byDay === 'object' && Object.values(r.byDay).every(windowsOk);
 
+/** @param {any} input @returns {ScheduleViolation[]} */
 const availabilityErrors = (input) => {
   const t = input.availability ?? {};
   const lists = t.byDay ? Object.values(t.byDay) : [t.weekday ?? [], t.weekend ?? []];
@@ -33,6 +42,7 @@ const availabilityErrors = (input) => {
   return [...bad, ...badRange, ...badOv];
 };
 
+/** @param {any} p @returns {ScheduleViolation[]} */
 const recurringErrors = (p) => {
   const sm = p.sessionMinutes;
   const okMin = int(sm, SNAP_MIN, 720) && sm % SNAP_MIN === 0;
@@ -47,6 +57,7 @@ const recurringErrors = (p) => {
   ];
 };
 
+/** @param {any} p @returns {ScheduleViolation[]} */
 const pursuitErrors = (p) => (isRecurringPursuit(p) ? recurringErrors(p) : [
   ...(typeof p?.id === 'string' && p.id ? [] : [err('a pursuit has no id')]),
   ...(int(p?.effortHours, 1, 1000) ? [] : [err(`${p?.id}: effort must be whole hours (1-1000)`)]),
@@ -55,19 +66,23 @@ const pursuitErrors = (p) => (isRecurringPursuit(p) ? recurringErrors(p) : [
     ? [] : [err(`${p?.id}: sessions must be 1-12h with min ≤ max`)]),
 ]);
 
+/** @param {Record<string, Pursuit>} byId @param {Pursuit} p @returns {boolean} */
 const inCycle = (byId, p) => {
+  /** @param {string | undefined} id @param {string[]} seen @returns {boolean} */
   const walk = (id, seen) => (!id || !byId[id] ? false : seen.includes(id) ? true : walk(byId[id].after, [...seen, id]));
   return walk(p.after, [p.id]);
 };
 
+/** @param {Pursuit[]} pursuits @returns {ScheduleViolation[]} */
 const prerequisiteErrors = (pursuits) => {
   const byId = Object.fromEntries(pursuits.map((p) => [p.id, p]));
   return pursuits.filter((p) => p.after).flatMap((p) => {
-    if (!byId[p.after] || p.after === p.id) return [err(`${p.id}: prerequisite ${p.after} is not another pursuit`)];
+    if (!p.after || !byId[p.after] || p.after === p.id) return [err(`${p.id}: prerequisite ${p.after} is not another pursuit`)];
     return inCycle(byId, p) ? [err(`${p.id}: prerequisites form a cycle`)] : [];
   });
 };
 
+/** @param {any} pursuits @returns {ScheduleViolation[]} */
 const pursuitsErrors = (pursuits) => {
   if (!Array.isArray(pursuits)) return [err('pursuits must be a list')];
   const ids = pursuits.map((p) => p?.id);
@@ -76,8 +91,10 @@ const pursuitsErrors = (pursuits) => {
   return [...dup, ...own, ...(own.length ? [] : prerequisiteErrors(pursuits))];
 };
 
+/** @param {any} busy @returns {ScheduleViolation[]} */
 const busyErrors = (busy = []) => (Array.isArray(busy) && busy.every(busyShapeValid) ? [] : [err('busy events must be a list of {date, slot, hours}')]);
 
+/** @param {any} pins @param {any} pursuits @returns {ScheduleViolation[]} */
 const pinsErrors = (pins = [], pursuits = []) => {
   if (!Array.isArray(pins)) return [err('pins must be a list')];
   const ids = new Set((Array.isArray(pursuits) ? pursuits : []).map((p) => p?.id));
@@ -89,6 +106,7 @@ const pinsErrors = (pins = [], pursuits = []) => {
   ];
 };
 
+/** @param {any} planned @returns {ScheduleViolation[]} */
 const plannedErrors = (planned) => {
   if (planned === undefined) return [];
   if (!planned || typeof planned !== 'object' || Array.isArray(planned)) return [err('planned must be {date: hours}')];
@@ -96,6 +114,7 @@ const plannedErrors = (planned) => {
     .map(([d]) => err(`planned hours for ${d} must be a real date and valid hours (0-24)`));
 };
 
+/** @param {any} input @returns {ScheduleViolation[]} */
 export const inputErrors = (input) => [
   ...(validDate(input?.start) ? [] : [err('start must be a real date')]),
   ...(int(input?.days, 1, 62) ? [] : [err('days must be 1-62')]),
