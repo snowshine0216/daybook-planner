@@ -12,6 +12,11 @@ const reasonCounts = (events) => {
   return Object.values(groups).sort((a, b) => b.count - a.count || a.reason.localeCompare(b.reason));
 };
 
+const byCategory = (scheduled) => CATEGORIES.map((c) => {
+  const mine = scheduled.filter((i) => i.category === c.id);
+  return { ...c, planned: mine.length, done: mine.filter((i) => i.status === 'done').length };
+});
+
 export const periodStats = (items, range) => {
   const scheduled = items.filter((i) => inRange(i.date, range));
   const deferEvents = items.flatMap((i) => (i.defers ?? [])
@@ -21,18 +26,9 @@ export const periodStats = (items, range) => {
   const doneItems = scheduled.filter((i) => i.status === 'done');
   const openItems = scheduled.filter((i) => i.status !== 'done');
   return {
-    planned,
-    done: doneItems.length,
-    rate: planned ? doneItems.length / planned : 0,
+    planned, done: doneItems.length, rate: planned ? doneItems.length / planned : 0,
     movedOut: planned - doneItems.length - openItems.length,
-    doneItems,
-    openItems,
-    deferEvents,
-    reasons: reasonCounts(deferEvents),
-    byCategory: CATEGORIES.map((c) => {
-      const mine = scheduled.filter((i) => i.category === c.id);
-      return { ...c, planned: mine.length, done: mine.filter((i) => i.status === 'done').length };
-    }),
+    doneItems, openItems, deferEvents, reasons: reasonCounts(deferEvents), byCategory: byCategory(scheduled),
   };
 };
 

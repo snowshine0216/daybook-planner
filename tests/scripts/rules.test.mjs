@@ -105,3 +105,29 @@ test('provider labels are fine; hosts and key names are not', () => {
   assert.deepEqual(checkFile({ path: 'js/lib/x.js', text: "const p = { provider: 'dashscope' };" }), []);
   assert.deepEqual(checkFile({ path: 'js/lib/x.js', text: "const u = 'https://dashscope.aliyuncs.com/v1';" }).map((x) => x.rule), ['provider-outside-gateway']);
 });
+
+test('AST rules catch indirect I/O and impure imports in js/lib while ignoring harmless strings (C06)', () => {
+  const bad = [
+    'const f = fetch;',
+    'const d = globalThis.document;',
+    "const g = globalThis['fetch'];",
+    'const r = Math.random;',
+    "import { x } from '../io/store.js';",
+    "const mod = () => import('node:fs');",
+  ];
+  bad.forEach((src) => assert.deepEqual(checkFile({ path: 'js/lib/x.js', text: src }).map((x) => x.rule), ['impure-lib'], src));
+  const harmless = "const note = 'never call fetch(), Date.now(), Math.random() or document.body here';";
+  assert.deepEqual(checkFile({ path: 'js/lib/x.js', text: harmless }), []);
+});
+
+test('AST rules catch provider aliases, concatenated endpoints and prototype imports (C06)', () => {
+  const badProvider = [
+    "const u = 'https://api.' + 'deepseek.com/v1';",
+    "const k = process.env['DEEPSEEK' + '_API_KEY'];",
+    "headers['Authorization'] = token;",
+  ];
+  badProvider.forEach((src) => assert.deepEqual(checkFile({ path: 'js/app/x.js', text: src }).map((x) => x.rule), ['provider-outside-gateway'], src));
+  assert.deepEqual(checkFile({ path: 'js/app/x.js', text: "import x from '../prototype/spike/a.js';" }).map((x) => x.rule), ['prototype-import']);
+  assert.deepEqual(checkFile({ path: 'js/app/x.js', text: "const load = () => import('./prototype/ui/a.js');" }).map((x) => x.rule), ['prototype-import']);
+  assert.deepEqual(checkFile({ path: 'js/app/x.js', text: "const doc = 'prototype/ holds throwaway mocks';" }), []);
+});
