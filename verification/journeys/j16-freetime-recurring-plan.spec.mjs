@@ -105,6 +105,16 @@ const arrangeAndVerifyDisk = async (page, { shot, check }) => {
   check('Holiday date range (10:00-12:00) respected on Dec 21-22', hol.length > 0 && hol.every((i) => i.startMin >= 600 && i.startMin + i.durationMin <= 720), hol.map((i) => [i.date, i.startMin, i.durationMin]));
 };
 
+const verifyReloadPersistence = async (page, { check }) => {
+  const beforeCount = (await api(page, 'GET', '/api/data/items')).length;
+  await page.reload();
+  await page.goto('/#week');
+  await page.locator('[data-item]').first().waitFor();
+  const afterItems = await api(page, 'GET', '/api/data/items');
+  const avail = (await api(page, 'GET', '/api/data/availability')).find((d) => d.id === 'availability');
+  check('arranged occurrences and Holiday range persist across reload (C13)', afterItems.length === beforeCount && avail?.ranges?.length === 1 && avail.ranges[0].byDay[6][0][1] === '11:30', { beforeCount, afterCount: afterItems.length });
+};
+
 test('J16 Settings & Plan free time + date range + visible hours + recurring daily pursuits', async ({ page, evidence }) => {
   await reset(page);
   await saveDefaultFreeTime(page, evidence);
@@ -112,4 +122,5 @@ test('J16 Settings & Plan free time + date range + visible hours + recurring dai
   await editSavedHolidayRange(page, evidence);
   await intakeRecurring(page, evidence);
   await arrangeAndVerifyDisk(page, evidence);
+  await verifyReloadPersistence(page, evidence);
 });

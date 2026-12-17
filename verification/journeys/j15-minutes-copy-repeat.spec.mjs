@@ -54,8 +54,11 @@ const exactEdit = async (page, { shot, check }) => {
   await page.locator('#ed-dur').fill('25');
   await page.locator('#edit-form button[type=submit]').click();
   await expect.poll(async () => (await api(page, 'GET', '/api/data/items'))[0]?.durationMin).toBe(25);
+  await page.reload();
+  await page.locator('[data-item]', { hasText: 'Read 30m' }).waitFor();
   const [edited] = await api(page, 'GET', '/api/data/items');
-  check('edit dialog saves exact 11:05 and 25m', edited.startMin === 665 && edited.durationMin === 25, edited);
+  const shown = await page.locator('[data-item]', { hasText: 'Read 30m' }).getAttribute('data-item');
+  check('edit dialog saves exact 11:05 and 25m and survives reload', edited.startMin === 665 && edited.durationMin === 25 && shown === edited.id, { edited, shown });
   await shot('exact-edited');
 };
 
@@ -88,7 +91,7 @@ const createDailyRepeat = async (page, { shot, check }) => {
   return list[0].date;
 };
 
-const deleteOneAndEditFuture = async (page, firstDate, { check }) => {
+const deleteOneOccurrence = async (page, { check }) => {
   await page.locator('[data-nav="1"]').click();
   await page.locator('[data-item]', { hasText: 'Read 30m' }).filter({ hasText: '↻' }).first().locator('.title').click();
   await page.locator('#ed-scope-one').check();
@@ -96,17 +99,24 @@ const deleteOneAndEditFuture = async (page, firstDate, { check }) => {
   await page.locator('#ed-delete').click();
   await expect.poll(async () => (await api(page, 'GET', '/api/data/recurrences'))[0]?.exceptions?.length).toBe(1);
   check('deleting "this occurrence only" records exception date', (await api(page, 'GET', '/api/data/recurrences'))[0].exceptions.length === 1);
+};
 
+const editFutureAndReload = async (page, firstDate, { check }) => {
   await page.locator('[data-nav="1"]').click();
   await page.locator('[data-item]', { hasText: 'Read 30m' }).first().locator('.title').click();
   await page.locator('#ed-title').fill('Read updated');
   await page.locator('#ed-scope-future').check();
   await page.locator('#edit-form button[type=submit]').click();
   await expect.poll(async () => (await api(page, 'GET', '/api/data/items')).some((i) => i.title === 'Read updated')).toBe(true);
+  await page.reload();
+  await page.locator('[data-item]', { hasText: 'Read 30m' }).first().waitFor();
+  await page.locator('[data-nav="1"]').click();
+  await page.locator('[data-nav="1"]').click();
+  await page.locator('[data-item]', { hasText: 'Read updated' }).first().waitFor();
   const after = await api(page, 'GET', '/api/data/items');
   const oldKept = after.some((i) => i.date === firstDate && i.title === 'Read 30m');
   const futUpdated = after.filter((i) => i.title === 'Read updated').length > 5;
-  check('editing "this and future" preserves past title and updates future occurrences', oldKept && futUpdated, { oldKept, futUpdated });
+  check('editing "this and future" preserves past title and updates future occurrences after reload', oldKept && futUpdated, { oldKept, futUpdated });
 };
 
 test('J15 minute slots, 15m drag, duplicate, copy/paste and repeating tasks', async ({ page, evidence }) => {
@@ -116,5 +126,6 @@ test('J15 minute slots, 15m drag, duplicate, copy/paste and repeating tasks', as
   await exactEdit(page, evidence);
   await duplicateAndCopyPaste(page, evidence);
   const firstDate = await createDailyRepeat(page, evidence);
-  await deleteOneAndEditFuture(page, firstDate, evidence);
+  await deleteOneOccurrence(page, evidence);
+  await editFutureAndReload(page, firstDate, evidence);
 });

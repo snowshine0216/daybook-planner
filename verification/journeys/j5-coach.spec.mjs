@@ -67,9 +67,13 @@ const askProgress = async (page, { shot, check }) => {
 
 const onDay = async (page, { shot, check }) => {
   await page.locator('[data-view="day"]').click();
+  await page.reload();
   await page.locator('.tl-item[data-start="19"]').evaluate((el) => el.scrollIntoView({ block: 'center' }));
   await shot('day-after-apply');
-  check('the Day view shows Read paper starting at 19:00', (await page.locator('.tl-item[data-start="19"]', { hasText: 'Read paper' }).count()) === 1);
+  const disk = onDisk('items').find((i) => i.id === 'j5-read');
+  const card = page.locator('.tl-item[data-start="19"]', { hasText: 'Read paper' });
+  const domId = await card.locator('[data-item]').getAttribute('data-item');
+  check('the Day view shows Read paper starting at 19:00 matching items.json after reload (C14)', (await card.count()) === 1 && domId === disk?.id && disk?.slot === 19, { domId, disk });
   await page.locator('[data-view="coach"]').click();
 };
 
