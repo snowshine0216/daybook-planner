@@ -48,6 +48,11 @@ body.is-dragging .tl-item, body.is-resizing .tl-item { pointer-events: none; }
 .tl-item.resizing > .card { border-color: var(--accent); box-shadow: 0 6px 18px rgb(0 0 0 / .14); }
 @container view (max-width: 520px) {
   .schedule { --hour-col: 68px; }
+  .tl-item:not(.short) .title {
+    display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2;
+    overflow: hidden; overflow-wrap: anywhere; padding: 0; font-size: 14px; line-height: 1.25;
+  }
+  .tl-item:not(.short) .title:has(+ .meta) { -webkit-line-clamp: 1; min-height: 0; }
   .timeline .hour { font-size: 18px; padding-left: 12px; }
 }
 @container (max-width: 210px) {
