@@ -1,7 +1,7 @@
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { gradeDetails, requireProof, signedBody } from './gate-policy.mjs';
+import { gradeDetails, requireProof, signedBody, criteriaForTask } from './gate-policy.mjs';
 import { journeysForTask } from './verdict.mjs';
 
 export const git = (...args) => execFileSync('git', args, { encoding: 'utf8' }).trimEnd();
@@ -10,6 +10,7 @@ export const keyPath = join(git('rev-parse', '--git-common-dir'), 'daybook-grade
 export const gradePath = task => 'verification/verdicts/' + task + '.md';
 export const ids = journeysForTask(read('verification/feature-map.md'));
 export const head = () => git('rev-parse', 'HEAD');
+export const taskCriteria = task => criteriaForTask(read('tasks/plan.md'), task);
 
 export const knownTask = task => {
   const plans = ['tasks/plan.md', 'tasks/plan-scheduling-v2.md', 'verification/corrections.md'];
@@ -24,7 +25,9 @@ export const inspectTip = (sha, publicKey) => {
   const files = git('diff', '--no-renames', '--name-only', parents[0], sha).split('\n');
   requireProof(files.length === 1 && /^verification\/verdicts\/[A-Z0-9-]+\.md$/.test(files[0]), 'Run npm run gate -- TASK before pushing');
   const grade = signedBody(git('show', sha + ':' + files[0]) + '\n', publicKey);
-  const result = gradeDetails({ files, parents, grade, ids });
+  const taskMatch = /^Task: ([A-Z0-9-]+)$/m.exec(grade);
+  const criteria = taskMatch ? taskCriteria(taskMatch[1]) : [];
+  const result = gradeDetails({ files, parents, grade, ids, criteria });
   knownTask(result.task);
   return result;
 };

@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { sign } from 'node:crypto';
-import { git, gradePath, head, ids, keyPath, knownTask, read } from './gate-git.mjs';
+import { git, gradePath, head, ids, keyPath, knownTask, read, taskCriteria } from './gate-git.mjs';
 import { gradeDetails, requireProof, signedBody } from './gate-policy.mjs';
 
 const task = process.argv[2];
@@ -23,7 +23,11 @@ const verify = () => {
   return id;
 };
 
-const review = id => {
+const criteriaLine = (criteria) => (criteria.length
+  ? 'Include one separate MET row for each registered criterion ID: ' + criteria.map((c) => `${c.id} (${c.evidenceType})`).join(', ') + '.'
+  : 'Include task criteria rows matching tasks/plan.md.');
+
+const review = (id, criteria) => {
   const file = join(scratch, 'review.md');
   const prompt = [
     'You are the fresh independent grade-daybook reviewer, not the coordinator. Do not delegate.',
@@ -33,6 +37,7 @@ const review = id => {
     'Return ONLY the raw Markdown verdict in your final response. The caller writes it. No code fences or preamble.',
     'Use exactly three columns, | Criterion | Result | Evidence |, separators, and | MET | for each met row.',
     'Include a separate row per journey with the literal path Jn/checks.json using the actual ID, plus task criteria.',
+    criteriaLine(criteria),
     'Grade local readiness. Hosted checks and human approval happen after publication. Do not claim those as completed.',
   ].join('\n');
   console.log('Requesting independent read-only grade for', id);
@@ -41,9 +46,9 @@ const review = id => {
   return read(file).trim() + '\n';
 };
 
-const publishGrade = (id, body) => {
+const publishGrade = (id, body, criteria) => {
   const path = gradePath(task);
-  gradeDetails({ files: [path], parents: [commit], grade: body, ids });
+  gradeDetails({ files: [path], parents: [commit], grade: body, ids, criteria });
   requireProof(clean() && head() === commit, 'Working tree changed during review');
   const signature = sign(null, Buffer.from(body), read(keyPath)).toString('base64');
   const report = body + '\n<!-- daybook-ed25519: ' + signature + ' -->\n';
@@ -65,10 +70,11 @@ const gate = () => {
   requireProof(clean(), 'Commit your implementation before running the gate');
   requireProof(existsSync(keyPath) && existsSync(keyPath + '.pub'), 'Signing key missing');
   requireProof(git('config', '--get', 'core.hooksPath') === '.githooks', 'Run npm run hooks');
+  const criteria = taskCriteria(task);
   const id = verify();
-  const body = review(id);
+  const body = review(id, criteria);
   writeFileSync('verification/runs/' + id + '/grade.md', body, { flag: 'wx' });
-  publishGrade(id, body);
+  publishGrade(id, body, criteria);
 };
 
 try { gate(); } catch (error) {

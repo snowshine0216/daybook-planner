@@ -1,18 +1,32 @@
 // Read-only task closure gate. Run from the repository root.
-import { git, head, inspectTip, keyPath, gradePath, knownTask, ids } from './gate-git.mjs';
+import { git, head, inspectTip, keyPath, gradePath, knownTask, ids, taskCriteria } from './gate-git.mjs';
 import { gradeDetails, signedBody, requireProof } from './gate-policy.mjs';
-import { readFileSync, readdirSync } from 'node:fs';
+import { readFileSync, readdirSync, existsSync } from 'node:fs';
 import { canClose } from './completion.mjs';
 import { buildVerdict } from './verdict.mjs';
+import { parseCorrectionIds, verifyCorrections } from './corrections.mjs';
 
 const read = path => readFileSync(path, 'utf8');
 const [task, id] = process.argv.slice(2);
 const root = 'verification/runs/' + id;
 const json = file => JSON.parse(read(root + '/' + file));
 
+const checkCorrections = run => {
+  requireProof(existsSync(root + '/unit-results.json'), 'Missing unit-results.json for correction proof');
+  const res = verifyCorrections({
+    ledgerIds: parseCorrectionIds(read('verification/corrections.md')),
+    registry: JSON.parse(read('verification/correction-checks.json')),
+    unitResults: json('unit-results.json'),
+    verdict: run,
+    rulesPassed: run.steps?.some(s => s.name === 'rules' && s.ok),
+  });
+  requireProof(res.ok, 'Unverified corrections: ' + res.problems.join('; '));
+};
+
 const checkEvidence = run => {
+  requireProof(run.mode !== 'fast', 'Fast check cannot substitute for full verification');
   const checks = Object.fromEntries(ids.map(j => [j, json(j + '/checks.json')]));
-  const proof = buildVerdict(run.steps, checks, { grep: run.grep }, ids);
+  const proof = buildVerdict(run.steps, checks, { grep: run.grep, mode: run.mode }, ids);
   requireProof(proof.verdict === 'PASS', 'Missing or failing steps or checks');
   for (const j of ids) {
     requireProof(run.journeys[j]?.ok && run.journeys[j].checks === checks[j].length, 'Inconsistent ' + j);
@@ -21,6 +35,7 @@ const checkEvidence = run => {
   const stats = json('playwright.json').stats;
   requireProof(stats.expected === ids.length && !stats.skipped && !stats.flaky && !stats.unexpected, 'Incomplete browser run');
   for (const step of ['rules', 'unit', 'e2e']) requireProof(read(root + '/' + step + '.log').trim(), 'Missing log ' + step);
+  checkCorrections(run);
 };
 
 const complete = () => {
@@ -34,7 +49,7 @@ const complete = () => {
   const grade = signedBody(read(gradePath(task)), key);
   const candidate = head() === run.commit ? head() : inspectTip(head(), key).commit;
   if (head() !== run.commit) requireProof(!git('status', '--porcelain', '--', gradePath(task)), 'Grade changed');
-  gradeDetails({ files: [gradePath(task)], parents: [candidate], grade, ids });
+  gradeDetails({ files: [gradePath(task)], parents: [candidate], grade, ids, criteria: taskCriteria(task) });
   requireProof(canClose(run, grade, task, id, candidate), 'Verification or independent grade missing, stale or failed');
   console.log('PASS', task, id, run.commit);
 };

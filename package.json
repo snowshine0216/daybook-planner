@@ -11,6 +11,7 @@
     "start": "node --env-file-if-exists=.env server/main.mjs",
     "test": "TZ=UTC node --test \"tests/**/*.test.mjs\"",
     "check": "node scripts/check-rules.mjs && npm test",
+    "check:fast": "node scripts/check-fast.mjs",
     "e2e": "playwright test",
     "gate": "node scripts/gate.mjs",
     "hooks": "node scripts/install-hooks.mjs",

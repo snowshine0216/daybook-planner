@@ -41,6 +41,13 @@ test("the task's own journeys must be in the run, and a --grep run can't close a
   assert.deepEqual(buildVerdict(ok, j, { ...meta, grep: 'J0' }).failed, ['partial run (--grep J0) cannot close a task']);
 });
 
+test('a fast check or failed corrections cannot pass verdict (C02/C03)', () => {
+  const j = { J0: [{ name: 'a', ok: true }] };
+  assert.equal(buildVerdict(ok, j, { ...meta, mode: 'fast' }).verdict, 'FAIL');
+  assert.equal(buildVerdict(ok, j, { ...meta, corrections: { ok: false, problems: ['C1 skipped'] } }).verdict, 'FAIL');
+  assert.equal(buildVerdict(ok, j, { ...meta, mode: 'full', corrections: { ok: true, problems: [] } }).verdict, 'PASS');
+});
+
 test('journeysForTask reads the Task column of verification/feature-map.md', async () => {
   const { journeysForTask } = await import('../../scripts/verdict.mjs');
   const md = '| Id | Journey | Outcome | Task | Status |\n|---|---|---|---|---|\n| J0 | a | b | T0 | built |\n| J10 | c | d | T6 | planned |\n| J11 | e | f | T6 | planned |';
