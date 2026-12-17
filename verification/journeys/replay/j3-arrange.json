@@ -1,0 +1,37 @@
+{
+  "entries": [
+    {
+      "match": "Watch makemore 1-2 (J3)",
+      "job": "schedule.propose",
+      "model": "deepseek-flash",
+      "promptVersion": "schedule@2",
+      "recordedAt": "2026-12-15T13:57:37.054Z",
+      "traceId": "pl_1d5955d6-6c86-4c7e-ac32-4a625f894fb5",
+      "callId": "tr_5c5da43a-367e-43b7-b1b7-ce3362e82667",
+      "ms": 7104,
+      "body": {
+        "choices": [
+          {
+            "message": {
+              "content": "{\"blocks\":[{\"pursuitId\":\"j3-ddia\",\"date\":\"2026-12-16\",\"slot\":19,\"hours\":1},{\"pursuitId\":\"j3-ddia\",\"date\":\"2026-12-17\",\"slot\":7,\"hours\":1},{\"pursuitId\":\"j3-makemore\",\"date\":\"2026-12-18\",\"slot\":7,\"hours\":1},{\"pursuitId\":\"j3-ddia\",\"date\":\"2026-12-19\",\"slot\":9,\"hours\":1},{\"pursuitId\":\"j3-makemore\",\"date\":\"2026-12-19\",\"slot\":14,\"hours\":1},{\"pursuitId\":\"j3-ddia\",\"date\":\"2026-12-20\",\"slot\":9,\"hours\":1},{\"pursuitId\":\"j3-makemore\",\"date\":\"2026-12-20\",\"slot\":14,\"hours\":1},{\"pursuitId\":\"j3-makemore\",\"date\":\"2026-12-21\",\"slot\":7,\"hours\":1}],\"unscheduled\":[],\"notes\":\"Scheduled four one-hour blocks per pursuit across separate free windows while respecting the daily cap, busy events, and deadlines.\"}"
+            },
+            "finish_reason": "stop"
+          }
+        ],
+        "usage": {
+          "prompt_tokens": 750,
+          "completion_tokens": 1795,
+          "total_tokens": 2545,
+          "prompt_tokens_details": {
+            "cached_tokens": 0
+          },
+          "completion_tokens_details": {
+            "reasoning_tokens": 1533
+          },
+          "prompt_cache_hit_tokens": 0,
+          "prompt_cache_miss_tokens": 750
+        }
+      }
+    }
+  ]
+}

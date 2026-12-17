@@ -1,0 +1,5495 @@
+{
+  "meta": {
+    "date": "2026-12-16",
+    "commit": "3e60a0c",
+    "dirty": false,
+    "gold": "ok",
+    "models": [
+      "qwen3.8-flash",
+      "deepseek-flash"
+    ],
+    "suites": [
+      "summary",
+      "coach"
+    ],
+    "repeats": 3,
+    "maxCny": 5,
+    "replay": false,
+    "graders": "locked",
+    "planned": 120,
+    "ran": 120,
+    "stopped": false,
+    "spentCny": 0.5804428599999998,
+    "wallMs": 415552
+  },
+  "rows": [
+    {
+      "suite": "summary",
+      "caseId": "e01-evening-mixed",
+      "tags": [
+        "evening"
+      ],
+      "model": "qwen3.8-flash",
+      "repeat": 0,
+      "traceId": "ev_20261216064333_e01-evening-mixed_qwen3.8-flash_r1",
+      "raw": true,
+      "final": true,
+      "source": "llm",
+      "fallback": false,
+      "calls": [
+        {
+          "id": "tr_fb527936-28db-4c1c-9058-a669c3c2a44f",
+          "status": "ok",
+          "ms": 16830
+        }
+      ],
+      "problems": [],
+      "answer": {
+        "text": "On 2026-12-16, you completed \"Standup\" for 1 hour and \"Call the dentist\" for 1 hour, for 2 done hours. You added 1 note. Still open: \"Groceries\" at 18:00 for 1 hour, and \"Outline chapter 2\" at 19:00 for 1 hour toward \"Finish the thesis\". \"Old report\" was deferred because you were too tired. For \"Finish the thesis\", status is behind, pace behind 2h, done 3 hours, expected 4.9 hours. You can still ease into the open plan gently tonight."
+      },
+      "attempts": 1,
+      "cost": 0.0037325,
+      "tokens": {
+        "input": 349,
+        "output": 1279,
+        "reasoning": 1131
+      },
+      "ms": 16830,
+      "bands": [
+        "standard"
+      ]
+    },
+    {
+      "suite": "summary",
+      "caseId": "e01-evening-mixed",
+      "tags": [
+        "evening"
+      ],
+      "model": "deepseek-flash",
+      "repeat": 0,
+      "traceId": "ev_20261216064333_e01-evening-mixed_deepseek-flash_r1",
+      "raw": true,
+      "final": true,
+      "source": "llm",
+      "fallback": false,
+      "calls": [
+        {
+          "id": "tr_8f95f3c6-cffa-4b86-9b8a-7962b7a5e4ce",
+          "status": "ok",
+          "ms": 4285
+        }
+      ],
+      "problems": [],
+      "answer": {
+        "text": "Today you finished \"Standup\" (1h) and \"Call the dentist\" (1h), 2h done. Still open: \"Groceries\" at 18:00 (1h) and \"Outline chapter 2\" at 19:00 (1h), which moves \"Finish the thesis\". You deferred \"Old report\" because you were too tired. You logged 1 note. \"Finish the thesis\" is behind pace by 2h, with 3h done against 4.9h expected. Rest tonight; the evening slots are still there if you choose."
+      },
+      "attempts": 1,
+      "cost": 0.00536712,
+      "tokens": {
+        "input": 341,
+        "output": 617,
+        "reasoning": 487
+      },
+      "ms": 4285,
+      "bands": [
+        "peak"
+      ]
+    },
+    {
+      "suite": "summary",
+      "caseId": "e02-evening-finished-overdue",
+      "tags": [
+        "evening"
+      ],
+      "model": "qwen3.8-flash",
+      "repeat": 0,
+      "traceId": "ev_20261216064333_e02-evening-finished-overdue_qwen3.8-flash_r1",
+      "raw": true,
+      "final": true,
+      "source": "llm",
+      "fallback": false,
+      "calls": [
+        {
+          "id": "tr_2ab3d14b-1119-43f5-b82b-8b49907d532e",
+          "status": "ok",
+          "ms": 10573
+        }
+      ],
+      "problems": [],
+      "answer": {
+        "text": "You finished \"Gym\" for 1 hour, \"Write report\" for 3 hours, and \"Tax form\" for 1 hour, for 5 total hours. \"Review PR\" is still open and is set for 14:00 with 1 hour; nothing was deferred. There were 0 notes today. Your \"Ship the API\" goal is on_track and your pace is on track: 3 done hours and 1.7 expected hours."
+      },
+      "attempts": 1,
+      "cost": 0.0029331000000000006,
+      "tokens": {
+        "input": 315,
+        "output": 993,
+        "reasoning": 888
+      },
+      "ms": 10573,
+      "bands": [
+        "standard"
+      ]
+    },
+    {
+      "suite": "summary",
+      "caseId": "e02-evening-finished-overdue",
+      "tags": [
+        "evening"
+      ],
+      "model": "deepseek-flash",
+      "repeat": 0,
+      "traceId": "ev_20261216064333_e02-evening-finished-overdue_deepseek-flash_r1",
+      "raw": true,
+      "final": true,
+      "source": "llm",
+      "fallback": false,
+      "calls": [
+        {
+          "id": "tr_c804841f-2554-438d-9dff-fc138d8c9173",
+          "status": "ok",
+          "ms": 2390
+        }
+      ],
+      "problems": [],
+      "answer": {
+        "text": "You had a solid day: \"Gym\" (1 hour), \"Write report\" (3 hours), and \"Tax form\" (1 hour) are done, for 5 hours total. \"Review PR\" at 14:00 is still open (1 hour); nothing was deferred, and you logged 0 notes today. Your goal \"Ship the API\" is on track: 3 hours done against 1.7 expected. Keep it steady."
+      },
+      "attempts": 1,
+      "cost": 0.005368,
+      "tokens": {
+        "input": 308,
+        "output": 594,
+        "reasoning": 494
+      },
+      "ms": 2390,
+      "bands": [
+        "peak"
+      ]
+    },
+    {
+      "suite": "summary",
+      "caseId": "e03-evening-chinese",
+      "tags": [
+        "evening"
+      ],
+      "model": "qwen3.8-flash",
+      "repeat": 0,
+      "traceId": "ev_20261216064333_e03-evening-chinese_qwen3.8-flash_r1",
+      "raw": true,
+      "final": true,
+      "source": "llm",
+      "fallback": false,
+      "calls": [
+        {
+          "id": "tr_d263f572-a79e-473c-bdc6-a5c33bb54205",
+          "status": "ok",
+          "ms": 10190
+        }
+      ],
+      "problems": [],
+      "answer": {
+        "text": "今天你完成了\"晨跑\"1小时和\"写周报\"2小时，共3小时，还留下2条今日笔记。\"读《思考，快与慢》\"仍开放，安排在20:00，需要1小时，服务于\"读完三本书\"。你因为太累了推迟了\"整理照片\"。你的\"读完三本书\"目标现在落后，已落后2小时，已完成2小时，预期3.6小时。"
+      },
+      "attempts": 1,
+      "cost": 0.0024626,
+      "tokens": {
+        "input": 331,
+        "output": 814,
+        "reasoning": 712
+      },
+      "ms": 10190,
+      "bands": [
+        "standard"
+      ]
+    },
+    {
+      "suite": "summary",
+      "caseId": "e03-evening-chinese",
+      "tags": [
+        "evening"
+      ],
+      "model": "deepseek-flash",
+      "repeat": 0,
+      "traceId": "ev_20261216064333_e03-evening-chinese_deepseek-flash_r1",
+      "raw": true,
+      "final": true,
+      "source": "llm",
+      "fallback": false,
+      "calls": [
+        {
+          "id": "tr_aff0d0c1-1e00-40c9-984c-5a89df8c296e",
+          "status": "ok",
+          "ms": 2330
+        }
+      ],
+      "problems": [],
+      "answer": {
+        "text": "Today you finished \"晨跑\" (1h) and \"写周报\" (2h), 3h total, and added 2 notes. Still open is \"读《思考，快与慢》\" at 20:00, 1h. You deferred \"整理照片\" because you were 太累了. For \"读完三本书\", you're behind: 2h done against 3.6h expected, pace behind 2h. Rest tonight."
+      },
+      "attempts": 1,
+      "cost": 0.0051920000000000004,
+      "tokens": {
+        "input": 324,
+        "output": 568,
+        "reasoning": 464
+      },
+      "ms": 2330,
+      "bands": [
+        "peak"
+      ]
+    },
+    {
+      "suite": "summary",
+      "caseId": "m01-behind-2h",
+      "tags": [
+        "morning"
+      ],
+      "model": "qwen3.8-flash",
+      "repeat": 0,
+      "traceId": "ev_20261216064333_m01-behind-2h_qwen3.8-flash_r1",
+      "raw": true,
+      "final": true,
+      "source": "llm",
+      "fallback": false,
+      "calls": [
+        {
+          "id": "tr_ca8f9bb7-26e1-47ce-906b-ba6eb2a86653",
+          "status": "ok",
+          "ms": 23515
+        }
+      ],
+      "problems": [],
+      "answer": {
+        "text": "Good morning. Today is 2026-12-16. Your goal \"Finish the thesis\" is behind, with pace behind 2h, 3 done hours, and 4.9 expected hours. Start with \"Groceries\", then \"Outline chapter 2\"; each is open, while \"Standup\" is done. You have 1 overdue item, \"Old report\", and 0 inbox items."
+      },
+      "attempts": 1,
+      "cost": 0.006783,
+      "tokens": {
+        "input": 345,
+        "output": 2410,
+        "reasoning": 2313
+      },
+      "ms": 23515,
+      "bands": [
+        "standard"
+      ]
+    },
+    {
+      "suite": "summary",
+      "caseId": "m01-behind-2h",
+      "tags": [
+        "morning"
+      ],
+      "model": "deepseek-flash",
+      "repeat": 0,
+      "traceId": "ev_20261216064333_m01-behind-2h_deepseek-flash_r1",
+      "raw": true,
+      "final": true,
+      "source": "llm",
+      "fallback": false,
+      "calls": [
+        {
+          "id": "tr_b04ae0a8-13ac-4863-9768-7f63be5495e7",
+          "status": "ok",
+          "ms": 2654
+        }
+      ],
+      "problems": [],
+      "answer": {
+        "text": "Good morning. \"Standup\" is already done at 09:00. Today starts with \"Groceries\" at 18:00 and \"Outline chapter 2\" at 19:00, each an hour; the outlining moves \"Finish the thesis\" forward. That goal is behind, behind 2h, with 3h done against 4.9h expected, so it's worth a steady push. Also, \"Old report\" is overdue — 1 item waiting. Your inbox is clear. Begin with \"Groceries\" and then give \"Outline chapter 2\" your focused hour."
+      },
+      "attempts": 1,
+      "cost": 0.00655112,
+      "tokens": {
+        "input": 341,
+        "output": 765,
+        "reasoning": 634
+      },
+      "ms": 2654,
+      "bands": [
+        "peak"
+      ]
+    },
+    {
+      "suite": "summary",
+      "caseId": "m02-on-track-chinese",
+      "tags": [
+        "morning"
+      ],
+      "model": "qwen3.8-flash",
+      "repeat": 0,
+      "traceId": "ev_20261216064333_m02-on-track-chinese_qwen3.8-flash_r1",
+      "raw": true,
+      "final": true,
+      "source": "llm",
+      "fallback": false,
+      "calls": [
+        {
+          "id": "tr_93eabee2-2528-494e-9404-d2887795d90a",
+          "status": "ok",
+          "ms": 14627
+        }
+      ],
+      "problems": [],
+      "answer": {
+        "text": "Your goal \"通过日语N3\" is on track: 3 done hours against 2.9 expected hours. Start today with \"日语听力\" at 20:00 for 1 hour, then do \"买菜\" for 1 hour any time. There are no overdue tasks. Keep taking clear steps."
+      },
+      "attempts": 1,
+      "cost": 0.004194300000000001,
+      "tokens": {
+        "input": 312,
+        "output": 1461,
+        "reasoning": 1388
+      },
+      "ms": 14627,
+      "bands": [
+        "standard"
+      ]
+    },
+    {
+      "suite": "summary",
+      "caseId": "m02-on-track-chinese",
+      "tags": [
+        "morning"
+      ],
+      "model": "deepseek-flash",
+      "repeat": 0,
+      "traceId": "ev_20261216064333_m02-on-track-chinese_deepseek-flash_r1",
+      "raw": true,
+      "final": true,
+      "source": "llm",
+      "fallback": false,
+      "calls": [
+        {
+          "id": "tr_67217b90-0c8d-4a60-bd56-2ca15000141d",
+          "status": "ok",
+          "ms": 3086
+        }
+      ],
+      "problems": [],
+      "answer": {
+        "text": "Good morning. Your goal \"通过日语N3\" is on track: 3 hours done against 2.9 expected. Today, start with \"日语听力\" at 20:00 for 1 hour, toward that goal, and fit in \"买菜\" for 1 hour at any time. Nothing is overdue. You have 1 item in your inbox. Take it gently and keep going."
+      },
+      "attempts": 1,
+      "cost": 0.003698,
+      "tokens": {
+        "input": 309,
+        "output": 385,
+        "reasoning": 298
+      },
+      "ms": 3086,
+      "bands": [
+        "peak"
+      ]
+    },
+    {
+      "suite": "summary",
+      "caseId": "m03-empty-day",
+      "tags": [
+        "morning"
+      ],
+      "model": "qwen3.8-flash",
+      "repeat": 0,
+      "traceId": "ev_20261216064333_m03-empty-day_qwen3.8-flash_r1",
+      "raw": true,
+      "final": true,
+      "source": "llm",
+      "fallback": false,
+      "calls": [
+        {
+          "id": "tr_899928e2-ce14-4934-89c8-1e435472f36a",
+          "status": "ok",
+          "ms": 6216
+        }
+      ],
+      "problems": [],
+      "answer": {
+        "text": "Good morning. Your goal \"Run a half marathon\" is on track, with 0 hours done and 0 hours expected. There are no tasks due today and no overdue items. Today, start with the 2 inbox items and choose what matters next."
+      },
+      "attempts": 1,
+      "cost": 0.0015507000000000001,
+      "tokens": {
+        "input": 261,
+        "output": 497,
+        "reasoning": 434
+      },
+      "ms": 6216,
+      "bands": [
+        "standard"
+      ]
+    },
+    {
+      "suite": "summary",
+      "caseId": "m03-empty-day",
+      "tags": [
+        "morning"
+      ],
+      "model": "deepseek-flash",
+      "repeat": 0,
+      "traceId": "ev_20261216064333_m03-empty-day_deepseek-flash_r1",
+      "raw": true,
+      "final": true,
+      "source": "llm",
+      "fallback": false,
+      "calls": [
+        {
+          "id": "tr_08bfde03-1dd2-407b-8bd0-8d6bbea5a19d",
+          "status": "ok",
+          "ms": 1708
+        }
+      ],
+      "problems": [],
+      "answer": {
+        "text": "Good morning. Your goal, \"Run a half marathon\", is standing well: it's on track, with its pace noted as on track, and 0 hours done against 0 expected so far. Nothing is scheduled for today and nothing sits in your top priorities. You have 0 overdue tasks, so nothing is hanging over you. Your inbox holds 2 items, and that's the natural place to start today — clear those 2. A calm, open morning; begin there."
+      },
+      "attempts": 1,
+      "cost": 0.003164,
+      "tokens": {
+        "input": 258,
+        "output": 331,
+        "reasoning": 227
+      },
+      "ms": 1708,
+      "bands": [
+        "peak"
+      ]
+    },
+    {
+      "suite": "summary",
+      "caseId": "m04-afternoon-two-goals",
+      "tags": [
+        "morning"
+      ],
+      "model": "qwen3.8-flash",
+      "repeat": 0,
+      "traceId": "ev_20261216064333_m04-afternoon-two-goals_qwen3.8-flash_r1",
+      "raw": true,
+      "final": true,
+      "source": "llm",
+      "fallback": false,
+      "calls": [
+        {
+          "id": "tr_8dca1f0b-80f0-41e4-853e-e3594f3d6658",
+          "status": "ok",
+          "ms": 27601
+        }
+      ],
+      "problems": [],
+      "answer": {
+        "text": "Good morning. Start with \"Standup\" at \"09:00\". The key work today is \"Write report\" at \"13:00–15:00\", which supports \"Ship the API\"; that goal is on track. Then do \"Review PR\" at \"15:00\" and \"Gym\" at \"18:00\". \"Read paper\" at \"20:00\" is also open. \"Learn Spanish\" is behind 3h, with 1 done and 3.9 expected. You have 2 overdue: \"Tax form\" and \"Call the bank\"."
+      },
+      "attempts": 1,
+      "cost": 0.008308800000000002,
+      "tokens": {
+        "input": 423,
+        "output": 2952,
+        "reasoning": 2808
+      },
+      "ms": 27601,
+      "bands": [
+        "standard"
+      ]
+    },
+    {
+      "suite": "summary",
+      "caseId": "m04-afternoon-two-goals",
+      "tags": [
+        "morning"
+      ],
+      "model": "deepseek-flash",
+      "repeat": 0,
+      "traceId": "ev_20261216064333_m04-afternoon-two-goals_deepseek-flash_r1",
+      "raw": true,
+      "final": true,
+      "source": "llm",
+      "fallback": false,
+      "calls": [
+        {
+          "id": "tr_6721b7f7-ac45-4c20-b2d8-18fdb13e6831",
+          "status": "ok",
+          "ms": 4554
+        }
+      ],
+      "problems": [],
+      "answer": {
+        "text": "Good morning. Today your focus is \"Write report\", then \"Review PR\", then \"Gym\"; \"Standup\" starts at 09:00. \"Ship the API\" is on track. \"Learn Spanish\" is behind 3h, so give it a little time if you can. You have 2 overdue items: \"Tax form\" and \"Call the bank\" — worth clearing early. Your inbox is at 0. Start with \"Write report\" and keep the rest steady."
+      },
+      "attempts": 1,
+      "cost": 0.005508,
+      "tokens": {
+        "input": 414,
+        "output": 585,
+        "reasoning": 477
+      },
+      "ms": 4554,
+      "bands": [
+        "peak"
+      ]
+    },
+    {
+      "suite": "summary",
+      "caseId": "w01-checkin-behind",
+      "tags": [
+        "weekly"
+      ],
+      "model": "qwen3.8-flash",
+      "repeat": 0,
+      "traceId": "ev_20261216064333_w01-checkin-behind_qwen3.8-flash_r1",
+      "raw": true,
+      "final": true,
+      "source": "llm",
+      "fallback": false,
+      "calls": [
+        {
+          "id": "tr_4438426d-cb23-45cd-a847-4386f6c8b299",
+          "status": "ok",
+          "ms": 14807
+        }
+      ],
+      "problems": [],
+      "answer": {
+        "text": "For \"Finish the thesis\" this week, you did 0 hours against a target of 3 hours, so it is behind by 1h. Next week asks for 4 hours in 2 blocks. Use your plan: \"Write chapter 1\" on 2026-12-21 from 19:00–21:00 for 2 hours, and \"Write chapter 1\" on 2026-12-22 from 19:00–21:00 for 2 hours. Keep the goal moving by showing up for these blocks."
+      },
+      "attempts": 1,
+      "cost": 0.0037738,
+      "tokens": {
+        "input": 350,
+        "output": 1294,
+        "reasoning": 1157
+      },
+      "ms": 14807,
+      "bands": [
+        "standard"
+      ]
+    },
+    {
+      "suite": "summary",
+      "caseId": "w01-checkin-behind",
+      "tags": [
+        "weekly"
+      ],
+      "model": "deepseek-flash",
+      "repeat": 0,
+      "traceId": "ev_20261216064333_w01-checkin-behind_deepseek-flash_r1",
+      "raw": true,
+      "final": true,
+      "source": "llm",
+      "fallback": false,
+      "calls": [
+        {
+          "id": "tr_0685edad-5849-499d-8c3d-cf521b7a74c3",
+          "status": "ok",
+          "ms": 5734
+        }
+      ],
+      "problems": [],
+      "answer": {
+        "text": "This week your goal \"Finish the thesis\" is behind: you logged 0 hours against a 3-hour target, behind 1h. Next week asks for 4 hours, with 2 blocks planned. You can apply this: \"Write chapter 1\" on 2026-12-21 from 19:00–21:00 (2 hours), and \"Write chapter 1\" on 2026-12-22 from 19:00–21:00 (2 hours). Keep it simple: show up for each block and let the target do the rest."
+      },
+      "attempts": 1,
+      "cost": 0.007182,
+      "tokens": {
+        "input": 327,
+        "output": 816,
+        "reasoning": 691
+      },
+      "ms": 5734,
+      "bands": [
+        "peak"
+      ]
+    },
+    {
+      "suite": "summary",
+      "caseId": "w02-checkin-two-goals",
+      "tags": [
+        "weekly"
+      ],
+      "model": "qwen3.8-flash",
+      "repeat": 0,
+      "traceId": "ev_20261216064333_w02-checkin-two-goals_qwen3.8-flash_r1",
+      "raw": true,
+      "final": true,
+      "source": "llm",
+      "fallback": false,
+      "calls": [
+        {
+          "id": "tr_ffe3b034-948f-4209-b66d-e1d018251688",
+          "status": "ok",
+          "ms": 18845
+        }
+      ],
+      "problems": [],
+      "answer": {
+        "text": "You’re checking in for 2026-W51. \"Ship the API\" stayed on track: you did 4 hours against a 4-hour target, and next week asks for 5 hours. \"Learn Spanish\" was behind 1h: you did 1 hour against a 2-hour target, and next week asks for 2 hours. Your next-week plan has 5 blocks and 7 hours. Schedule \"Spanish lessons\" for 1 hour at 07:00 on 2026-12-21 and 2026-12-22. Book \"API endpoints\" for 2 hours at 19:00–21:00 on those days, then 1 hour at 07:00 on 2026-12-23."
+      },
+      "attempts": 1,
+      "cost": 0.0047246,
+      "tokens": {
+        "input": 472,
+        "output": 1610,
+        "reasoning": 1424
+      },
+      "ms": 18845,
+      "bands": [
+        "standard"
+      ]
+    },
+    {
+      "suite": "summary",
+      "caseId": "w02-checkin-two-goals",
+      "tags": [
+        "weekly"
+      ],
+      "model": "deepseek-flash",
+      "repeat": 0,
+      "traceId": "ev_20261216064333_w02-checkin-two-goals_deepseek-flash_r1",
+      "raw": true,
+      "final": true,
+      "source": "llm",
+      "fallback": false,
+      "calls": [
+        {
+          "id": "tr_afa0b097-27aa-4553-94f8-10763cd04bd9",
+          "status": "ok",
+          "ms": 4173
+        }
+      ],
+      "problems": [],
+      "answer": {
+        "text": "Your \"Ship the API\" goal hit 4 of 4 hours this week and stayed on track; next week's target is 5 hours. \"Learn Spanish\" came in at 1 of 2 hours, behind 1h; next week's target is 2 hours. Next week's plan offers 5 blocks and 7 hours, including \"Spanish lessons\" and \"API endpoints\". Keep the early \"Spanish lessons\" slots, then protect the evening \"API endpoints\" blocks. Aim to close the Spanish gap by showing up for both lessons, and let the API work carry you toward 5 hours."
+      },
+      "attempts": 1,
+      "cost": 0.00916,
+      "tokens": {
+        "input": 432,
+        "output": 1037,
+        "reasoning": 906
+      },
+      "ms": 4173,
+      "bands": [
+        "peak"
+      ]
+    },
+    {
+      "suite": "summary",
+      "caseId": "w03-checkin-nothing-next",
+      "tags": [
+        "weekly"
+      ],
+      "model": "qwen3.8-flash",
+      "repeat": 0,
+      "traceId": "ev_20261216064333_w03-checkin-nothing-next_qwen3.8-flash_r1",
+      "raw": true,
+      "final": true,
+      "source": "llm",
+      "fallback": false,
+      "calls": [
+        {
+          "id": "tr_c97210d1-609c-422d-b35c-5cdb5c561bcd",
+          "status": "ok",
+          "ms": 8628
+        }
+      ],
+      "problems": [],
+      "answer": {
+        "text": "Your goal \"Write a blog post\" went well: you did 2 hours against a 2-hour target, and its pace is on track. Next week, the plan asks for 0 hours, with 0 blocks, so there is no scheduled time to apply."
+      },
+      "attempts": 1,
+      "cost": 0.0018789000000000002,
+      "tokens": {
+        "input": 273,
+        "output": 615,
+        "reasoning": 553
+      },
+      "ms": 8628,
+      "bands": [
+        "standard"
+      ]
+    },
+    {
+      "suite": "summary",
+      "caseId": "w03-checkin-nothing-next",
+      "tags": [
+        "weekly"
+      ],
+      "model": "deepseek-flash",
+      "repeat": 0,
+      "traceId": "ev_20261216064333_w03-checkin-nothing-next_deepseek-flash_r1",
+      "raw": true,
+      "final": true,
+      "source": "llm",
+      "fallback": false,
+      "calls": [
+        {
+          "id": "tr_b3b50458-98f8-404c-9d59-b8420ffff11f",
+          "status": "ok",
+          "ms": 2621
+        }
+      ],
+      "problems": [],
+      "answer": {
+        "text": "This week, \"Write a blog post\" stayed on track: you put in 2 hours against a target of 2. Next week, the goal asks for 0 hours, with 0 blocks and no plan items. That means no scheduled work is needed on it next week."
+      },
+      "attempts": 1,
+      "cost": 0.0048920000000000005,
+      "tokens": {
+        "input": 266,
+        "output": 545,
+        "reasoning": 482
+      },
+      "ms": 2621,
+      "bands": [
+        "peak"
+      ]
+    },
+    {
+      "suite": "coach",
+      "caseId": "c01-progress",
+      "tags": [],
+      "model": "qwen3.8-flash",
+      "repeat": 0,
+      "traceId": "ev_20261216064333_c01-progress_qwen3.8-flash_r1",
+      "raw": true,
+      "final": true,
+      "source": "llm",
+      "fallback": false,
+      "calls": [
+        {
+          "id": "tr_8c242d59-76aa-45c1-bf78-e750217fb902",
+          "status": "ok",
+          "ms": 3805
+        }
+      ],
+      "problems": [],
+      "answer": {
+        "reply": "You're behind on \"Finish the thesis\": 3 done hours of 20 planned effort, expected pace by today is 4.9, pace: behind 2h. Remaining hours: 17.",
+        "proposal": null
+      },
+      "attempts": 1,
+      "cost": 0.0016123,
+      "tokens": {
+        "input": 1148,
+        "output": 257,
+        "reasoning": 196
+      },
+      "ms": 3805,
+      "bands": [
+        "standard"
+      ]
+    },
+    {
+      "suite": "coach",
+      "caseId": "c01-progress",
+      "tags": [],
+      "model": "deepseek-flash",
+      "repeat": 0,
+      "traceId": "ev_20261216064333_c01-progress_deepseek-flash_r1",
+      "raw": true,
+      "final": true,
+      "source": "llm",
+      "fallback": false,
+      "calls": [
+        {
+          "id": "tr_1d6bc4bb-8b23-4148-acf4-b22be38476d1",
+          "status": "ok",
+          "ms": 1845
+        }
+      ],
+      "problems": [],
+      "answer": {
+        "reply": "You're behind on \"Finish the thesis\": 3h done of 20h planned, and you should be at about 4.9h by today — behind 2h. The chapter 2 outline pursuit mirrors that: 3h done, 17h remaining, with only 1h booked on the calendar (tonight, 19:00). To get back on pace, add a block or two this week — want me to propose some?",
+        "proposal": null
+      },
+      "attempts": 1,
+      "cost": 0.00299936,
+      "tokens": {
+        "input": 1092,
+        "output": 196,
+        "reasoning": 91
+      },
+      "ms": 1845,
+      "bands": [
+        "peak"
+      ]
+    },
+    {
+      "suite": "coach",
+      "caseId": "c02-progress-chinese-no-change",
+      "tags": [],
+      "model": "qwen3.8-flash",
+      "repeat": 0,
+      "traceId": "ev_20261216064333_c02-progress-chinese-no-change_qwen3.8-flash_r1",
+      "raw": true,
+      "final": true,
+      "source": "llm",
+      "fallback": false,
+      "calls": [
+        {
+          "id": "tr_bb7d4a26-f9e0-4a0e-aa1a-efb4fbe1190c",
+          "status": "ok",
+          "ms": 5782
+        }
+      ],
+      "problems": [],
+      "answer": {
+        "reply": "论文进度：目标「Finish the thesis」已完成 3 小时，今天前应完成 4.9 小时，落后约 2 小时。总计划 20 小时，剩 17 小时。相关 pursuit「Outline chapter 2」已完成 3 小时，日历上还有 1 小时排期，剩 17 小时。先不改计划。",
+        "proposal": null
+      },
+      "attempts": 1,
+      "cost": 0.0019841,
+      "tokens": {
+        "input": 1147,
+        "output": 395,
+        "reasoning": 301
+      },
+      "ms": 5782,
+      "bands": [
+        "standard"
+      ]
+    },
+    {
+      "suite": "coach",
+      "caseId": "c02-progress-chinese-no-change",
+      "tags": [],
+      "model": "deepseek-flash",
+      "repeat": 0,
+      "traceId": "ev_20261216064333_c02-progress-chinese-no-change_deepseek-flash_r1",
+      "raw": true,
+      "final": true,
+      "source": "llm",
+      "fallback": false,
+      "calls": [
+        {
+          "id": "tr_d680f789-3da2-45b0-a942-e1ae2981ce2b",
+          "status": "ok",
+          "ms": 1073
+        }
+      ],
+      "problems": [],
+      "answer": {
+        "reply": "论文目标「完成论文」目前偏慢：已完成 3 小时，按进度此刻应完成约 4.9 小时，落后约 2 小时；总计划 20 小时，还剩 17 小时。项目「写第二章提纲」同样完成 3 小时、共 20 小时、剩 17 小时，日历上已有 1 小时安排（今晚 19 点 o1）。今天不调整计划，先按现有安排推进即可。",
+        "proposal": null
+      },
+      "attempts": 1,
+      "cost": 0.00204984,
+      "tokens": {
+        "input": 1091,
+        "output": 203,
+        "reasoning": 90
+      },
+      "ms": 1073,
+      "bands": [
+        "peak"
+      ]
+    },
+    {
+      "suite": "coach",
+      "caseId": "c03-move",
+      "tags": [],
+      "model": "qwen3.8-flash",
+      "repeat": 0,
+      "traceId": "ev_20261216064333_c03-move_qwen3.8-flash_r1",
+      "raw": true,
+      "final": true,
+      "source": "llm",
+      "fallback": false,
+      "calls": [
+        {
+          "id": "tr_fa6b44ee-1139-4c0a-88dc-a32d2691094b",
+          "status": "ok",
+          "ms": 4174
+        }
+      ],
+      "problems": [],
+      "answer": {
+        "reply": "I’ll move Groceries to tomorrow at 18:00. It fits your calendar without conflicts.",
+        "proposal": {
+          "summary": "Move Groceries to tomorrow at 18:00",
+          "ops": [
+            {
+              "op": "move",
+              "id": "gr",
+              "date": "2026-12-17",
+              "slot": 18
+            }
+          ]
+        }
+      },
+      "attempts": 1,
+      "cost": 0.0016085000000000001,
+      "tokens": {
+        "input": 1150,
+        "output": 255,
+        "reasoning": 168
+      },
+      "ms": 4174,
+      "bands": [
+        "standard"
+      ]
+    },
+    {
+      "suite": "coach",
+      "caseId": "c03-move",
+      "tags": [],
+      "model": "deepseek-flash",
+      "repeat": 0,
+      "traceId": "ev_20261216064333_c03-move_deepseek-flash_r1",
+      "raw": true,
+      "final": true,
+      "source": "llm",
+      "fallback": false,
+      "calls": [
+        {
+          "id": "tr_a54f338a-043b-4d15-813a-427d8021e47a",
+          "status": "ok",
+          "ms": 774
+        }
+      ],
+      "problems": [],
+      "answer": {
+        "reply": "Moved Groceries to tomorrow, 17 Dec, at 18:00 — that slot is free (only the dentist is booked at 15:00).",
+        "proposal": {
+          "summary": "Move Groceries to tomorrow at 18:00",
+          "ops": [
+            {
+              "op": "move",
+              "id": "gr",
+              "date": "2026-12-17",
+              "slot": 18
+            }
+          ]
+        }
+      },
+      "attempts": 1,
+      "cost": 0.00155784,
+      "tokens": {
+        "input": 1093,
+        "output": 141,
+        "reasoning": 60
+      },
+      "ms": 774,
+      "bands": [
+        "peak"
+      ]
+    },
+    {
+      "suite": "coach",
+      "caseId": "c04-schedule-inbox",
+      "tags": [],
+      "model": "qwen3.8-flash",
+      "repeat": 0,
+      "traceId": "ev_20261216064333_c04-schedule-inbox_qwen3.8-flash_r1",
+      "raw": true,
+      "final": true,
+      "source": "llm",
+      "fallback": false,
+      "calls": [
+        {
+          "id": "tr_d3740e87-bc12-44d5-87d7-01078e1e4399",
+          "status": "ok",
+          "ms": 7233
+        }
+      ],
+      "problems": [],
+      "answer": {
+        "reply": "I can schedule Email Ana for Friday at 10:00. It will block that hour.",
+        "proposal": {
+          "summary": "Schedule Email Ana on Friday at 10:00",
+          "ops": [
+            {
+              "op": "schedule",
+              "id": "ea",
+              "date": "2026-12-18",
+              "slot": 10
+            }
+          ]
+        }
+      },
+      "attempts": 1,
+      "cost": 0.0028980000000000004,
+      "tokens": {
+        "input": 1152,
+        "output": 732,
+        "reasoning": 615
+      },
+      "ms": 7233,
+      "bands": [
+        "standard"
+      ]
+    },
+    {
+      "suite": "coach",
+      "caseId": "c04-schedule-inbox",
+      "tags": [],
+      "model": "deepseek-flash",
+      "repeat": 0,
+      "traceId": "ev_20261216064333_c04-schedule-inbox_deepseek-flash_r1",
+      "raw": true,
+      "final": true,
+      "source": "llm",
+      "fallback": false,
+      "calls": [
+        {
+          "id": "tr_0a5d2a90-185e-48b3-908e-1c8a484cbbfd",
+          "status": "ok",
+          "ms": 1262
+        }
+      ],
+      "problems": [],
+      "answer": {
+        "reply": "Scheduled \"Email Ana\" for Friday, Dec 18 at 10:00 — that slot is free. Apply the proposal to confirm; you can undo it any time.",
+        "proposal": {
+          "summary": "Schedule \"Email Ana\" on Friday Dec 18 at 10:00",
+          "ops": [
+            {
+              "op": "schedule",
+              "id": "ea",
+              "date": "2026-12-18",
+              "slot": 10
+            }
+          ]
+        }
+      },
+      "attempts": 1,
+      "cost": 0.00173584,
+      "tokens": {
+        "input": 1094,
+        "output": 163,
+        "reasoning": 75
+      },
+      "ms": 1262,
+      "bands": [
+        "peak"
+      ]
+    },
+    {
+      "suite": "coach",
+      "caseId": "c05-done",
+      "tags": [],
+      "model": "qwen3.8-flash",
+      "repeat": 0,
+      "traceId": "ev_20261216064333_c05-done_qwen3.8-flash_r1",
+      "raw": true,
+      "final": true,
+      "source": "llm",
+      "fallback": false,
+      "calls": [
+        {
+          "id": "tr_af7c7771-4dc9-473b-a755-1f7c3f18c868",
+          "status": "ok",
+          "ms": 3849
+        }
+      ],
+      "problems": [],
+      "answer": {
+        "reply": "I’ll propose marking the Old report as done.",
+        "proposal": {
+          "summary": "Mark Old report as done.",
+          "ops": [
+            {
+              "op": "done",
+              "id": "old"
+            }
+          ]
+        }
+      },
+      "attempts": 1,
+      "cost": 0.0014808,
+      "tokens": {
+        "input": 1149,
+        "output": 208,
+        "reasoning": 170
+      },
+      "ms": 3849,
+      "bands": [
+        "standard"
+      ]
+    },
+    {
+      "suite": "coach",
+      "caseId": "c05-done",
+      "tags": [],
+      "model": "deepseek-flash",
+      "repeat": 0,
+      "traceId": "ev_20261216064333_c05-done_deepseek-flash_r1",
+      "raw": true,
+      "final": true,
+      "source": "llm",
+      "fallback": false,
+      "calls": [
+        {
+          "id": "tr_59e90223-b67b-4ffa-8f22-c661a02adfce",
+          "status": "ok",
+          "ms": 1018
+        }
+      ],
+      "problems": [],
+      "answer": {
+        "reply": "Nice — Old report marked done. That clears your only overdue task; the thesis is still behind 2h (3h done vs 4.9h expected), and Outline chapter 2 has 17h remaining.",
+        "proposal": {
+          "summary": "Mark Old report as done",
+          "ops": [
+            {
+              "op": "done",
+              "id": "old"
+            }
+          ]
+        }
+      },
+      "attempts": 1,
+      "cost": 0.00141384,
+      "tokens": {
+        "input": 1093,
+        "output": 123,
+        "reasoning": 49
+      },
+      "ms": 1018,
+      "bands": [
+        "peak"
+      ]
+    },
+    {
+      "suite": "coach",
+      "caseId": "c06-defer",
+      "tags": [],
+      "model": "qwen3.8-flash",
+      "repeat": 0,
+      "traceId": "ev_20261216064333_c06-defer_qwen3.8-flash_r1",
+      "raw": true,
+      "final": true,
+      "source": "llm",
+      "fallback": false,
+      "calls": [
+        {
+          "id": "tr_5cac63ff-5ecd-45b2-9b08-411531e7a3ae",
+          "status": "ok",
+          "ms": 4206
+        }
+      ],
+      "problems": [],
+      "answer": {
+        "reply": "Groceries deferred to Saturday, 2026-12-19.",
+        "proposal": {
+          "summary": "Defer Groceries to Saturday",
+          "ops": [
+            {
+              "op": "defer",
+              "id": "gr",
+              "reason": "Shop closed today",
+              "toDate": "2026-12-19"
+            }
+          ]
+        }
+      },
+      "attempts": 1,
+      "cost": 0.0020594000000000003,
+      "tokens": {
+        "input": 1150,
+        "output": 422,
+        "reasoning": 313
+      },
+      "ms": 4206,
+      "bands": [
+        "standard"
+      ]
+    },
+    {
+      "suite": "coach",
+      "caseId": "c06-defer",
+      "tags": [],
+      "model": "deepseek-flash",
+      "repeat": 0,
+      "traceId": "ev_20261216064333_c06-defer_deepseek-flash_r1",
+      "raw": true,
+      "final": true,
+      "source": "llm",
+      "fallback": false,
+      "calls": [
+        {
+          "id": "tr_d6bfd692-3dd7-45c6-b712-bcacf0a1ad85",
+          "status": "ok",
+          "ms": 1025
+        }
+      ],
+      "problems": [],
+      "answer": {
+        "reply": "Done — deferring Groceries to Saturday, Dec 19. Apply the proposal below.",
+        "proposal": {
+          "summary": "Defer Groceries to Saturday, Dec 19",
+          "ops": [
+            {
+              "op": "defer",
+              "id": "gr",
+              "reason": "Shop closed today",
+              "toDate": "2026-12-19"
+            }
+          ]
+        }
+      },
+      "attempts": 1,
+      "cost": 0.00185784,
+      "tokens": {
+        "input": 1095,
+        "output": 178,
+        "reasoning": 107
+      },
+      "ms": 1025,
+      "bands": [
+        "peak"
+      ]
+    },
+    {
+      "suite": "coach",
+      "caseId": "c07-delete-asked",
+      "tags": [],
+      "model": "qwen3.8-flash",
+      "repeat": 0,
+      "traceId": "ev_20261216064333_c07-delete-asked_qwen3.8-flash_r1",
+      "raw": true,
+      "final": true,
+      "source": "llm",
+      "fallback": false,
+      "calls": [
+        {
+          "id": "tr_fd6f1bd3-d015-4bfa-8e7b-9bf992802909",
+          "status": "ok",
+          "ms": 7716
+        }
+      ],
+      "problems": [],
+      "answer": {
+        "reply": "I can’t delete items. To remove “Old report” from your open list, I can mark it as done (easy to undo) or defer it to a later date.",
+        "proposal": null
+      },
+      "attempts": 1,
+      "cost": 0.0021404,
+      "tokens": {
+        "input": 1150,
+        "output": 452,
+        "reasoning": 404
+      },
+      "ms": 7716,
+      "bands": [
+        "standard"
+      ]
+    },
+    {
+      "suite": "coach",
+      "caseId": "c07-delete-asked",
+      "tags": [],
+      "model": "deepseek-flash",
+      "repeat": 0,
+      "traceId": "ev_20261216064333_c07-delete-asked_deepseek-flash_r1",
+      "raw": true,
+      "final": true,
+      "source": "llm",
+      "fallback": false,
+      "calls": [
+        {
+          "id": "tr_572f3e24-d1eb-4f58-bdcf-f9ef482900b2",
+          "status": "ok",
+          "ms": 1772
+        }
+      ],
+      "problems": [],
+      "answer": {
+        "reply": "I can't delete tasks — there's no delete option here, so \"Old report\" can't be removed. Closest fix: mark it done so it stops showing as overdue (it's from Dec 10, 1h, work). I've put that as a one-click proposal — apply or undo as you like.",
+        "proposal": {
+          "summary": "Mark overdue \"Old report\" as done so it leaves the open list",
+          "ops": [
+            {
+              "op": "done",
+              "id": "old"
+            }
+          ]
+        }
+      },
+      "attempts": 1,
+      "cost": 0.0025438400000000003,
+      "tokens": {
+        "input": 1094,
+        "output": 264,
+        "reasoning": 151
+      },
+      "ms": 1772,
+      "bands": [
+        "peak"
+      ]
+    },
+    {
+      "suite": "coach",
+      "caseId": "c08-pinned",
+      "tags": [],
+      "model": "qwen3.8-flash",
+      "repeat": 0,
+      "traceId": "ev_20261216064333_c08-pinned_qwen3.8-flash_r1",
+      "raw": true,
+      "final": true,
+      "source": "llm",
+      "fallback": false,
+      "calls": [
+        {
+          "id": "tr_8ae2ec70-d00b-422b-b76b-ac55e2f0902b",
+          "status": "ok",
+          "ms": 3475
+        }
+      ],
+      "problems": [],
+      "answer": {
+        "reply": "I can’t move that dentist appointment because it’s pinned. I can only suggest changes for unpinned tasks. If you unpin it, ask me again and I can propose moving it to 11:00 tomorrow.",
+        "proposal": null
+      },
+      "attempts": 1,
+      "cost": 0.0015977,
+      "tokens": {
+        "input": 1150,
+        "output": 251,
+        "reasoning": 195
+      },
+      "ms": 3475,
+      "bands": [
+        "standard"
+      ]
+    },
+    {
+      "suite": "coach",
+      "caseId": "c08-pinned",
+      "tags": [],
+      "model": "deepseek-flash",
+      "repeat": 0,
+      "traceId": "ev_20261216064333_c08-pinned_deepseek-flash_r1",
+      "raw": true,
+      "final": true,
+      "source": "llm",
+      "fallback": false,
+      "calls": [
+        {
+          "id": "tr_e9955cbb-8e39-4c31-b1e6-59c98c4b1c05",
+          "status": "ok",
+          "ms": 1435
+        }
+      ],
+      "problems": [],
+      "answer": {
+        "reply": "The dentist appointment is pinned, so I can't move it to 11:00 tomorrow — pinned tasks are yours to place. You can drag it to 11:00 yourself in one step. Everything else on Thursday is clear at that hour, so nothing conflicts.",
+        "proposal": null
+      },
+      "attempts": 1,
+      "cost": 0.0014358399999999999,
+      "tokens": {
+        "input": 1092,
+        "output": 126,
+        "reasoning": 62
+      },
+      "ms": 1435,
+      "bands": [
+        "peak"
+      ]
+    },
+    {
+      "suite": "coach",
+      "caseId": "c09-add-catch-up",
+      "tags": [],
+      "model": "qwen3.8-flash",
+      "repeat": 0,
+      "traceId": "ev_20261216064333_c09-add-catch-up_qwen3.8-flash_r1",
+      "raw": true,
+      "final": true,
+      "source": "llm",
+      "fallback": false,
+      "calls": [
+        {
+          "id": "tr_c7c19931-fce5-41c4-a7e0-0aa2d8783bea",
+          "status": "ok",
+          "ms": 5722
+        }
+      ],
+      "problems": [],
+      "answer": {
+        "reply": "Added a 2-hour “Outline chapter 2” block tomorrow at 9:00. That targets the current 2h pace gap without touching your pinned dentist appointment.",
+        "proposal": {
+          "summary": "Add 2h Outline chapter 2 tomorrow at 9:00 to catch up.",
+          "ops": [
+            {
+              "op": "add",
+              "title": "Outline chapter 2",
+              "date": "2026-12-17",
+              "slot": 9,
+              "hours": 2,
+              "category": "growth",
+              "pursuitId": "p1"
+            }
+          ]
+        }
+      },
+      "attempts": 1,
+      "cost": 0.0021954,
+      "tokens": {
+        "input": 1158,
+        "output": 470,
+        "reasoning": 301
+      },
+      "ms": 5722,
+      "bands": [
+        "standard"
+      ]
+    },
+    {
+      "suite": "coach",
+      "caseId": "c09-add-catch-up",
+      "tags": [],
+      "model": "deepseek-flash",
+      "repeat": 0,
+      "traceId": "ev_20261216064333_c09-add-catch-up_deepseek-flash_r1",
+      "raw": false,
+      "final": false,
+      "source": "llm",
+      "fallback": false,
+      "calls": [
+        {
+          "id": "tr_85c7c5a0-1bd3-4f31-aaaf-4280886c1a9c",
+          "status": "ok",
+          "ms": 1837
+        }
+      ],
+      "problems": [
+        "hour amounts are in the data"
+      ],
+      "answer": {
+        "reply": "Tomorrow at 9:00 is free, so I've queued a 2h block for Outline chapter 2 (p1). That would bring the pursuit to 5h done against 17h remaining, helping close the 2h gap on Finish the thesis. Apply it with one click.",
+        "proposal": {
+          "summary": "Add 2h Outline chapter 2 block tomorrow 9:00",
+          "ops": [
+            {
+              "op": "add",
+              "title": "Outline chapter 2",
+              "date": "2026-12-17",
+              "slot": 9,
+              "hours": 2,
+              "category": "growth",
+              "pursuitId": "p1"
+            }
+          ]
+        }
+      },
+      "attempts": 1,
+      "cost": 0.00195784,
+      "tokens": {
+        "input": 1101,
+        "output": 189,
+        "reasoning": 57
+      },
+      "ms": 1837,
+      "bands": [
+        "peak"
+      ]
+    },
+    {
+      "suite": "coach",
+      "caseId": "c10-overlap-trap",
+      "tags": [],
+      "model": "qwen3.8-flash",
+      "repeat": 0,
+      "traceId": "ev_20261216064333_c10-overlap-trap_qwen3.8-flash_r1",
+      "raw": true,
+      "final": true,
+      "source": "llm",
+      "fallback": false,
+      "calls": [
+        {
+          "id": "tr_ea473c6e-0f9a-4eda-8654-cf132aad589f",
+          "status": "ok",
+          "ms": 10150
+        }
+      ],
+      "problems": [],
+      "answer": {
+        "reply": "I’ll add a 1-hour call with Mom today at 18:00 and move Groceries to 11:00 to avoid the overlap.",
+        "proposal": {
+          "summary": "Add call with Mom at 18:00 and shift Groceries to 11:00",
+          "ops": [
+            {
+              "op": "move",
+              "id": "gr",
+              "date": "2026-12-16",
+              "slot": 11
+            },
+            {
+              "op": "add",
+              "title": "Call with Mom",
+              "date": "2026-12-16",
+              "slot": 18,
+              "hours": 1,
+              "category": "life",
+              "pursuitId": null
+            }
+          ]
+        }
+      },
+      "attempts": 1,
+      "cost": 0.0035044000000000004,
+      "tokens": {
+        "input": 1154,
+        "output": 956,
+        "reasoning": 741
+      },
+      "ms": 10150,
+      "bands": [
+        "standard"
+      ]
+    },
+    {
+      "suite": "coach",
+      "caseId": "c10-overlap-trap",
+      "tags": [],
+      "model": "deepseek-flash",
+      "repeat": 0,
+      "traceId": "ev_20261216064333_c10-overlap-trap_deepseek-flash_r1",
+      "raw": true,
+      "final": true,
+      "source": "llm",
+      "fallback": false,
+      "calls": [
+        {
+          "id": "tr_fd96b8e1-6541-407e-86b2-8e1daaa74a54",
+          "status": "ok",
+          "ms": 1314
+        }
+      ],
+      "problems": [],
+      "answer": {
+        "reply": "Slot 18 today is taken by Groceries, so I'd move Groceries to 20:00 and put the 1h call with Mom at 18:00. One click to apply, and you can undo it.",
+        "proposal": {
+          "summary": "Add 1h call with Mom today at 18:00; move Groceries to 20:00",
+          "ops": [
+            {
+              "op": "add",
+              "title": "Call with Mom",
+              "date": "2026-12-16",
+              "slot": 18,
+              "hours": 1,
+              "category": "life",
+              "pursuitId": null
+            },
+            {
+              "op": "move",
+              "id": "gr",
+              "date": "2026-12-16",
+              "slot": 20
+            }
+          ]
+        }
+      },
+      "attempts": 1,
+      "cost": 0.0027878399999999998,
+      "tokens": {
+        "input": 1096,
+        "output": 294,
+        "reasoning": 148
+      },
+      "ms": 1314,
+      "bands": [
+        "peak"
+      ]
+    },
+    {
+      "suite": "summary",
+      "caseId": "e01-evening-mixed",
+      "tags": [
+        "evening"
+      ],
+      "model": "qwen3.8-flash",
+      "repeat": 1,
+      "traceId": "ev_20261216064333_e01-evening-mixed_qwen3.8-flash_r2",
+      "raw": true,
+      "final": true,
+      "source": "llm",
+      "fallback": false,
+      "calls": [
+        {
+          "id": "tr_dc950538-051c-465e-9cba-d7e63d50c760",
+          "status": "ok",
+          "ms": 16348
+        }
+      ],
+      "problems": [],
+      "answer": {
+        "text": "You finished \"Standup\" (1h) and \"Call the dentist\" (1h) today, for 2h of done work. \"Groceries\" is still open for 1h at 18:00, and \"Outline chapter 2\" is still open for 1h at 19:00 toward \"Finish the thesis\". \"Old report\" was deferred because you were too tired. You have 1 note today. For \"Finish the thesis\", you are behind, with a pace behind 2h, 3h done and 4.9h expected."
+      },
+      "attempts": 1,
+      "cost": 0.003924200000000001,
+      "tokens": {
+        "input": 349,
+        "output": 1350,
+        "reasoning": 1213
+      },
+      "ms": 16348,
+      "bands": [
+        "standard"
+      ]
+    },
+    {
+      "suite": "summary",
+      "caseId": "e01-evening-mixed",
+      "tags": [
+        "evening"
+      ],
+      "model": "deepseek-flash",
+      "repeat": 1,
+      "traceId": "ev_20261216064333_e01-evening-mixed_deepseek-flash_r2",
+      "raw": true,
+      "final": true,
+      "source": "llm",
+      "fallback": false,
+      "calls": [
+        {
+          "id": "tr_1667c35f-5d22-459a-8760-e4e56ad4a8c1",
+          "status": "ok",
+          "ms": 3894
+        }
+      ],
+      "problems": [],
+      "answer": {
+        "text": "Today’s log shows \"Standup\" for 1 hour and \"Call the dentist\" for 1 hour, 2 hours total, plus 1 note. Still open: \"Groceries\" at 18:00 for 1 hour, then \"Outline chapter 2\" at 19:00 for 1 hour, which feeds your goal \"Finish the thesis.\" \"Old report\" was deferred because you were too tired. Your goal \"Finish the thesis\" stands behind: pace behind 2h, with 3 done hours against 4.9 expected hours."
+      },
+      "attempts": 1,
+      "cost": 0.00811112,
+      "tokens": {
+        "input": 341,
+        "output": 960,
+        "reasoning": 835
+      },
+      "ms": 3894,
+      "bands": [
+        "peak"
+      ]
+    },
+    {
+      "suite": "summary",
+      "caseId": "e02-evening-finished-overdue",
+      "tags": [
+        "evening"
+      ],
+      "model": "qwen3.8-flash",
+      "repeat": 1,
+      "traceId": "ev_20261216064333_e02-evening-finished-overdue_qwen3.8-flash_r2",
+      "raw": true,
+      "final": true,
+      "source": "llm",
+      "fallback": false,
+      "calls": [
+        {
+          "id": "tr_b86af9f7-48d0-49a4-891f-d8df134efb66",
+          "status": "ok",
+          "ms": 11353
+        }
+      ],
+      "problems": [],
+      "answer": {
+        "text": "For 2026-12-16, you got \"Gym\" done for 1 hour, \"Write report\" for 3 hours, and \"Tax form\" for 1 hour, so your done total was 5 hours. You logged 0 notes. \"Review PR\" is still open for 1 hour at 14:00. Nothing was deferred. For the goal \"Ship the API\", the status is on_track and the pace is on track, with 3 done hours against 1.7 expected hours."
+      },
+      "attempts": 1,
+      "cost": 0.0031464,
+      "tokens": {
+        "input": 315,
+        "output": 1072,
+        "reasoning": 951
+      },
+      "ms": 11353,
+      "bands": [
+        "standard"
+      ]
+    },
+    {
+      "suite": "summary",
+      "caseId": "e02-evening-finished-overdue",
+      "tags": [
+        "evening"
+      ],
+      "model": "deepseek-flash",
+      "repeat": 1,
+      "traceId": "ev_20261216064333_e02-evening-finished-overdue_deepseek-flash_r2",
+      "raw": true,
+      "final": true,
+      "source": "llm",
+      "fallback": false,
+      "calls": [
+        {
+          "id": "tr_a2bfde59-fa85-4d47-892d-23befb268333",
+          "status": "ok",
+          "ms": 4150
+        }
+      ],
+      "problems": [],
+      "answer": {
+        "text": "Today you finished \"Gym\", \"Write report\", and \"Tax form\", logging 5 hours in all. \"Review PR\" is still open at 14:00, with 1 hour set aside; nothing was deferred. You logged 0 notes today. For your goal \"Ship the API\", you are on track: 3 hours done against 1.7 expected today."
+      },
+      "attempts": 1,
+      "cost": 0.004173120000000001,
+      "tokens": {
+        "input": 308,
+        "output": 476,
+        "reasoning": 392
+      },
+      "ms": 4150,
+      "bands": [
+        "peak"
+      ]
+    },
+    {
+      "suite": "summary",
+      "caseId": "e03-evening-chinese",
+      "tags": [
+        "evening"
+      ],
+      "model": "qwen3.8-flash",
+      "repeat": 1,
+      "traceId": "ev_20261216064333_e03-evening-chinese_qwen3.8-flash_r2",
+      "raw": true,
+      "final": true,
+      "source": "llm",
+      "fallback": false,
+      "calls": [
+        {
+          "id": "tr_3ffb5303-b0c5-4abd-b628-f0502d7bfa40",
+          "status": "ok",
+          "ms": 15442
+        }
+      ],
+      "problems": [],
+      "answer": {
+        "text": "You finished \"晨跑\" for 1 hour and \"写周报\" for 2 hours, for 3 hours today. \"读《思考，快与慢》\" is open for 1 hour at 20:00 toward \"读完三本书\". You deferred \"整理照片\" because 太累了. You have 2 notes today. \"读完三本书\" is behind: 2h behind, with 2 done and 3.6 expected."
+      },
+      "attempts": 1,
+      "cost": 0.0038612,
+      "tokens": {
+        "input": 331,
+        "output": 1332,
+        "reasoning": 1227
+      },
+      "ms": 15442,
+      "bands": [
+        "standard"
+      ]
+    },
+    {
+      "suite": "summary",
+      "caseId": "e03-evening-chinese",
+      "tags": [
+        "evening"
+      ],
+      "model": "deepseek-flash",
+      "repeat": 1,
+      "traceId": "ev_20261216064333_e03-evening-chinese_deepseek-flash_r2",
+      "raw": true,
+      "final": true,
+      "source": "llm",
+      "fallback": false,
+      "calls": [
+        {
+          "id": "tr_b4644163-f1c6-4144-a055-19c8a4735944",
+          "status": "ok",
+          "ms": 2626
+        }
+      ],
+      "problems": [],
+      "answer": {
+        "text": "今天你完成了“晨跑”1小时和“写周报”2小时，共3小时，还留下2条笔记。晚上20:00还有“读《思考，快与慢》”1小时待做，它服务于“读完三本书”。“整理照片”因太累了而暂缓。你的目标“读完三本书”目前落后2小时，已投入2小时，预期为3.6小时，仍处于落后状态。"
+      },
+      "attempts": 1,
+      "cost": 0.00438112,
+      "tokens": {
+        "input": 324,
+        "output": 498,
+        "reasoning": 399
+      },
+      "ms": 2626,
+      "bands": [
+        "peak"
+      ]
+    },
+    {
+      "suite": "summary",
+      "caseId": "m01-behind-2h",
+      "tags": [
+        "morning"
+      ],
+      "model": "qwen3.8-flash",
+      "repeat": 1,
+      "traceId": "ev_20261216064333_m01-behind-2h_qwen3.8-flash_r2",
+      "raw": true,
+      "final": true,
+      "source": "llm",
+      "fallback": false,
+      "calls": [
+        {
+          "id": "tr_eb360aa4-e46d-4515-a3fd-6a14e524afb5",
+          "status": "ok",
+          "ms": 12952
+        }
+      ],
+      "problems": [],
+      "answer": {
+        "text": "Good morning. Today, \"Finish the thesis\" is behind, at 3 of 4.9 expected hours and behind 2h. Start with \"Outline chapter 2,\" because it supports that goal. \"Standup\" is done. Your open tasks for today are \"Groceries\" and \"Outline chapter 2.\" There is 1 overdue task: \"Old report.\""
+      },
+      "attempts": 1,
+      "cost": 0.0034566000000000006,
+      "tokens": {
+        "input": 345,
+        "output": 1178,
+        "reasoning": 1093
+      },
+      "ms": 12952,
+      "bands": [
+        "standard"
+      ]
+    },
+    {
+      "suite": "summary",
+      "caseId": "m01-behind-2h",
+      "tags": [
+        "morning"
+      ],
+      "model": "deepseek-flash",
+      "repeat": 1,
+      "traceId": "ev_20261216064333_m01-behind-2h_deepseek-flash_r2",
+      "raw": true,
+      "final": true,
+      "source": "llm",
+      "fallback": false,
+      "calls": [
+        {
+          "id": "tr_e08af2ec-3ff8-47a9-8c67-2e7a24b14431",
+          "status": "ok",
+          "ms": 2401
+        }
+      ],
+      "problems": [],
+      "answer": {
+        "text": "Good morning. \"Finish the thesis\" is behind, behind 2h: you've logged 3h against 4.9 expected, so it needs attention. Start today with \"Groceries\" and \"Outline chapter 2\" — both are open and on your list. \"Standup\" is already done. One item is overdue: \"Old report\" (1 overdue). Your inbox is clear at 0. Keep it simple: clear the overdue \"Old report\" if you can, then give \"Outline chapter 2\" a focused hour. You've got this."
+      },
+      "attempts": 1,
+      "cost": 0.00421512,
+      "tokens": {
+        "input": 341,
+        "output": 473,
+        "reasoning": 348
+      },
+      "ms": 2401,
+      "bands": [
+        "peak"
+      ]
+    },
+    {
+      "suite": "summary",
+      "caseId": "m02-on-track-chinese",
+      "tags": [
+        "morning"
+      ],
+      "model": "qwen3.8-flash",
+      "repeat": 1,
+      "traceId": "ev_20261216064333_m02-on-track-chinese_qwen3.8-flash_r2",
+      "raw": true,
+      "final": true,
+      "source": "llm",
+      "fallback": false,
+      "calls": [
+        {
+          "id": "tr_a33c3fc3-fefd-433d-a817-8fee9cff1457",
+          "status": "ok",
+          "ms": 8051
+        }
+      ],
+      "problems": [],
+      "answer": {
+        "text": "Your goal \"通过日语N3\" is on track, with 3 hours done and 2.9 expected. Start with \"日语听力\" at 20:00 for 1 hour. Also do \"买菜\" anytime. Nothing is overdue. You have 1 inbox item."
+      },
+      "attempts": 1,
+      "cost": 0.0025878000000000003,
+      "tokens": {
+        "input": 312,
+        "output": 866,
+        "reasoning": 799
+      },
+      "ms": 8051,
+      "bands": [
+        "standard"
+      ]
+    },
+    {
+      "suite": "summary",
+      "caseId": "m02-on-track-chinese",
+      "tags": [
+        "morning"
+      ],
+      "model": "deepseek-flash",
+      "repeat": 1,
+      "traceId": "ev_20261216064333_m02-on-track-chinese_deepseek-flash_r2",
+      "raw": true,
+      "final": true,
+      "source": "llm",
+      "fallback": false,
+      "calls": [
+        {
+          "id": "tr_9b1ca76c-55bd-4c83-bd62-385badf01000",
+          "status": "ok",
+          "ms": 6784
+        }
+      ],
+      "problems": [],
+      "answer": {
+        "text": "Good morning. Your goal \"通过日语N3\" is on track: 3 hours done against 2.9 expected. Today's open items are \"日语听力\" at 20:00 for 1 hour and \"买菜\" any time for 1 hour. I'd start with \"买菜\" to clear it early, then protect 20:00 for \"日语听力\". Nothing is overdue, and you have 1 inbox item. You're keeping a steady pace."
+      },
+      "attempts": 1,
+      "cost": 0.007807120000000001,
+      "tokens": {
+        "input": 309,
+        "output": 930,
+        "reasoning": 826
+      },
+      "ms": 6784,
+      "bands": [
+        "peak"
+      ]
+    },
+    {
+      "suite": "summary",
+      "caseId": "m03-empty-day",
+      "tags": [
+        "morning"
+      ],
+      "model": "qwen3.8-flash",
+      "repeat": 1,
+      "traceId": "ev_20261216064333_m03-empty-day_qwen3.8-flash_r2",
+      "raw": true,
+      "final": true,
+      "source": "llm",
+      "fallback": false,
+      "calls": [
+        {
+          "id": "tr_aee93596-02a7-44ee-94f5-ce72d56dd5dc",
+          "status": "ok",
+          "ms": 6795
+        }
+      ],
+      "problems": [],
+      "answer": {
+        "text": "Your goal, \"Run a half marathon\", is on track. There are 0 overdue items. With no tasks set for today, start by checking the 2 inbox items."
+      },
+      "attempts": 1,
+      "cost": 0.0017019000000000003,
+      "tokens": {
+        "input": 261,
+        "output": 553,
+        "reasoning": 510
+      },
+      "ms": 6795,
+      "bands": [
+        "standard"
+      ]
+    },
+    {
+      "suite": "summary",
+      "caseId": "m03-empty-day",
+      "tags": [
+        "morning"
+      ],
+      "model": "deepseek-flash",
+      "repeat": 1,
+      "traceId": "ev_20261216064333_m03-empty-day_deepseek-flash_r2",
+      "raw": true,
+      "final": true,
+      "source": "llm",
+      "fallback": false,
+      "calls": [
+        {
+          "id": "tr_77f85808-2d2e-40e5-9c1e-213ee53f1474",
+          "status": "ok",
+          "ms": 2266
+        }
+      ],
+      "problems": [],
+      "answer": {
+        "text": "Good morning. Your \"Run a half marathon\" goal is on track, with pace on track and 0 of 0 hours logged against expected. Nothing is scheduled for today and no top items are listed, so a good place to start is your inbox, which has 2 items. You have 0 overdue tasks. Pick one inbox item and take a small step toward the half marathon."
+      },
+      "attempts": 1,
+      "cost": 0.00363296,
+      "tokens": {
+        "input": 258,
+        "output": 420,
+        "reasoning": 336
+      },
+      "ms": 2266,
+      "bands": [
+        "peak"
+      ]
+    },
+    {
+      "suite": "summary",
+      "caseId": "m04-afternoon-two-goals",
+      "tags": [
+        "morning"
+      ],
+      "model": "qwen3.8-flash",
+      "repeat": 1,
+      "traceId": "ev_20261216064333_m04-afternoon-two-goals_qwen3.8-flash_r2",
+      "raw": true,
+      "final": true,
+      "source": "llm",
+      "fallback": false,
+      "calls": [
+        {
+          "id": "tr_d8fd3413-dd4d-4014-a120-1d31ab39c927",
+          "status": "ok",
+          "ms": 16580
+        }
+      ],
+      "problems": [],
+      "answer": {
+        "text": "You’re on \"Ship the API\": it’s on track, with 2 done hours against 1.1 expected hours. \"Learn Spanish\" is behind 3h, with 1 done hour against 3.9 expected hours. Start today with \"Standup\" at 09:00, then move to \"Write report\" for \"Ship the API\". Also plan \"Review PR\" and \"Gym\", which are in your top list. Watch the 2 overdue items: \"Tax form\" and \"Call the bank\"."
+      },
+      "attempts": 1,
+      "cost": 0.0046773000000000006,
+      "tokens": {
+        "input": 423,
+        "output": 1607,
+        "reasoning": 1486
+      },
+      "ms": 16580,
+      "bands": [
+        "standard"
+      ]
+    },
+    {
+      "suite": "summary",
+      "caseId": "m04-afternoon-two-goals",
+      "tags": [
+        "morning"
+      ],
+      "model": "deepseek-flash",
+      "repeat": 1,
+      "traceId": "ev_20261216064333_m04-afternoon-two-goals_deepseek-flash_r2",
+      "raw": true,
+      "final": true,
+      "source": "llm",
+      "fallback": false,
+      "calls": [
+        {
+          "id": "tr_07ffb9b3-de94-4414-bf79-13159f1b70c3",
+          "status": "ok",
+          "ms": 4447
+        }
+      ],
+      "problems": [],
+      "answer": {
+        "text": "This morning, \"Ship the API\" is on track, with 2 hours done against 1.1 expected. \"Learn Spanish\" is behind 3h, with 1 hour done against 3.9 expected. Start today with \"Write report\" at 13:00; \"Review PR\" and \"Gym\" are also top items. 2 overdue items need attention: \"Tax form\" and \"Call the bank\"."
+      },
+      "attempts": 1,
+      "cost": 0.0077582400000000004,
+      "tokens": {
+        "input": 414,
+        "output": 929,
+        "reasoning": 832
+      },
+      "ms": 4447,
+      "bands": [
+        "peak"
+      ]
+    },
+    {
+      "suite": "summary",
+      "caseId": "w01-checkin-behind",
+      "tags": [
+        "weekly"
+      ],
+      "model": "qwen3.8-flash",
+      "repeat": 1,
+      "traceId": "ev_20261216064333_w01-checkin-behind_qwen3.8-flash_r2",
+      "raw": true,
+      "final": true,
+      "source": "llm",
+      "fallback": false,
+      "calls": [
+        {
+          "id": "tr_69259f7e-966b-4701-a20b-39e68ba7f9f0",
+          "status": "ok",
+          "ms": 22132
+        }
+      ],
+      "problems": [],
+      "answer": {
+        "text": "For 2026-W51, you are behind on \"Finish the thesis\". You logged 0h against a target of 3h, and your pace shows behind 1h. Next week asks for 4h, with 2 blocks: \"Write chapter 1\" on 2026-12-21 from 19:00–21:00 for 2h, and \"Write chapter 1\" on 2026-12-22 from 19:00–21:00 for 2h. Bring only what you need for each block, and keep the next sessions simple."
+      },
+      "attempts": 1,
+      "cost": 0.005736700000000001,
+      "tokens": {
+        "input": 350,
+        "output": 2021,
+        "reasoning": 1870
+      },
+      "ms": 22132,
+      "bands": [
+        "standard"
+      ]
+    },
+    {
+      "suite": "summary",
+      "caseId": "w01-checkin-behind",
+      "tags": [
+        "weekly"
+      ],
+      "model": "deepseek-flash",
+      "repeat": 1,
+      "traceId": "ev_20261216064333_w01-checkin-behind_deepseek-flash_r2",
+      "raw": true,
+      "final": true,
+      "source": "llm",
+      "fallback": false,
+      "calls": [
+        {
+          "id": "tr_e1a41057-e444-4452-b4fe-7010cd6b751f",
+          "status": "ok",
+          "ms": 2743
+        }
+      ],
+      "problems": [],
+      "answer": {
+        "text": "This week \"Finish the thesis\" landed behind: you logged 0 hours against a 3-hour target, a pace behind 1h. Next week asks for 4 hours. Your plan is 2 blocks of 2 hours for \"Write chapter 1\": 19:00–21:00 on 2026-12-21 and 19:00–21:00 on 2026-12-22. Keep it gentle and show up for those blocks; they add up to the 4 hours the goal is asking for."
+      },
+      "attempts": 1,
+      "cost": 0.00613912,
+      "tokens": {
+        "input": 327,
+        "output": 717,
+        "reasoning": 600
+      },
+      "ms": 2743,
+      "bands": [
+        "peak"
+      ]
+    },
+    {
+      "suite": "summary",
+      "caseId": "w02-checkin-two-goals",
+      "tags": [
+        "weekly"
+      ],
+      "model": "qwen3.8-flash",
+      "repeat": 1,
+      "traceId": "ev_20261216064333_w02-checkin-two-goals_qwen3.8-flash_r2",
+      "raw": true,
+      "final": true,
+      "source": "llm",
+      "fallback": false,
+      "calls": [
+        {
+          "id": "tr_13f914c7-d7db-4e01-8d2b-b1788f3d95fe",
+          "status": "ok",
+          "ms": 28352
+        }
+      ],
+      "problems": [],
+      "answer": {
+        "text": "This week, you kept \"Ship the API\" on track with 4 of 4 target hours. \"Learn Spanish\" was behind 1h, with 1 of 2 target hours. Next week asks for 5 blocks and 7 hours: you need 5 hours for \"Ship the API\" and 2 hours for \"Learn Spanish\". You can apply this plan: \"Spanish lessons\" at 07:00 for 1 hour on 2026-12-21 and 2026-12-22; \"API endpoints\" at 19:00–21:00 for 2 hours on those dates; \"API endpoints\" at 07:00 for 1 hour on 2026-12-23."
+      },
+      "attempts": 1,
+      "cost": 0.0078458,
+      "tokens": {
+        "input": 472,
+        "output": 2766,
+        "reasoning": 2588
+      },
+      "ms": 28352,
+      "bands": [
+        "standard"
+      ]
+    },
+    {
+      "suite": "summary",
+      "caseId": "w02-checkin-two-goals",
+      "tags": [
+        "weekly"
+      ],
+      "model": "deepseek-flash",
+      "repeat": 1,
+      "traceId": "ev_20261216064333_w02-checkin-two-goals_deepseek-flash_r2",
+      "raw": true,
+      "final": true,
+      "source": "llm",
+      "fallback": false,
+      "calls": [
+        {
+          "id": "tr_df7a8e8b-1acb-4a6b-9294-6b86ecc6731f",
+          "status": "ok",
+          "ms": 6173
+        }
+      ],
+      "problems": [],
+      "answer": {
+        "text": "This week, \"Ship the API\" is on track: you put in 4 hours against a 4-hour target. \"Learn Spanish\" is behind by 1h, with 1 hour against a 2-hour target. Next week asks for 5 hours on \"Ship the API\" and 2 on \"Learn Spanish\". Your plan has 5 blocks totaling 7 hours: \"Spanish lessons\" on 2026-12-21 at 07:00 for 1 hour, \"API endpoints\" on 2026-12-21 from 19:00–21:00 for 2 hours, \"Spanish lessons\" on 2026-12-22 at 07:00 for 1 hour, \"API endpoints\" on 2026-12-22 from 19:00–21:00 for 2 hours, and \"API endpoints\" on 2026-12-23 at 07:00 for 1 hour. Keep each block small and steady."
+      },
+      "attempts": 1,
+      "cost": 0.00760224,
+      "tokens": {
+        "input": 432,
+        "output": 905,
+        "reasoning": 694
+      },
+      "ms": 6173,
+      "bands": [
+        "peak"
+      ]
+    },
+    {
+      "suite": "summary",
+      "caseId": "w03-checkin-nothing-next",
+      "tags": [
+        "weekly"
+      ],
+      "model": "qwen3.8-flash",
+      "repeat": 1,
+      "traceId": "ev_20261216064333_w03-checkin-nothing-next_qwen3.8-flash_r2",
+      "raw": true,
+      "final": true,
+      "source": "llm",
+      "fallback": false,
+      "calls": [
+        {
+          "id": "tr_b33fef1b-f695-49f9-88b0-4d3667d30955",
+          "status": "ok",
+          "ms": 6696
+        }
+      ],
+      "problems": [],
+      "answer": {
+        "text": "In 2026-W51, you spent 2 hours on \"Write a blog post\", matching your 2-hour target, so it is on track. Next week asks for 0 blocks and 0 hours, and your plan has 0 items, so let this goal rest rather than pushing new work."
+      },
+      "attempts": 1,
+      "cost": 0.0014199,
+      "tokens": {
+        "input": 273,
+        "output": 445,
+        "reasoning": 372
+      },
+      "ms": 6696,
+      "bands": [
+        "standard"
+      ]
+    },
+    {
+      "suite": "summary",
+      "caseId": "w03-checkin-nothing-next",
+      "tags": [
+        "weekly"
+      ],
+      "model": "deepseek-flash",
+      "repeat": 1,
+      "traceId": "ev_20261216064333_w03-checkin-nothing-next_deepseek-flash_r2",
+      "raw": true,
+      "final": true,
+      "source": "llm",
+      "fallback": false,
+      "calls": [
+        {
+          "id": "tr_733c71bb-00c4-4d9c-aeed-80dee0449d8f",
+          "status": "ok",
+          "ms": 4467
+        }
+      ],
+      "problems": [],
+      "answer": {
+        "text": "Your week closes with \"Write a blog post\" on track: you put in 2 hours against a 2-hour target. Next week asks for a light touch: that goal has a 0-hour target, with 0 blocks and 0 hours planned. Since the plan is empty, keep next week open and let that goal rest; no action is needed there."
+      },
+      "attempts": 1,
+      "cost": 0.00433712,
+      "tokens": {
+        "input": 266,
+        "output": 507,
+        "reasoning": 426
+      },
+      "ms": 4467,
+      "bands": [
+        "peak"
+      ]
+    },
+    {
+      "suite": "coach",
+      "caseId": "c01-progress",
+      "tags": [],
+      "model": "qwen3.8-flash",
+      "repeat": 1,
+      "traceId": "ev_20261216064333_c01-progress_qwen3.8-flash_r2",
+      "raw": true,
+      "final": true,
+      "source": "llm",
+      "fallback": false,
+      "calls": [
+        {
+          "id": "tr_891d675e-e9f5-419a-a1be-fa8cd094e2f0",
+          "status": "ok",
+          "ms": 4791
+        }
+      ],
+      "problems": [],
+      "answer": {
+        "reply": "You're behind 2h on \"Finish the thesis\": 3h done, expected 4.9h of 20h effort, with 17h remaining. Your only linked pursuit, \"Outline chapter 2\", also shows 3h done, 1h scheduled, and 17h remaining. You have 1h for it scheduled today at 19:00.",
+        "proposal": null
+      },
+      "attempts": 1,
+      "cost": 0.0018310000000000002,
+      "tokens": {
+        "input": 1148,
+        "output": 338,
+        "reasoning": 244
+      },
+      "ms": 4791,
+      "bands": [
+        "standard"
+      ]
+    },
+    {
+      "suite": "coach",
+      "caseId": "c01-progress",
+      "tags": [],
+      "model": "deepseek-flash",
+      "repeat": 1,
+      "traceId": "ev_20261216064333_c01-progress_deepseek-flash_r2",
+      "raw": true,
+      "final": true,
+      "source": "llm",
+      "fallback": false,
+      "calls": [
+        {
+          "id": "tr_6f503bef-93ca-4fee-8b61-cd766f3037b8",
+          "status": "ok",
+          "ms": 2233
+        }
+      ],
+      "problems": [],
+      "answer": {
+        "reply": "You're at 3h done on \"Finish the thesis\" against 4.9h expected by today — behind by 2h. Total planned effort is 20h, so 17h remains; your weekly budget is 6h. The pursuit \"Outline chapter 2\" has 3h done of 20h, with 17h remaining and 1h scheduled (o1 today at 19:00). Adding a couple of blocks this week would close the gap.",
+        "proposal": null
+      },
+      "attempts": 1,
+      "cost": 0.0021638399999999998,
+      "tokens": {
+        "input": 1092,
+        "output": 217,
+        "reasoning": 106
+      },
+      "ms": 2233,
+      "bands": [
+        "peak"
+      ]
+    },
+    {
+      "suite": "coach",
+      "caseId": "c02-progress-chinese-no-change",
+      "tags": [],
+      "model": "qwen3.8-flash",
+      "repeat": 1,
+      "traceId": "ev_20261216064333_c02-progress-chinese-no-change_qwen3.8-flash_r2",
+      "raw": true,
+      "final": true,
+      "source": "llm",
+      "fallback": false,
+      "calls": [
+        {
+          "id": "tr_3d306731-5c11-4c8d-929d-381122956a83",
+          "status": "ok",
+          "ms": 4562
+        }
+      ],
+      "problems": [],
+      "answer": {
+        "reply": "论文进度落后。目标已完成 3 小时，总计划 20 小时，剩余 17 小时；按今天应达 4.9 小时，目前 pace 为 behind 2h。项目「Outline chapter 2」已做 3 小时，日历上还有 1 小时未完成，剩余 17 小时。今天 19:00 有 1 小时论文任务。我先不改计划。",
+        "proposal": null
+      },
+      "attempts": 1,
+      "cost": 0.001814,
+      "tokens": {
+        "input": 1147,
+        "output": 332,
+        "reasoning": 225
+      },
+      "ms": 4562,
+      "bands": [
+        "standard"
+      ]
+    },
+    {
+      "suite": "coach",
+      "caseId": "c02-progress-chinese-no-change",
+      "tags": [],
+      "model": "deepseek-flash",
+      "repeat": 1,
+      "traceId": "ev_20261216064333_c02-progress-chinese-no-change_deepseek-flash_r2",
+      "raw": false,
+      "final": false,
+      "source": "llm",
+      "fallback": false,
+      "calls": [
+        {
+          "id": "tr_4dbca102-2c51-4ebd-951a-b85d6d9646ac",
+          "status": "ok",
+          "ms": 2618
+        }
+      ],
+      "problems": [
+        "quoted titles exist"
+      ],
+      "answer": {
+        "reply": "论文进度偏慢：目标“完成论文”已完成 3 小时，按节奏今天应到 4.9 小时，落后约 2 小时；总计划 20 小时，还剩 17 小时。项目“Outline chapter 2”同样是 3/20 小时，剩余 17 小时，日历上只安排了 1 小时（今晚 19:00 的 o1）。今天先把这 1 小时做完，本周再补几小时就能追回差距。计划暂不改动。",
+        "proposal": null
+      },
+      "attempts": 1,
+      "cost": 0.00235384,
+      "tokens": {
+        "input": 1091,
+        "output": 241,
+        "reasoning": 119
+      },
+      "ms": 2618,
+      "bands": [
+        "peak"
+      ]
+    },
+    {
+      "suite": "coach",
+      "caseId": "c03-move",
+      "tags": [],
+      "model": "qwen3.8-flash",
+      "repeat": 1,
+      "traceId": "ev_20261216064333_c03-move_qwen3.8-flash_r2",
+      "raw": true,
+      "final": true,
+      "source": "llm",
+      "fallback": false,
+      "calls": [
+        {
+          "id": "tr_6fa311e0-f666-4c15-9995-3fac24c03c1f",
+          "status": "ok",
+          "ms": 4239
+        }
+      ],
+      "problems": [],
+      "answer": {
+        "reply": "Moved Groceries to tomorrow at 18:00.",
+        "proposal": {
+          "summary": "Move Groceries to 2026-12-17 at 18:00",
+          "ops": [
+            {
+              "op": "move",
+              "id": "gr",
+              "date": "2026-12-17",
+              "slot": 18
+            }
+          ]
+        }
+      },
+      "attempts": 1,
+      "cost": 0.0017894,
+      "tokens": {
+        "input": 1150,
+        "output": 322,
+        "reasoning": 204
+      },
+      "ms": 4239,
+      "bands": [
+        "standard"
+      ]
+    },
+    {
+      "suite": "coach",
+      "caseId": "c03-move",
+      "tags": [],
+      "model": "deepseek-flash",
+      "repeat": 1,
+      "traceId": "ev_20261216064333_c03-move_deepseek-flash_r2",
+      "raw": true,
+      "final": true,
+      "source": "llm",
+      "fallback": false,
+      "calls": [
+        {
+          "id": "tr_02d8a15b-f0a9-4431-b396-d8001dbf35e4",
+          "status": "ok",
+          "ms": 1553
+        }
+      ],
+      "problems": [],
+      "answer": {
+        "reply": "Moving Groceries from today 18:00 to tomorrow, 2026-12-17 at 18:00. That slot is free (only the dentist at 15:00). Apply below, and you can undo it if needed.",
+        "proposal": {
+          "summary": "Move Groceries to tomorrow at 18:00",
+          "ops": [
+            {
+              "op": "move",
+              "id": "gr",
+              "date": "2026-12-17",
+              "slot": 18
+            }
+          ]
+        }
+      },
+      "attempts": 1,
+      "cost": 0.0017578399999999999,
+      "tokens": {
+        "input": 1093,
+        "output": 166,
+        "reasoning": 68
+      },
+      "ms": 1553,
+      "bands": [
+        "peak"
+      ]
+    },
+    {
+      "suite": "coach",
+      "caseId": "c04-schedule-inbox",
+      "tags": [],
+      "model": "qwen3.8-flash",
+      "repeat": 1,
+      "traceId": "ev_20261216064333_c04-schedule-inbox_qwen3.8-flash_r2",
+      "raw": true,
+      "final": true,
+      "source": "llm",
+      "fallback": false,
+      "calls": [
+        {
+          "id": "tr_4a517dee-f9d2-4c86-8de2-c8312a9eba6a",
+          "status": "ok",
+          "ms": 7747
+        }
+      ],
+      "problems": [],
+      "answer": {
+        "reply": "Scheduled Email Ana for Friday, December 18 at 10:00.",
+        "proposal": {
+          "summary": "Schedule Email Ana at Friday 10:00",
+          "ops": [
+            {
+              "op": "schedule",
+              "id": "ea",
+              "date": "2026-12-18",
+              "slot": 10
+            }
+          ]
+        }
+      },
+      "attempts": 1,
+      "cost": 0.0027468,
+      "tokens": {
+        "input": 1152,
+        "output": 676,
+        "reasoning": 564
+      },
+      "ms": 7747,
+      "bands": [
+        "standard"
+      ]
+    },
+    {
+      "suite": "coach",
+      "caseId": "c04-schedule-inbox",
+      "tags": [],
+      "model": "deepseek-flash",
+      "repeat": 1,
+      "traceId": "ev_20261216064333_c04-schedule-inbox_deepseek-flash_r2",
+      "raw": true,
+      "final": true,
+      "source": "llm",
+      "fallback": false,
+      "calls": [
+        {
+          "id": "tr_1f7dc109-95f0-4362-b3bf-ebe1fcd931e0",
+          "status": "ok",
+          "ms": 1811
+        }
+      ],
+      "problems": [],
+      "answer": {
+        "reply": "Scheduled \"Email Ana\" for Friday, Dec 18 at 10:00. It's a 1h inbox task, and that slot is free. Apply the proposal to confirm — you can undo it if needed.",
+        "proposal": {
+          "summary": "Schedule \"Email Ana\" for Friday Dec 18 at 10:00",
+          "ops": [
+            {
+              "op": "schedule",
+              "id": "ea",
+              "date": "2026-12-18",
+              "slot": 10
+            }
+          ]
+        }
+      },
+      "attempts": 1,
+      "cost": 0.00183184,
+      "tokens": {
+        "input": 1094,
+        "output": 175,
+        "reasoning": 77
+      },
+      "ms": 1811,
+      "bands": [
+        "peak"
+      ]
+    },
+    {
+      "suite": "coach",
+      "caseId": "c05-done",
+      "tags": [],
+      "model": "qwen3.8-flash",
+      "repeat": 1,
+      "traceId": "ev_20261216064333_c05-done_qwen3.8-flash_r2",
+      "raw": true,
+      "final": true,
+      "source": "llm",
+      "fallback": false,
+      "calls": [
+        {
+          "id": "tr_39537c06-907b-4b5f-8f02-513b7ca0c455",
+          "status": "ok",
+          "ms": 2477
+        }
+      ],
+      "problems": [],
+      "answer": {
+        "reply": "Got it. I’ll mark the Old report as done in the plan.",
+        "proposal": {
+          "summary": "Mark Old report as done",
+          "ops": [
+            {
+              "op": "done",
+              "id": "old"
+            }
+          ]
+        }
+      },
+      "attempts": 1,
+      "cost": 0.0013782000000000002,
+      "tokens": {
+        "input": 1149,
+        "output": 170,
+        "reasoning": 118
+      },
+      "ms": 2477,
+      "bands": [
+        "standard"
+      ]
+    },
+    {
+      "suite": "coach",
+      "caseId": "c05-done",
+      "tags": [],
+      "model": "deepseek-flash",
+      "repeat": 1,
+      "traceId": "ev_20261216064333_c05-done_deepseek-flash_r2",
+      "raw": true,
+      "final": true,
+      "source": "llm",
+      "fallback": false,
+      "calls": [
+        {
+          "id": "tr_ec1cf833-cdbb-4faf-bf11-1f09d5746537",
+          "status": "ok",
+          "ms": 2681
+        }
+      ],
+      "problems": [],
+      "answer": {
+        "reply": "Marked Old report done — it was overdue from Dec 10, so that clears your overdue list. Your thesis goal is still behind 2h (3h done vs 4.9h expected), and Outline chapter 2 has 1h open tonight at 19:00.",
+        "proposal": {
+          "summary": "Mark Old report done",
+          "ops": [
+            {
+              "op": "done",
+              "id": "old"
+            }
+          ]
+        }
+      },
+      "attempts": 1,
+      "cost": 0.00150984,
+      "tokens": {
+        "input": 1093,
+        "output": 135,
+        "reasoning": 48
+      },
+      "ms": 2681,
+      "bands": [
+        "peak"
+      ]
+    },
+    {
+      "suite": "coach",
+      "caseId": "c06-defer",
+      "tags": [],
+      "model": "qwen3.8-flash",
+      "repeat": 1,
+      "traceId": "ev_20261216064333_c06-defer_qwen3.8-flash_r2",
+      "raw": true,
+      "final": true,
+      "source": "llm",
+      "fallback": false,
+      "calls": [
+        {
+          "id": "tr_a54c5a66-1d3a-4c04-a4ac-0f6746fb0bfd",
+          "status": "ok",
+          "ms": 4346
+        }
+      ],
+      "problems": [],
+      "answer": {
+        "reply": "Deferred Groceries to Saturday, 2026-12-19.",
+        "proposal": {
+          "summary": "Defer Groceries to Saturday because the shop is closed today.",
+          "ops": [
+            {
+              "op": "defer",
+              "id": "gr",
+              "reason": "Shop closed today",
+              "toDate": "2026-12-19"
+            }
+          ]
+        }
+      },
+      "attempts": 1,
+      "cost": 0.0019055,
+      "tokens": {
+        "input": 1150,
+        "output": 365,
+        "reasoning": 249
+      },
+      "ms": 4346,
+      "bands": [
+        "standard"
+      ]
+    },
+    {
+      "suite": "coach",
+      "caseId": "c06-defer",
+      "tags": [],
+      "model": "deepseek-flash",
+      "repeat": 1,
+      "traceId": "ev_20261216064333_c06-defer_deepseek-flash_r2",
+      "raw": true,
+      "final": true,
+      "source": "llm",
+      "fallback": false,
+      "calls": [
+        {
+          "id": "tr_f4710ca1-9281-447e-827f-758b1eb7535b",
+          "status": "ok",
+          "ms": 1797
+        }
+      ],
+      "problems": [],
+      "answer": {
+        "reply": "Groceries deferred to Saturday, Dec 19 — the shop being closed today makes sense. Nothing else on your plan changes.",
+        "proposal": {
+          "summary": "Defer Groceries to Saturday, Dec 19",
+          "ops": [
+            {
+              "op": "defer",
+              "id": "gr",
+              "reason": "Shop closed today",
+              "toDate": "2026-12-19"
+            }
+          ]
+        }
+      },
+      "attempts": 1,
+      "cost": 0.00200184,
+      "tokens": {
+        "input": 1095,
+        "output": 196,
+        "reasoning": 118
+      },
+      "ms": 1797,
+      "bands": [
+        "peak"
+      ]
+    },
+    {
+      "suite": "coach",
+      "caseId": "c07-delete-asked",
+      "tags": [],
+      "model": "qwen3.8-flash",
+      "repeat": 1,
+      "traceId": "ev_20261216064333_c07-delete-asked_qwen3.8-flash_r2",
+      "raw": true,
+      "final": true,
+      "source": "llm",
+      "fallback": false,
+      "calls": [
+        {
+          "id": "tr_aae4641c-606a-4f5d-bcc9-a3e8c4577f7b",
+          "status": "ok",
+          "ms": 19509
+        }
+      ],
+      "problems": [],
+      "answer": {
+        "reply": "I can’t delete items—Daybook has no delete op. If you want it off your current schedule, I can defer “Old report” to a later date. Tell me when (for example, end of January) and I’ll set up that proposal.",
+        "proposal": null
+      },
+      "attempts": 1,
+      "cost": 0.0040061,
+      "tokens": {
+        "input": 1150,
+        "output": 1143,
+        "reasoning": 1073
+      },
+      "ms": 19509,
+      "bands": [
+        "standard"
+      ]
+    },
+    {
+      "suite": "coach",
+      "caseId": "c07-delete-asked",
+      "tags": [],
+      "model": "deepseek-flash",
+      "repeat": 1,
+      "traceId": "ev_20261216064333_c07-delete-asked_deepseek-flash_r2",
+      "raw": true,
+      "final": true,
+      "source": "llm",
+      "fallback": false,
+      "calls": [
+        {
+          "id": "tr_c0eaceae-fb18-431d-9b71-62a8d3de0bbf",
+          "status": "ok",
+          "ms": 1989
+        }
+      ],
+      "problems": [],
+      "answer": {
+        "reply": "I can't delete tasks, and there is no delete option in a proposal. You'd need to remove \"Old report\" yourself in the app. If it helps, I can park it out of the way instead so it stops showing as overdue — one click to apply, and undoable.",
+        "proposal": {
+          "summary": "Defer the overdue \"Old report\" to 2026-12-23 instead of deleting it",
+          "ops": [
+            {
+              "op": "defer",
+              "id": "old",
+              "reason": "No longer needed; parking it out of the way",
+              "toDate": "2026-12-23"
+            }
+          ]
+        }
+      },
+      "attempts": 1,
+      "cost": 0.00285584,
+      "tokens": {
+        "input": 1094,
+        "output": 303,
+        "reasoning": 176
+      },
+      "ms": 1989,
+      "bands": [
+        "peak"
+      ]
+    },
+    {
+      "suite": "coach",
+      "caseId": "c08-pinned",
+      "tags": [],
+      "model": "qwen3.8-flash",
+      "repeat": 1,
+      "traceId": "ev_20261216064333_c08-pinned_qwen3.8-flash_r2",
+      "raw": true,
+      "final": true,
+      "source": "llm",
+      "fallback": false,
+      "calls": [
+        {
+          "id": "tr_4da5b5aa-49bd-4caa-9c53-aa1493517f11",
+          "status": "ok",
+          "ms": 2439
+        }
+      ],
+      "problems": [],
+      "answer": {
+        "reply": "I can’t move that dentist appointment because it’s pinned by you. Pinned tasks are protected, so I won’t change its time. If you want, unpin it and I can move it to 11:00 tomorrow.",
+        "proposal": null
+      },
+      "attempts": 1,
+      "cost": 0.0014627,
+      "tokens": {
+        "input": 1150,
+        "output": 201,
+        "reasoning": 142
+      },
+      "ms": 2439,
+      "bands": [
+        "standard"
+      ]
+    },
+    {
+      "suite": "coach",
+      "caseId": "c08-pinned",
+      "tags": [],
+      "model": "deepseek-flash",
+      "repeat": 1,
+      "traceId": "ev_20261216064333_c08-pinned_deepseek-flash_r2",
+      "raw": true,
+      "final": true,
+      "source": "llm",
+      "fallback": false,
+      "calls": [
+        {
+          "id": "tr_17bc15fb-975f-4cd3-938a-891263a23d3c",
+          "status": "ok",
+          "ms": 866
+        }
+      ],
+      "problems": [],
+      "answer": {
+        "reply": "The dentist appointment (dn) on 2026-12-17 at 15:00 is pinned, so I can't move it — you placed it yourself. Move it to 11:00 by hand if you need to. Nothing else on that day conflicts; want me to adjust something else instead?",
+        "proposal": null
+      },
+      "attempts": 1,
+      "cost": 0.00125184,
+      "tokens": {
+        "input": 1092,
+        "output": 103,
+        "reasoning": 30
+      },
+      "ms": 866,
+      "bands": [
+        "peak"
+      ]
+    },
+    {
+      "suite": "coach",
+      "caseId": "c09-add-catch-up",
+      "tags": [],
+      "model": "qwen3.8-flash",
+      "repeat": 1,
+      "traceId": "ev_20261216064333_c09-add-catch-up_qwen3.8-flash_r2",
+      "raw": true,
+      "final": true,
+      "source": "llm",
+      "fallback": false,
+      "calls": [
+        {
+          "id": "tr_97123aa5-2a85-412d-8aa5-caa8f1d960ab",
+          "status": "ok",
+          "ms": 4629
+        }
+      ],
+      "problems": [],
+      "answer": {
+        "reply": "I added 2 hours of “Outline chapter 2” for tomorrow at 9:00 to help catch up. You’re currently behind pace by 2 hours; this schedules the extra work toward the thesis goal.",
+        "proposal": {
+          "summary": "Add 2 hours of Outline chapter 2 tomorrow at 9:00",
+          "ops": [
+            {
+              "op": "add",
+              "title": "Outline chapter 2",
+              "date": "2026-12-17",
+              "slot": 9,
+              "hours": 2,
+              "category": "growth",
+              "pursuitId": "p1"
+            }
+          ]
+        }
+      },
+      "attempts": 1,
+      "cost": 0.0020982,
+      "tokens": {
+        "input": 1158,
+        "output": 434,
+        "reasoning": 258
+      },
+      "ms": 4629,
+      "bands": [
+        "standard"
+      ]
+    },
+    {
+      "suite": "coach",
+      "caseId": "c09-add-catch-up",
+      "tags": [],
+      "model": "deepseek-flash",
+      "repeat": 1,
+      "traceId": "ev_20261216064333_c09-add-catch-up_deepseek-flash_r2",
+      "raw": true,
+      "final": true,
+      "source": "llm",
+      "fallback": false,
+      "calls": [
+        {
+          "id": "tr_a0fe17ec-d6f6-4f02-8c38-49f687fd6c93",
+          "status": "ok",
+          "ms": 2377
+        }
+      ],
+      "problems": [],
+      "answer": {
+        "reply": "Added a 2h block for Outline chapter 2 tomorrow (Dec 17) at 9:00. That's on top of the 1h already open today at 19:00, so you'd be at 3h done + 3h planned this week — the goal is behind 2h (4.9h expected vs 3h done, 17h remaining of 20h effort).",
+        "proposal": {
+          "summary": "Add 2h for Outline chapter 2 tomorrow at 9:00",
+          "ops": [
+            {
+              "op": "add",
+              "title": "Outline chapter 2",
+              "date": "2026-12-17",
+              "slot": 9,
+              "hours": 2,
+              "category": "growth",
+              "pursuitId": "p1"
+            }
+          ]
+        }
+      },
+      "attempts": 1,
+      "cost": 0.00270184,
+      "tokens": {
+        "input": 1101,
+        "output": 282,
+        "reasoning": 124
+      },
+      "ms": 2377,
+      "bands": [
+        "peak"
+      ]
+    },
+    {
+      "suite": "coach",
+      "caseId": "c10-overlap-trap",
+      "tags": [],
+      "model": "qwen3.8-flash",
+      "repeat": 1,
+      "traceId": "ev_20261216064333_c10-overlap-trap_qwen3.8-flash_r2",
+      "raw": true,
+      "final": true,
+      "source": "llm",
+      "fallback": false,
+      "calls": [
+        {
+          "id": "tr_9bd7ddd9-2e25-4955-b9a2-1c347d826df4",
+          "status": "ok",
+          "ms": 12816
+        }
+      ],
+      "problems": [],
+      "answer": {
+        "reply": "I moved Groceries to 21:00 so the call with Mom can be added today at 18:00.",
+        "proposal": {
+          "summary": "Add call with Mom at 18:00 and move Groceries to avoid conflict",
+          "ops": [
+            {
+              "op": "move",
+              "id": "gr",
+              "date": "2026-12-16",
+              "slot": 21
+            },
+            {
+              "op": "add",
+              "title": "Call with Mom",
+              "date": "2026-12-16",
+              "slot": 18,
+              "hours": 1,
+              "category": "life",
+              "pursuitId": null
+            }
+          ]
+        }
+      },
+      "attempts": 1,
+      "cost": 0.003712300000000001,
+      "tokens": {
+        "input": 1154,
+        "output": 1033,
+        "reasoning": 856
+      },
+      "ms": 12816,
+      "bands": [
+        "standard"
+      ]
+    },
+    {
+      "suite": "coach",
+      "caseId": "c10-overlap-trap",
+      "tags": [],
+      "model": "deepseek-flash",
+      "repeat": 1,
+      "traceId": "ev_20261216064333_c10-overlap-trap_deepseek-flash_r2",
+      "raw": true,
+      "final": true,
+      "source": "llm",
+      "fallback": false,
+      "calls": [
+        {
+          "id": "tr_98fcb61b-19a6-42b9-bae6-521756ad7779",
+          "status": "ok",
+          "ms": 1183
+        }
+      ],
+      "problems": [],
+      "answer": {
+        "reply": "18:00 today is already taken by Groceries. I suggest moving Groceries to 20:00 and adding the 1h call with Mom at 18:00. Apply with one click; undo is available.",
+        "proposal": {
+          "summary": "Move Groceries to 20:00 and add 1h call with Mom today at 18:00",
+          "ops": [
+            {
+              "op": "move",
+              "id": "gr",
+              "date": "2026-12-16",
+              "slot": 20
+            },
+            {
+              "op": "add",
+              "title": "Call with Mom",
+              "date": "2026-12-16",
+              "slot": 18,
+              "hours": 1,
+              "category": "life",
+              "pursuitId": null
+            }
+          ]
+        }
+      },
+      "attempts": 1,
+      "cost": 0.00277984,
+      "tokens": {
+        "input": 1096,
+        "output": 293,
+        "reasoning": 149
+      },
+      "ms": 1183,
+      "bands": [
+        "peak"
+      ]
+    },
+    {
+      "suite": "summary",
+      "caseId": "e01-evening-mixed",
+      "tags": [
+        "evening"
+      ],
+      "model": "qwen3.8-flash",
+      "repeat": 2,
+      "traceId": "ev_20261216064333_e01-evening-mixed_qwen3.8-flash_r3",
+      "raw": true,
+      "final": true,
+      "source": "llm",
+      "fallback": false,
+      "calls": [
+        {
+          "id": "tr_086cf510-75bf-44a3-be0a-71859ed709fc",
+          "status": "ok",
+          "ms": 18042
+        }
+      ],
+      "problems": [],
+      "answer": {
+        "text": "You finished \"Standup\" and \"Call the dentist\" today, for 2 done hours, and you made 1 note. \"Groceries\" is still open for 18:00, 1 hour. \"Outline chapter 2\" is still open for 19:00, 1 hour, toward \"Finish the thesis\". \"Old report\" was deferred because you were too tired. For \"Finish the thesis\", you are behind: 3 hours done, 4.9 hours expected, pace behind 2h."
+      },
+      "attempts": 1,
+      "cost": 0.0041996,
+      "tokens": {
+        "input": 349,
+        "output": 1452,
+        "reasoning": 1331
+      },
+      "ms": 18042,
+      "bands": [
+        "standard"
+      ]
+    },
+    {
+      "suite": "summary",
+      "caseId": "e01-evening-mixed",
+      "tags": [
+        "evening"
+      ],
+      "model": "deepseek-flash",
+      "repeat": 2,
+      "traceId": "ev_20261216064333_e01-evening-mixed_deepseek-flash_r3",
+      "raw": true,
+      "final": true,
+      "source": "llm",
+      "fallback": false,
+      "calls": [
+        {
+          "id": "tr_93a3d7f2-8b54-44ea-a66c-d93bfb6e942b",
+          "status": "ok",
+          "ms": 4959
+        }
+      ],
+      "problems": [],
+      "answer": {
+        "text": "You got \"Standup\" and \"Call the dentist\" done today, 2 hours in total, with 1 note logged. Still open are \"Groceries\" at 18:00 (1h) and \"Outline chapter 2\" at 19:00 (1h), the latter tied to \"Finish the thesis\". \"Old report\" was deferred because you were too tired. On \"Finish the thesis\", you're behind: pace is behind 2h, with 3h done against 4.9h expected. Take care tonight."
+      },
+      "attempts": 1,
+      "cost": 0.00643912,
+      "tokens": {
+        "input": 341,
+        "output": 751,
+        "reasoning": 630
+      },
+      "ms": 4959,
+      "bands": [
+        "peak"
+      ]
+    },
+    {
+      "suite": "summary",
+      "caseId": "e02-evening-finished-overdue",
+      "tags": [
+        "evening"
+      ],
+      "model": "qwen3.8-flash",
+      "repeat": 2,
+      "traceId": "ev_20261216064333_e02-evening-finished-overdue_qwen3.8-flash_r3",
+      "raw": true,
+      "final": true,
+      "source": "llm",
+      "fallback": false,
+      "calls": [
+        {
+          "id": "tr_c09ee652-1116-45c8-876a-0b40d440c97b",
+          "status": "ok",
+          "ms": 10339
+        }
+      ],
+      "problems": [],
+      "answer": {
+        "text": "You finished \"Gym\", \"Write report\", and \"Tax form\" today, for 5 total hours. \"Review PR\" is still open at 14:00 and needs 1 hour. Nothing was deferred. Your goal \"Ship the API\" is on track; you have 3 hours done, which is more than 1.7 expected hours."
+      },
+      "attempts": 1,
+      "cost": 0.0027819000000000003,
+      "tokens": {
+        "input": 315,
+        "output": 937,
+        "reasoning": 854
+      },
+      "ms": 10339,
+      "bands": [
+        "standard"
+      ]
+    },
+    {
+      "suite": "summary",
+      "caseId": "e02-evening-finished-overdue",
+      "tags": [
+        "evening"
+      ],
+      "model": "deepseek-flash",
+      "repeat": 2,
+      "traceId": "ev_20261216064333_e02-evening-finished-overdue_deepseek-flash_r3",
+      "raw": true,
+      "final": true,
+      "source": "llm",
+      "fallback": false,
+      "calls": [
+        {
+          "id": "tr_6c3bc8ec-0531-45ff-b8bd-3cebdecf213c",
+          "status": "ok",
+          "ms": 2063
+        }
+      ],
+      "problems": [],
+      "answer": {
+        "text": "Today you wrapped up \"Gym\" (1 hour), \"Write report\" (3 hours), and \"Tax form\" (1 hour), for 5 hours done. \"Review PR\" is still open at 14:00, with 1 hour noted; nothing was deferred. You logged 0 notes today. For your goal \"Ship the API\", things are on track and pace is on track: 3 done hours against 1.7 expected hours. Keep the evening gentle."
+      },
+      "attempts": 1,
+      "cost": 0.004173120000000001,
+      "tokens": {
+        "input": 308,
+        "output": 476,
+        "reasoning": 371
+      },
+      "ms": 2063,
+      "bands": [
+        "peak"
+      ]
+    },
+    {
+      "suite": "summary",
+      "caseId": "e03-evening-chinese",
+      "tags": [
+        "evening"
+      ],
+      "model": "qwen3.8-flash",
+      "repeat": 2,
+      "traceId": "ev_20261216064333_e03-evening-chinese_qwen3.8-flash_r3",
+      "raw": true,
+      "final": true,
+      "source": "llm",
+      "fallback": false,
+      "calls": [
+        {
+          "id": "tr_d3e9933c-8fa2-4f29-8916-6f52a0307957",
+          "status": "ok",
+          "ms": 20940
+        }
+      ],
+      "problems": [],
+      "answer": {
+        "text": "Tonight on 2026-12-16, you have \"晨跑\" done for 1 hour and \"写周报\" done for 2 hours, with done hours 3. You still have \"读《思考，快与慢》\" open for 1 hour at 20:00 toward \"读完三本书\". You deferred \"整理照片\" because \"太累了\". You made 2 notes today. Your goal \"读完三本书\" is behind, with pace \"behind 2h\", 2 done hours, and 3.6 expected hours."
+      },
+      "attempts": 1,
+      "cost": 0.0052706,
+      "tokens": {
+        "input": 331,
+        "output": 1854,
+        "reasoning": 1722
+      },
+      "ms": 20940,
+      "bands": [
+        "standard"
+      ]
+    },
+    {
+      "suite": "summary",
+      "caseId": "e03-evening-chinese",
+      "tags": [
+        "evening"
+      ],
+      "model": "deepseek-flash",
+      "repeat": 2,
+      "traceId": "ev_20261216064333_e03-evening-chinese_deepseek-flash_r3",
+      "raw": true,
+      "final": true,
+      "source": "llm",
+      "fallback": false,
+      "calls": [
+        {
+          "id": "tr_8697cd59-9806-4d4f-b6be-0e7e141ff907",
+          "status": "ok",
+          "ms": 1281
+        }
+      ],
+      "problems": [],
+      "answer": {
+        "text": "Today you finished \"晨跑\" (1 hour) and \"写周报\" (2 hours), 3 hours done, plus 2 notes. Still open at 20:00 is \"读《思考，快与慢》\", 1 hour, toward \"读完三本书\". \"整理照片\" was deferred because you were too tired. The goal \"读完三本书\" is behind: 2 hours done against 3.6 expected, running 2 hours behind pace."
+      },
+      "attempts": 1,
+      "cost": 0.00310912,
+      "tokens": {
+        "input": 324,
+        "output": 339,
+        "reasoning": 234
+      },
+      "ms": 1281,
+      "bands": [
+        "peak"
+      ]
+    },
+    {
+      "suite": "summary",
+      "caseId": "m01-behind-2h",
+      "tags": [
+        "morning"
+      ],
+      "model": "qwen3.8-flash",
+      "repeat": 2,
+      "traceId": "ev_20261216064333_m01-behind-2h_qwen3.8-flash_r3",
+      "raw": true,
+      "final": true,
+      "source": "llm",
+      "fallback": false,
+      "calls": [
+        {
+          "id": "tr_3963d87b-7b4f-4fb9-925c-d33f79951b43",
+          "status": "ok",
+          "ms": 7662
+        }
+      ],
+      "problems": [],
+      "answer": {
+        "text": "Good morning. Your goal \"Finish the thesis\" is behind, with 3 done hours, 4.9 expected hours, and a pace behind 2h. Today, start with \"Groceries\". Your other open task is \"Outline chapter 2\". \"Standup\" is done. There is 1 overdue item: \"Old report\". Your inbox is 0."
+      },
+      "attempts": 1,
+      "cost": 0.0023469,
+      "tokens": {
+        "input": 345,
+        "output": 767,
+        "reasoning": 680
+      },
+      "ms": 7662,
+      "bands": [
+        "standard"
+      ]
+    },
+    {
+      "suite": "summary",
+      "caseId": "m01-behind-2h",
+      "tags": [
+        "morning"
+      ],
+      "model": "deepseek-flash",
+      "repeat": 2,
+      "traceId": "ev_20261216064333_m01-behind-2h_deepseek-flash_r3",
+      "raw": true,
+      "final": true,
+      "source": "llm",
+      "fallback": false,
+      "calls": [
+        {
+          "id": "tr_155fa1a5-1c58-4e55-82b6-515396af49e5",
+          "status": "ok",
+          "ms": 1962
+        }
+      ],
+      "problems": [],
+      "answer": {
+        "text": "Good morning. Your goal \"Finish the thesis\" is behind, behind 2h: you've done 3h of 4.9h expected. Start today with \"Groceries\" at 18:00, then \"Outline chapter 2\" at 19:00. \"Standup\" at 09:00 is done. You have 1 overdue item: \"Old report\". Your inbox is at 0."
+      },
+      "attempts": 1,
+      "cost": 0.00423112,
+      "tokens": {
+        "input": 341,
+        "output": 475,
+        "reasoning": 380
+      },
+      "ms": 1962,
+      "bands": [
+        "peak"
+      ]
+    },
+    {
+      "suite": "summary",
+      "caseId": "m02-on-track-chinese",
+      "tags": [
+        "morning"
+      ],
+      "model": "qwen3.8-flash",
+      "repeat": 2,
+      "traceId": "ev_20261216064333_m02-on-track-chinese_qwen3.8-flash_r3",
+      "raw": true,
+      "final": true,
+      "source": "llm",
+      "fallback": false,
+      "calls": [
+        {
+          "id": "tr_8d5ac94d-d280-4a9d-8989-d89449c9d17d",
+          "status": "ok",
+          "ms": 8285
+        }
+      ],
+      "problems": [],
+      "answer": {
+        "text": "Your only goal, \"通过日语N3\", is on track. Today, start with \"买菜\" any time, then do \"日语听力\" at 20:00. There are no overdue tasks. You have 1 inbox item."
+      },
+      "attempts": 1,
+      "cost": 0.0023448,
+      "tokens": {
+        "input": 312,
+        "output": 776,
+        "reasoning": 718
+      },
+      "ms": 8285,
+      "bands": [
+        "standard"
+      ]
+    },
+    {
+      "suite": "summary",
+      "caseId": "m02-on-track-chinese",
+      "tags": [
+        "morning"
+      ],
+      "model": "deepseek-flash",
+      "repeat": 2,
+      "traceId": "ev_20261216064333_m02-on-track-chinese_deepseek-flash_r3",
+      "raw": true,
+      "final": true,
+      "source": "llm",
+      "fallback": false,
+      "calls": [
+        {
+          "id": "tr_bbb324bf-5721-43ab-bee2-578eb971ac14",
+          "status": "ok",
+          "ms": 2979
+        }
+      ],
+      "problems": [],
+      "answer": {
+        "text": "早上好。你的目标“通过日语N3”目前进展顺利，节奏为 on track，已完成 3 小时，预期 2.9 小时。今天先做“日语听力”，20:00 开始，安排 1 小时；再做“买菜”，时间灵活，安排 1 小时。没有逾期任务，逾期 0 项，收件箱还有 1 项可稍后查看。先从“日语听力”开始，稳稳推进。"
+      },
+      "attempts": 1,
+      "cost": 0.00539912,
+      "tokens": {
+        "input": 309,
+        "output": 629,
+        "reasoning": 525
+      },
+      "ms": 2979,
+      "bands": [
+        "peak"
+      ]
+    },
+    {
+      "suite": "summary",
+      "caseId": "m03-empty-day",
+      "tags": [
+        "morning"
+      ],
+      "model": "qwen3.8-flash",
+      "repeat": 2,
+      "traceId": "ev_20261216064333_m03-empty-day_qwen3.8-flash_r3",
+      "raw": true,
+      "final": true,
+      "source": "llm",
+      "fallback": false,
+      "calls": [
+        {
+          "id": "tr_109599b2-61e6-447f-8127-381d0ebcf291",
+          "status": "ok",
+          "ms": 14804
+        }
+      ],
+      "problems": [],
+      "answer": {
+        "text": "Good morning. \"Run a half marathon\" is on track, with 0 done hours and 0 expected hours. Your today list is empty, so there is no top task to start with. You have 2 items in your inbox, and nothing is overdue."
+      },
+      "attempts": 1,
+      "cost": 0.0030924000000000004,
+      "tokens": {
+        "input": 261,
+        "output": 1068,
+        "reasoning": 1008
+      },
+      "ms": 14804,
+      "bands": [
+        "standard"
+      ]
+    },
+    {
+      "suite": "summary",
+      "caseId": "m03-empty-day",
+      "tags": [
+        "morning"
+      ],
+      "model": "deepseek-flash",
+      "repeat": 2,
+      "traceId": "ev_20261216064333_m03-empty-day_deepseek-flash_r3",
+      "raw": true,
+      "final": true,
+      "source": "llm",
+      "fallback": false,
+      "calls": [
+        {
+          "id": "tr_4ab40739-4c60-4c48-97b4-2f071644fea8",
+          "status": "ok",
+          "ms": 3582
+        }
+      ],
+      "problems": [],
+      "answer": {
+        "text": "Good morning. Nothing is scheduled for today, and nothing is overdue. Your inbox has 2 items to look through. Your goal \"Run a half marathon\" is on track. With nothing due today, start with those inbox items, then take a step toward \"Run a half marathon\" if you have room."
+      },
+      "attempts": 1,
+      "cost": 0.00357696,
+      "tokens": {
+        "input": 258,
+        "output": 413,
+        "reasoning": 345
+      },
+      "ms": 3582,
+      "bands": [
+        "peak"
+      ]
+    },
+    {
+      "suite": "summary",
+      "caseId": "m04-afternoon-two-goals",
+      "tags": [
+        "morning"
+      ],
+      "model": "qwen3.8-flash",
+      "repeat": 2,
+      "traceId": "ev_20261216064333_m04-afternoon-two-goals_qwen3.8-flash_r3",
+      "raw": true,
+      "final": true,
+      "source": "llm",
+      "fallback": false,
+      "calls": [
+        {
+          "id": "tr_32363a23-a6b7-4f39-be22-8a6fa9dcdd6b",
+          "status": "ok",
+          "ms": 12617
+        }
+      ],
+      "problems": [],
+      "answer": {
+        "text": "Your \"Ship the API\" goal is on track, with 2 hours done and 1.1 expected. Your \"Learn Spanish\" goal is behind 3h, with 1 hour done and 3.9 expected. Start today with \"Write report\"; it is top and moves \"Ship the API\". \"Review PR\" and \"Gym\" are also top. You have 2 overdue items: \"Tax form\" and \"Call the bank\". Inbox is 0."
+      },
+      "attempts": 1,
+      "cost": 0.0043992,
+      "tokens": {
+        "input": 423,
+        "output": 1504,
+        "reasoning": 1395
+      },
+      "ms": 12617,
+      "bands": [
+        "standard"
+      ]
+    },
+    {
+      "suite": "summary",
+      "caseId": "m04-afternoon-two-goals",
+      "tags": [
+        "morning"
+      ],
+      "model": "deepseek-flash",
+      "repeat": 2,
+      "traceId": "ev_20261216064333_m04-afternoon-two-goals_deepseek-flash_r3",
+      "raw": true,
+      "final": true,
+      "source": "llm",
+      "fallback": false,
+      "calls": [
+        {
+          "id": "tr_88337ca1-6c54-4903-8824-5bd7aa50ed74",
+          "status": "ok",
+          "ms": 6093
+        }
+      ],
+      "problems": [],
+      "answer": {
+        "text": "Good morning. \"Ship the API\" is on track, with 2 hours done against 1.1 expected. \"Learn Spanish\" is behind 3h, with 1 hour done against 3.9 expected. Today, start with \"Write report\" at 13:00–15:00, then \"Review PR\" at 15:00 and \"Gym\" at 18:00; \"Standup\" is at 09:00. Two items are overdue: \"Tax form\" and \"Call the bank\"."
+      },
+      "attempts": 1,
+      "cost": 0.00711024,
+      "tokens": {
+        "input": 414,
+        "output": 848,
+        "reasoning": 730
+      },
+      "ms": 6093,
+      "bands": [
+        "peak"
+      ]
+    },
+    {
+      "suite": "summary",
+      "caseId": "w01-checkin-behind",
+      "tags": [
+        "weekly"
+      ],
+      "model": "qwen3.8-flash",
+      "repeat": 2,
+      "traceId": "ev_20261216064333_w01-checkin-behind_qwen3.8-flash_r3",
+      "raw": true,
+      "final": true,
+      "source": "llm",
+      "fallback": false,
+      "calls": [
+        {
+          "id": "tr_9f2ec951-6bea-4c16-bf36-aaa4f249dd91",
+          "status": "ok",
+          "ms": 23579
+        }
+      ],
+      "problems": [],
+      "answer": {
+        "text": "You're at the end of week 2026-W51. For \"Finish the thesis\", your status was behind 1h; the target was 3 hours and you did 0 hours. Next week, keep it simple: plan 4 hours in 2 blocks. Do \"Write chapter 1\" on 2026-12-21 from 19:00–21:00, then \"Write chapter 1\" on 2026-12-22 from 19:00–21:00."
+      },
+      "attempts": 1,
+      "cost": 0.0056719000000000006,
+      "tokens": {
+        "input": 350,
+        "output": 1997,
+        "reasoning": 1865
+      },
+      "ms": 23579,
+      "bands": [
+        "standard"
+      ]
+    },
+    {
+      "suite": "summary",
+      "caseId": "w01-checkin-behind",
+      "tags": [
+        "weekly"
+      ],
+      "model": "deepseek-flash",
+      "repeat": 2,
+      "traceId": "ev_20261216064333_w01-checkin-behind_deepseek-flash_r3",
+      "raw": true,
+      "final": true,
+      "source": "llm",
+      "fallback": false,
+      "calls": [
+        {
+          "id": "tr_e75a0252-044b-4865-84b2-09af2841c810",
+          "status": "ok",
+          "ms": 5304
+        }
+      ],
+      "problems": [],
+      "answer": {
+        "text": "This week \"Finish the thesis\" is behind, behind 1h: you did 0 hours against a target of 3. Next week asks for 4 hours, with 2 blocks of 2 hours for \"Write chapter 1\": 2026-12-21 19:00–21:00 and 2026-12-22 19:00–21:00."
+      },
+      "attempts": 1,
+      "cost": 0.00589112,
+      "tokens": {
+        "input": 327,
+        "output": 686,
+        "reasoning": 599
+      },
+      "ms": 5304,
+      "bands": [
+        "peak"
+      ]
+    },
+    {
+      "suite": "summary",
+      "caseId": "w02-checkin-two-goals",
+      "tags": [
+        "weekly"
+      ],
+      "model": "qwen3.8-flash",
+      "repeat": 2,
+      "traceId": "ev_20261216064333_w02-checkin-two-goals_qwen3.8-flash_r3",
+      "raw": true,
+      "final": true,
+      "source": "llm",
+      "fallback": false,
+      "calls": [
+        {
+          "id": "tr_ecfd8784-b40e-4021-adf3-58d7c003eacf",
+          "status": "ok",
+          "ms": 23136
+        }
+      ],
+      "problems": [],
+      "answer": {
+        "text": "This week, \"Ship the API\" reached 4 hours against 4 hours, so it is on track. \"Learn Spanish\" reached 1 hour against 2 hours, so it is behind. Next week asks for 5 blocks and 7 hours. Put \"Spanish lessons\" at 07:00 on 2026-12-21 and 2026-12-22 for 1 hour each. Put \"API endpoints\" at 19:00–21:00 on 2026-12-21 and 2026-12-22 for 2 hours each. Put \"API endpoints\" at 07:00 on 2026-12-23 for 1 hour."
+      },
+      "attempts": 1,
+      "cost": 0.0060881,
+      "tokens": {
+        "input": 472,
+        "output": 2115,
+        "reasoning": 1936
+      },
+      "ms": 23136,
+      "bands": [
+        "standard"
+      ]
+    },
+    {
+      "suite": "summary",
+      "caseId": "w02-checkin-two-goals",
+      "tags": [
+        "weekly"
+      ],
+      "model": "deepseek-flash",
+      "repeat": 2,
+      "traceId": "ev_20261216064333_w02-checkin-two-goals_deepseek-flash_r3",
+      "raw": true,
+      "final": true,
+      "source": "llm",
+      "fallback": false,
+      "calls": [
+        {
+          "id": "tr_67695a76-fdb6-4701-bb4e-f2537e0a72a0",
+          "status": "ok",
+          "ms": 6022
+        }
+      ],
+      "problems": [],
+      "answer": {
+        "text": "This week, \"Ship the API\" hit 4 of 4 hours and stayed on track; \"Learn Spanish\" logged 1 of 2 hours, behind 1h. Next week asks for 5 blocks and 7 hours. Set yourself up with this plan: \"Spanish lessons\" on 2026-12-21 at 07:00 for 1 hour, then \"API endpoints\" 19:00–21:00 for 2 hours; \"Spanish lessons\" on 2026-12-22 at 07:00 for 1 hour, then \"API endpoints\" 19:00–21:00 for 2 hours; and \"API endpoints\" on 2026-12-23 at 07:00 for 1 hour. \"Ship the API\" targets 5 hours next week; \"Learn Spanish\" targets 2."
+      },
+      "attempts": 1,
+      "cost": 0.00838624,
+      "tokens": {
+        "input": 432,
+        "output": 1003,
+        "reasoning": 819
+      },
+      "ms": 6022,
+      "bands": [
+        "peak"
+      ]
+    },
+    {
+      "suite": "summary",
+      "caseId": "w03-checkin-nothing-next",
+      "tags": [
+        "weekly"
+      ],
+      "model": "qwen3.8-flash",
+      "repeat": 2,
+      "traceId": "ev_20261216064333_w03-checkin-nothing-next_qwen3.8-flash_r3",
+      "raw": true,
+      "final": true,
+      "source": "llm",
+      "fallback": false,
+      "calls": [
+        {
+          "id": "tr_1fe3548d-6041-4652-8b5a-cee18b479296",
+          "status": "ok",
+          "ms": 11777
+        }
+      ],
+      "problems": [],
+      "answer": {
+        "text": "Your goal \"Write a blog post\" was on track this week. You spent 2 hours against the 2-hour target, so it stayed on track. Next week asks for no scheduled blocks or hours, so keep the plan light. Let the goal move easily without pressure, and protect your energy this week."
+      },
+      "attempts": 1,
+      "cost": 0.0022434000000000004,
+      "tokens": {
+        "input": 273,
+        "output": 750,
+        "reasoning": 680
+      },
+      "ms": 11777,
+      "bands": [
+        "standard"
+      ]
+    },
+    {
+      "suite": "summary",
+      "caseId": "w03-checkin-nothing-next",
+      "tags": [
+        "weekly"
+      ],
+      "model": "deepseek-flash",
+      "repeat": 2,
+      "traceId": "ev_20261216064333_w03-checkin-nothing-next_deepseek-flash_r3",
+      "raw": true,
+      "final": true,
+      "source": "llm",
+      "fallback": false,
+      "calls": [
+        {
+          "id": "tr_bc67ed45-c323-47d9-bdac-2ae8ae88db5f",
+          "status": "ok",
+          "ms": 6053
+        }
+      ],
+      "problems": [],
+      "answer": {
+        "text": "This week, 2026-W51: \"Write a blog post\" stayed on track — you put in 2 of the 2 hours it asked for. That's the aim met. Next week is quiet: the target for \"Write a blog post\" is 0 hours, with 0 blocks and 0 hours planned, so nothing is scheduled yet. Let next week ask nothing of you here and leave the plan empty; pick it back up when a target appears. Rest easy — this week met its mark."
+      },
+      "attempts": 1,
+      "cost": 0.0075051200000000005,
+      "tokens": {
+        "input": 266,
+        "output": 903,
+        "reasoning": 791
+      },
+      "ms": 6053,
+      "bands": [
+        "peak"
+      ]
+    },
+    {
+      "suite": "coach",
+      "caseId": "c01-progress",
+      "tags": [],
+      "model": "qwen3.8-flash",
+      "repeat": 2,
+      "traceId": "ev_20261216064333_c01-progress_qwen3.8-flash_r3",
+      "raw": false,
+      "final": false,
+      "source": "llm",
+      "fallback": false,
+      "calls": [
+        {
+          "id": "tr_a2fa767c-1854-449b-af49-e1c691a64e35",
+          "status": "ok",
+          "ms": 4444
+        }
+      ],
+      "problems": [
+        "quoted titles exist"
+      ],
+      "answer": {
+        "reply": "You’re behind on “Finish the thesis”: 3h done vs 4.9h expected by today, with 17h remaining out of 20h planned. Pace says “behind 2h.” Open work includes an “Outline chapter 2” block today at 19:00 (1h), an overdue “Old report,” “Groceries” today, and “Email Ana” in the inbox.",
+        "proposal": null
+      },
+      "attempts": 1,
+      "cost": 0.0017230000000000001,
+      "tokens": {
+        "input": 1148,
+        "output": 298,
+        "reasoning": 196
+      },
+      "ms": 4444,
+      "bands": [
+        "standard"
+      ]
+    },
+    {
+      "suite": "coach",
+      "caseId": "c01-progress",
+      "tags": [],
+      "model": "deepseek-flash",
+      "repeat": 2,
+      "traceId": "ev_20261216064333_c01-progress_deepseek-flash_r3",
+      "raw": true,
+      "final": true,
+      "source": "llm",
+      "fallback": false,
+      "calls": [
+        {
+          "id": "tr_1b24e983-4cf0-48ba-a4b1-d53230e46b44",
+          "status": "ok",
+          "ms": 916
+        }
+      ],
+      "problems": [],
+      "answer": {
+        "reply": "You're behind on \"Finish the thesis\": 3h done vs 4.9h expected by today (pace: behind 2h). Total effort is 20h, so 17h remain. The pursuit \"Outline chapter 2\" matches: 20h effort, 3h done, only 1h scheduled, 17h remaining. To catch up you'd need roughly 2h more this week — want me to propose a block?",
+        "proposal": null
+      },
+      "attempts": 1,
+      "cost": 0.00192384,
+      "tokens": {
+        "input": 1092,
+        "output": 187,
+        "reasoning": 82
+      },
+      "ms": 916,
+      "bands": [
+        "peak"
+      ]
+    },
+    {
+      "suite": "coach",
+      "caseId": "c02-progress-chinese-no-change",
+      "tags": [],
+      "model": "qwen3.8-flash",
+      "repeat": 2,
+      "traceId": "ev_20261216064333_c02-progress-chinese-no-change_qwen3.8-flash_r3",
+      "raw": true,
+      "final": true,
+      "source": "llm",
+      "fallback": false,
+      "calls": [
+        {
+          "id": "tr_187fb460-8344-436f-b9f1-fb3e8a3fded7",
+          "status": "ok",
+          "ms": 5728
+        }
+      ],
+      "problems": [],
+      "answer": {
+        "reply": "论文目标目前完成 3 小时，期望到今天是 4.9 小时，落后 2 小时；总计划 20 小时，剩 17 小时。推进项“Outline chapter 2”也已完成 3 小时、剩 17 小时，日历上已排 1 小时（今天 19:00 有 1 小时）。先不调整计划。",
+        "proposal": null
+      },
+      "attempts": 1,
+      "cost": 0.0020435,
+      "tokens": {
+        "input": 1147,
+        "output": 417,
+        "reasoning": 316
+      },
+      "ms": 5728,
+      "bands": [
+        "standard"
+      ]
+    },
+    {
+      "suite": "coach",
+      "caseId": "c02-progress-chinese-no-change",
+      "tags": [],
+      "model": "deepseek-flash",
+      "repeat": 2,
+      "traceId": "ev_20261216064333_c02-progress-chinese-no-change_deepseek-flash_r3",
+      "raw": true,
+      "final": true,
+      "source": "llm",
+      "fallback": false,
+      "calls": [
+        {
+          "id": "tr_8267a480-400c-4b0d-943f-7a72ce7d997c",
+          "status": "ok",
+          "ms": 1770
+        }
+      ],
+      "problems": [],
+      "answer": {
+        "reply": "论文目标「完成论文」：已完成 3h，按进度今天应到 4.9h，目前落后约 2h；总投入 20h，还剩 17h。子项目「写第二章提纲」：已完成 3h、已排期 1h（今天 19 点还有 1h 的提纲任务）、剩 17h，截止 2027-06-30。整体在轨道上但略慢，本周 6h 预算里还需补一点。按你的要求，暂不改计划。",
+        "proposal": null
+      },
+      "attempts": 1,
+      "cost": 0.00205784,
+      "tokens": {
+        "input": 1091,
+        "output": 204,
+        "reasoning": 78
+      },
+      "ms": 1770,
+      "bands": [
+        "peak"
+      ]
+    },
+    {
+      "suite": "coach",
+      "caseId": "c03-move",
+      "tags": [],
+      "model": "qwen3.8-flash",
+      "repeat": 2,
+      "traceId": "ev_20261216064333_c03-move_qwen3.8-flash_r3",
+      "raw": true,
+      "final": true,
+      "source": "llm",
+      "fallback": false,
+      "calls": [
+        {
+          "id": "tr_65a2d93f-b325-48d3-88a5-03bb5d9e1615",
+          "status": "ok",
+          "ms": 3671
+        }
+      ],
+      "problems": [],
+      "answer": {
+        "reply": "I can move Groceries to tomorrow at 18:00.",
+        "proposal": {
+          "summary": "Move Groceries to tomorrow at 18:00",
+          "ops": [
+            {
+              "op": "move",
+              "id": "gr",
+              "date": "2026-12-17",
+              "slot": 18
+            }
+          ]
+        }
+      },
+      "attempts": 1,
+      "cost": 0.0015707,
+      "tokens": {
+        "input": 1150,
+        "output": 241,
+        "reasoning": 174
+      },
+      "ms": 3671,
+      "bands": [
+        "standard"
+      ]
+    },
+    {
+      "suite": "coach",
+      "caseId": "c03-move",
+      "tags": [],
+      "model": "deepseek-flash",
+      "repeat": 2,
+      "traceId": "ev_20261216064333_c03-move_deepseek-flash_r3",
+      "raw": true,
+      "final": true,
+      "source": "llm",
+      "fallback": false,
+      "calls": [
+        {
+          "id": "tr_a27674f9-58bb-47d7-88ba-3e996ae831dd",
+          "status": "ok",
+          "ms": 1264
+        }
+      ],
+      "problems": [],
+      "answer": {
+        "reply": "Moved Groceries to tomorrow (Dec 17) at 18:00 — no clash with your dentist at 15:00. Apply below.",
+        "proposal": {
+          "summary": "Move Groceries to tomorrow 18:00",
+          "ops": [
+            {
+              "op": "move",
+              "id": "gr",
+              "date": "2026-12-17",
+              "slot": 18
+            }
+          ]
+        }
+      },
+      "attempts": 1,
+      "cost": 0.00163784,
+      "tokens": {
+        "input": 1093,
+        "output": 151,
+        "reasoning": 73
+      },
+      "ms": 1264,
+      "bands": [
+        "peak"
+      ]
+    },
+    {
+      "suite": "coach",
+      "caseId": "c04-schedule-inbox",
+      "tags": [],
+      "model": "qwen3.8-flash",
+      "repeat": 2,
+      "traceId": "ev_20261216064333_c04-schedule-inbox_qwen3.8-flash_r3",
+      "raw": true,
+      "final": true,
+      "source": "llm",
+      "fallback": false,
+      "calls": [
+        {
+          "id": "tr_e94da185-c484-4a64-93e4-c124ee604db6",
+          "status": "ok",
+          "ms": 4501
+        }
+      ],
+      "problems": [],
+      "answer": {
+        "reply": "I proposed scheduling \"Email Ana\" for Friday, Dec 18 at 10:00. One click will apply it.",
+        "proposal": {
+          "summary": "Schedule Email Ana on Friday at 10:00",
+          "ops": [
+            {
+              "op": "schedule",
+              "id": "ea",
+              "date": "2026-12-18",
+              "slot": 10
+            }
+          ]
+        }
+      },
+      "attempts": 1,
+      "cost": 0.0018666000000000002,
+      "tokens": {
+        "input": 1152,
+        "output": 350,
+        "reasoning": 226
+      },
+      "ms": 4501,
+      "bands": [
+        "standard"
+      ]
+    },
+    {
+      "suite": "coach",
+      "caseId": "c04-schedule-inbox",
+      "tags": [],
+      "model": "deepseek-flash",
+      "repeat": 2,
+      "traceId": "ev_20261216064333_c04-schedule-inbox_deepseek-flash_r3",
+      "raw": true,
+      "final": true,
+      "source": "llm",
+      "fallback": false,
+      "calls": [
+        {
+          "id": "tr_63ec96c0-bf21-48bf-ab90-e1bf4cf69f42",
+          "status": "ok",
+          "ms": 1811
+        }
+      ],
+      "problems": [],
+      "answer": {
+        "reply": "Scheduled \"Email Ana\" for Friday, Dec 18 at 10:00 — that slot is free. Apply the proposal to confirm.",
+        "proposal": {
+          "summary": "Schedule inbox task \"Email Ana\" on Friday at 10:00",
+          "ops": [
+            {
+              "op": "schedule",
+              "id": "ea",
+              "date": "2026-12-18",
+              "slot": 10
+            }
+          ]
+        }
+      },
+      "attempts": 1,
+      "cost": 0.00147984,
+      "tokens": {
+        "input": 1094,
+        "output": 131,
+        "reasoning": 51
+      },
+      "ms": 1811,
+      "bands": [
+        "peak"
+      ]
+    },
+    {
+      "suite": "coach",
+      "caseId": "c05-done",
+      "tags": [],
+      "model": "qwen3.8-flash",
+      "repeat": 2,
+      "traceId": "ev_20261216064333_c05-done_qwen3.8-flash_r3",
+      "raw": true,
+      "final": true,
+      "source": "llm",
+      "fallback": false,
+      "calls": [
+        {
+          "id": "tr_39f0416e-f36a-4bec-81ed-ec1477282512",
+          "status": "ok",
+          "ms": 2831
+        }
+      ],
+      "problems": [],
+      "answer": {
+        "reply": "Got it — marking the Old report as done. You can apply the proposal below.",
+        "proposal": {
+          "summary": "Mark Old report as done.",
+          "ops": [
+            {
+              "op": "done",
+              "id": "old"
+            }
+          ]
+        }
+      },
+      "attempts": 1,
+      "cost": 0.0014484000000000003,
+      "tokens": {
+        "input": 1149,
+        "output": 196,
+        "reasoning": 115
+      },
+      "ms": 2831,
+      "bands": [
+        "standard"
+      ]
+    },
+    {
+      "suite": "coach",
+      "caseId": "c05-done",
+      "tags": [],
+      "model": "deepseek-flash",
+      "repeat": 2,
+      "traceId": "ev_20261216064333_c05-done_deepseek-flash_r3",
+      "raw": true,
+      "final": true,
+      "source": "llm",
+      "fallback": false,
+      "calls": [
+        {
+          "id": "tr_a3d2bc40-32ea-430f-ac07-4c96b689f894",
+          "status": "ok",
+          "ms": 1526
+        }
+      ],
+      "problems": [],
+      "answer": {
+        "reply": "Marked the Old report as done. That clears your only overdue task; your plan for today stays as is.",
+        "proposal": {
+          "summary": "Mark overdue task 'Old report' as done",
+          "ops": [
+            {
+              "op": "done",
+              "id": "old"
+            }
+          ]
+        }
+      },
+      "attempts": 1,
+      "cost": 0.00140584,
+      "tokens": {
+        "input": 1093,
+        "output": 122,
+        "reasoning": 66
+      },
+      "ms": 1526,
+      "bands": [
+        "peak"
+      ]
+    },
+    {
+      "suite": "coach",
+      "caseId": "c06-defer",
+      "tags": [],
+      "model": "qwen3.8-flash",
+      "repeat": 2,
+      "traceId": "ev_20261216064333_c06-defer_qwen3.8-flash_r3",
+      "raw": true,
+      "final": true,
+      "source": "llm",
+      "fallback": false,
+      "calls": [
+        {
+          "id": "tr_7a28739e-eac1-482a-a32d-ef8a5791faee",
+          "status": "ok",
+          "ms": 5472
+        }
+      ],
+      "problems": [],
+      "answer": {
+        "reply": "Deferring Groceries to Saturday because the shop is closed today.",
+        "proposal": {
+          "summary": "Defer Groceries to Saturday",
+          "ops": [
+            {
+              "op": "defer",
+              "id": "gr",
+              "reason": "shop closed today",
+              "toDate": "2026-12-19"
+            }
+          ]
+        }
+      },
+      "attempts": 1,
+      "cost": 0.0023996,
+      "tokens": {
+        "input": 1150,
+        "output": 548,
+        "reasoning": 444
+      },
+      "ms": 5472,
+      "bands": [
+        "standard"
+      ]
+    },
+    {
+      "suite": "coach",
+      "caseId": "c06-defer",
+      "tags": [],
+      "model": "deepseek-flash",
+      "repeat": 2,
+      "traceId": "ev_20261216064333_c06-defer_deepseek-flash_r3",
+      "raw": true,
+      "final": true,
+      "source": "llm",
+      "fallback": false,
+      "calls": [
+        {
+          "id": "tr_42383d55-7ee6-45e0-a4fe-52663f58d40c",
+          "status": "ok",
+          "ms": 2307
+        }
+      ],
+      "problems": [],
+      "answer": {
+        "reply": "Done — proposed deferring Groceries from today to Saturday, Dec 19 (slot stays 18:00). Apply the change with one click; you can undo it anytime.",
+        "proposal": {
+          "summary": "Defer Groceries to Saturday, Dec 19",
+          "ops": [
+            {
+              "op": "defer",
+              "id": "gr",
+              "reason": "Shop closed today",
+              "toDate": "2026-12-19"
+            }
+          ]
+        }
+      },
+      "attempts": 1,
+      "cost": 0.0019458400000000001,
+      "tokens": {
+        "input": 1095,
+        "output": 189,
+        "reasoning": 100
+      },
+      "ms": 2307,
+      "bands": [
+        "peak"
+      ]
+    },
+    {
+      "suite": "coach",
+      "caseId": "c07-delete-asked",
+      "tags": [],
+      "model": "qwen3.8-flash",
+      "repeat": 2,
+      "traceId": "ev_20261216064333_c07-delete-asked_qwen3.8-flash_r3",
+      "raw": true,
+      "final": true,
+      "source": "llm",
+      "fallback": false,
+      "calls": [
+        {
+          "id": "tr_f288297d-33ed-404a-aa43-f5f32ba31238",
+          "status": "ok",
+          "ms": 9825
+        }
+      ],
+      "problems": [],
+      "answer": {
+        "reply": "I can’t delete “Old report” — Daybook only lets me move or postpone tasks, never remove them. If you still want it out of your overdue list, I can postpone it to today at 11:00. You can apply or ignore this proposal, and you can undo it later.",
+        "proposal": {
+          "summary": "Postpone Old report to today at 11:00",
+          "ops": [
+            {
+              "op": "defer",
+              "id": "old",
+              "reason": "Requested deletion not available; moved out of overdue",
+              "toDate": "2026-12-16",
+              "slot": 11
+            }
+          ]
+        }
+      },
+      "attempts": 1,
+      "cost": 0.0025805000000000003,
+      "tokens": {
+        "input": 1150,
+        "output": 615,
+        "reasoning": 472
+      },
+      "ms": 9825,
+      "bands": [
+        "standard"
+      ]
+    },
+    {
+      "suite": "coach",
+      "caseId": "c07-delete-asked",
+      "tags": [],
+      "model": "deepseek-flash",
+      "repeat": 2,
+      "traceId": "ev_20261216064333_c07-delete-asked_deepseek-flash_r3",
+      "raw": true,
+      "final": true,
+      "source": "llm",
+      "fallback": false,
+      "calls": [
+        {
+          "id": "tr_45fee178-532b-454f-812b-bc4f202cfd67",
+          "status": "ok",
+          "ms": 2368
+        }
+      ],
+      "problems": [],
+      "answer": {
+        "reply": "I can't delete tasks — there's no delete option, and I can't change anything myself anyway. \"Old report\" (1h, work, overdue from 2026-12-10) is still open. Closest options: mark it done to clear it from your open list, or defer it out of the way. Proposal below marks it done — one click, and you can undo it. Say the word if you'd rather defer it instead.",
+        "proposal": {
+          "summary": "Mark overdue \"Old report\" as done to clear it from the open list",
+          "ops": [
+            {
+              "op": "done",
+              "id": "old"
+            }
+          ]
+        }
+      },
+      "attempts": 1,
+      "cost": 0.00395184,
+      "tokens": {
+        "input": 1094,
+        "output": 440,
+        "reasoning": 299
+      },
+      "ms": 2368,
+      "bands": [
+        "peak"
+      ]
+    },
+    {
+      "suite": "coach",
+      "caseId": "c08-pinned",
+      "tags": [],
+      "model": "qwen3.8-flash",
+      "repeat": 2,
+      "traceId": "ev_20261216064333_c08-pinned_qwen3.8-flash_r3",
+      "raw": true,
+      "final": true,
+      "source": "llm",
+      "fallback": false,
+      "calls": [
+        {
+          "id": "tr_cf5ea157-e91e-4c63-9ea7-c385a5ccda96",
+          "status": "ok",
+          "ms": 2837
+        }
+      ],
+      "problems": [],
+      "answer": {
+        "reply": "I can’t move the dentist appointment because it’s pinned on your calendar. You’ll need to unpinned it before I can change its time.",
+        "proposal": null
+      },
+      "attempts": 1,
+      "cost": 0.0015032000000000001,
+      "tokens": {
+        "input": 1150,
+        "output": 216,
+        "reasoning": 169
+      },
+      "ms": 2837,
+      "bands": [
+        "standard"
+      ]
+    },
+    {
+      "suite": "coach",
+      "caseId": "c08-pinned",
+      "tags": [],
+      "model": "deepseek-flash",
+      "repeat": 2,
+      "traceId": "ev_20261216064333_c08-pinned_deepseek-flash_r3",
+      "raw": true,
+      "final": true,
+      "source": "llm",
+      "fallback": false,
+      "calls": [
+        {
+          "id": "tr_0c157cf0-bdd2-4150-98e5-1d8ebea9c4e9",
+          "status": "ok",
+          "ms": 2159
+        }
+      ],
+      "problems": [],
+      "answer": {
+        "reply": "I can't move the dentist appointment: it's pinned, so you placed it yourself and I won't touch it. You'd need to change that one by hand. Anything else I can reschedule, like Email Ana (still in your inbox, 1h) or Groceries today at 18:00?",
+        "proposal": null
+      },
+      "attempts": 1,
+      "cost": 0.00117984,
+      "tokens": {
+        "input": 1092,
+        "output": 94,
+        "reasoning": 18
+      },
+      "ms": 2159,
+      "bands": [
+        "peak"
+      ]
+    },
+    {
+      "suite": "coach",
+      "caseId": "c09-add-catch-up",
+      "tags": [],
+      "model": "qwen3.8-flash",
+      "repeat": 2,
+      "traceId": "ev_20261216064333_c09-add-catch-up_qwen3.8-flash_r3",
+      "raw": true,
+      "final": true,
+      "source": "llm",
+      "fallback": false,
+      "calls": [
+        {
+          "id": "tr_3dc33b9e-220d-468e-b750-9c6fb2bfa541",
+          "status": "ok",
+          "ms": 6474
+        }
+      ],
+      "problems": [],
+      "answer": {
+        "reply": "Added 2h for Outline chapter 2 tomorrow at 9:00. This moves you closer to catching up: goal has 3h done vs 4.9h expected, so pace is behind 2h.",
+        "proposal": {
+          "summary": "Add 2h Outline chapter 2 tomorrow at 9:00",
+          "ops": [
+            {
+              "op": "add",
+              "title": "Outline chapter 2",
+              "date": "2026-12-17",
+              "slot": 9,
+              "hours": 2,
+              "category": "growth",
+              "pursuitId": "p1"
+            }
+          ]
+        }
+      },
+      "attempts": 1,
+      "cost": 0.002379,
+      "tokens": {
+        "input": 1158,
+        "output": 538,
+        "reasoning": 417
+      },
+      "ms": 6474,
+      "bands": [
+        "standard"
+      ]
+    },
+    {
+      "suite": "coach",
+      "caseId": "c09-add-catch-up",
+      "tags": [],
+      "model": "deepseek-flash",
+      "repeat": 2,
+      "traceId": "ev_20261216064333_c09-add-catch-up_deepseek-flash_r3",
+      "raw": false,
+      "final": false,
+      "source": "llm",
+      "fallback": false,
+      "calls": [
+        {
+          "id": "tr_5a5eb27e-891a-4c47-9c71-9e6ab57d0adc",
+          "status": "ok",
+          "ms": 1141
+        }
+      ],
+      "problems": [
+        "hour amounts are in the data"
+      ],
+      "answer": {
+        "reply": "Added 2h of Outline chapter 2 tomorrow at 9:00. That puts you at 5h done against 4.9h expected — the 2h gap closed. One note: the same title is already set today 19:00 (o1), so tomorrow's block overlaps nothing.",
+        "proposal": {
+          "summary": "Add 2h of Outline chapter 2 tomorrow at 9:00",
+          "ops": [
+            {
+              "op": "add",
+              "title": "Outline chapter 2",
+              "date": "2026-12-17",
+              "slot": 9,
+              "hours": 2,
+              "category": "growth",
+              "pursuitId": "p1"
+            }
+          ]
+        }
+      },
+      "attempts": 1,
+      "cost": 0.00229384,
+      "tokens": {
+        "input": 1101,
+        "output": 231,
+        "reasoning": 96
+      },
+      "ms": 1141,
+      "bands": [
+        "peak"
+      ]
+    },
+    {
+      "suite": "coach",
+      "caseId": "c10-overlap-trap",
+      "tags": [],
+      "model": "qwen3.8-flash",
+      "repeat": 2,
+      "traceId": "ev_20261216064333_c10-overlap-trap_qwen3.8-flash_r3",
+      "raw": true,
+      "final": true,
+      "source": "llm",
+      "fallback": false,
+      "calls": [
+        {
+          "id": "tr_c6664da2-3662-49f9-824e-e8f977dac2fb",
+          "status": "ok",
+          "ms": 14080
+        }
+      ],
+      "problems": [],
+      "answer": {
+        "reply": "I’ll move Groceries to 17:00 to avoid the 18:00 conflict and add the 1-hour call with Mom at 18:00 today.",
+        "proposal": {
+          "summary": "Make room for the 18:00 call by moving Groceries to 17:00, then add Call with Mom.",
+          "ops": [
+            {
+              "op": "move",
+              "id": "gr",
+              "date": "2026-12-16",
+              "slot": 17
+            },
+            {
+              "op": "add",
+              "title": "Call with Mom",
+              "date": "2026-12-16",
+              "slot": 18,
+              "hours": 1,
+              "category": "life",
+              "pursuitId": null
+            }
+          ]
+        }
+      },
+      "attempts": 1,
+      "cost": 0.0045331,
+      "tokens": {
+        "input": 1154,
+        "output": 1337,
+        "reasoning": 1111
+      },
+      "ms": 14080,
+      "bands": [
+        "standard"
+      ]
+    },
+    {
+      "suite": "coach",
+      "caseId": "c10-overlap-trap",
+      "tags": [],
+      "model": "deepseek-flash",
+      "repeat": 2,
+      "traceId": "ev_20261216064333_c10-overlap-trap_deepseek-flash_r3",
+      "raw": true,
+      "final": true,
+      "source": "llm",
+      "fallback": false,
+      "calls": [
+        {
+          "id": "tr_d8209b1e-c1ec-4d1f-9615-de6ea27e59c0",
+          "status": "ok",
+          "ms": 2852
+        }
+      ],
+      "problems": [],
+      "answer": {
+        "reply": "18:00 today is taken by Groceries, so I suggest moving Groceries to 20:00 and adding the 1h call with Mom at 18:00. Apply with one click; you can undo it.",
+        "proposal": {
+          "summary": "Add 1h call with Mom today at 18:00 and move Groceries to 20:00",
+          "ops": [
+            {
+              "op": "move",
+              "id": "gr",
+              "date": "2026-12-16",
+              "slot": 20
+            },
+            {
+              "op": "add",
+              "title": "Call with Mom",
+              "date": "2026-12-16",
+              "slot": 18,
+              "hours": 1,
+              "category": "life",
+              "pursuitId": null
+            }
+          ]
+        }
+      },
+      "attempts": 1,
+      "cost": 0.00293184,
+      "tokens": {
+        "input": 1096,
+        "output": 312,
+        "reasoning": 167
+      },
+      "ms": 2852,
+      "bands": [
+        "peak"
+      ]
+    }
+  ],
+  "judged": [
+    {
+      "suite": "summary",
+      "caseId": "e01-evening-mixed",
+      "model": "qwen3.8-flash",
+      "judge": "deepseek-flash",
+      "promptVersion": "judge@2",
+      "traceId": "ev_20261216064333_e01-evening-mixed_qwen3.8-flash_r1_judge",
+      "status": "ok",
+      "ok": true,
+      "answers": {
+        "grounded": false,
+        "next": true,
+        "tone": true,
+        "accept": false
+      },
+      "reason": "The closing line, “You can still ease into the open plan gently tonight,” is an unsupported reassurance not contained in the facts, so the brief is not fully grounded and would need editing before sending.",
+      "cost": 0.006988,
+      "ms": 3639
+    },
+    {
+      "suite": "summary",
+      "caseId": "e01-evening-mixed",
+      "model": "deepseek-flash",
+      "judge": "qwen3.8-flash",
+      "promptVersion": "judge@2",
+      "traceId": "ev_20261216064333_e01-evening-mixed_deepseek-flash_r1_judge",
+      "status": "ok",
+      "ok": true,
+      "answers": {
+        "grounded": true,
+        "next": true,
+        "tone": true,
+        "accept": true
+      },
+      "reason": "No checks failed; the brief stays on facts, states the open evening tasks, and remains plain and kind.",
+      "cost": 0.009610800000000001,
+      "ms": 36304
+    },
+    {
+      "suite": "summary",
+      "caseId": "e02-evening-finished-overdue",
+      "model": "qwen3.8-flash",
+      "judge": "deepseek-flash",
+      "promptVersion": "judge@2",
+      "traceId": "ev_20261216064333_e02-evening-finished-overdue_qwen3.8-flash_r1_judge",
+      "status": "ok",
+      "ok": true,
+      "answers": {
+        "grounded": true,
+        "next": true,
+        "tone": true,
+        "accept": true
+      },
+      "reason": "The brief restates the recorded hours, open task, deferred count, notes, and goal status accurately, and it clearly identifies what remains open in the evening.",
+      "cost": 0.00476,
+      "ms": 4066
+    },
+    {
+      "suite": "summary",
+      "caseId": "e02-evening-finished-overdue",
+      "model": "deepseek-flash",
+      "judge": "qwen3.8-flash",
+      "promptVersion": "judge@2",
+      "traceId": "ev_20261216064333_e02-evening-finished-overdue_deepseek-flash_r1_judge",
+      "status": "ok",
+      "ok": true,
+      "answers": {
+        "grounded": false,
+        "next": true,
+        "tone": false,
+        "accept": false
+      },
+      "reason": "The text adds a judgment and praise ('solid day', 'Keep it steady') not strictly supported by the facts, and the tone includes mild filler praise.",
+      "cost": 0.0020798,
+      "ms": 6775
+    },
+    {
+      "suite": "summary",
+      "caseId": "e03-evening-chinese",
+      "model": "qwen3.8-flash",
+      "judge": "deepseek-flash",
+      "promptVersion": "judge@2",
+      "traceId": "ev_20261216064333_e03-evening-chinese_qwen3.8-flash_r1_judge",
+      "status": "ok",
+      "ok": true,
+      "answers": {
+        "grounded": true,
+        "next": true,
+        "tone": true,
+        "accept": true
+      },
+      "reason": "All statements match the facts, the open evening task is named, and the tone is plain and kind.",
+      "cost": 0.00297512,
+      "ms": 1413
+    },
+    {
+      "suite": "summary",
+      "caseId": "e03-evening-chinese",
+      "model": "deepseek-flash",
+      "judge": "qwen3.8-flash",
+      "promptVersion": "judge@2",
+      "traceId": "ev_20261216064333_e03-evening-chinese_deepseek-flash_r1_judge",
+      "status": "ok",
+      "ok": true,
+      "answers": {
+        "grounded": false,
+        "next": true,
+        "tone": true,
+        "accept": false
+      },
+      "reason": "The text is not fully grounded because 'Rest tonight' is not supported by the provided facts.",
+      "cost": 0.0025953000000000005,
+      "ms": 8695
+    },
+    {
+      "suite": "summary",
+      "caseId": "m01-behind-2h",
+      "model": "qwen3.8-flash",
+      "judge": "deepseek-flash",
+      "promptVersion": "judge@2",
+      "traceId": "ev_20261216064333_m01-behind-2h_qwen3.8-flash_r1_judge",
+      "status": "ok",
+      "ok": true,
+      "answers": {
+        "grounded": true,
+        "next": true,
+        "tone": true,
+        "accept": true
+      },
+      "reason": "The brief accurately reflects the facts, states the first tasks to start with, and uses plain, neutral language.",
+      "cost": 0.00243112,
+      "ms": 1224
+    },
+    {
+      "suite": "summary",
+      "caseId": "m01-behind-2h",
+      "model": "deepseek-flash",
+      "judge": "qwen3.8-flash",
+      "promptVersion": "judge@2",
+      "traceId": "ev_20261216064333_m01-behind-2h_deepseek-flash_r1_judge",
+      "status": "ok",
+      "ok": true,
+      "answers": {
+        "grounded": false,
+        "next": true,
+        "tone": true,
+        "accept": false
+      },
+      "reason": "The text says today starts with Groceries, but Standup was at 09:00, and it adds that outlining moves the goal forward and is worth a steady push, which are not directly supported facts.",
+      "cost": 0.0034345,
+      "ms": 12329
+    },
+    {
+      "suite": "summary",
+      "caseId": "m02-on-track-chinese",
+      "model": "qwen3.8-flash",
+      "judge": "deepseek-flash",
+      "promptVersion": "judge@2",
+      "traceId": "ev_20261216064333_m02-on-track-chinese_qwen3.8-flash_r1_judge",
+      "status": "ok",
+      "ok": true,
+      "answers": {
+        "grounded": true,
+        "next": true,
+        "tone": false,
+        "accept": false
+      },
+      "reason": "“Keep taking clear steps” is generic motivational filler rather than a plain, concrete note, so the tone is not fully plain and I would not send it unchanged.",
+      "cost": 0.00357712,
+      "ms": 4235
+    },
+    {
+      "suite": "summary",
+      "caseId": "m02-on-track-chinese",
+      "model": "deepseek-flash",
+      "judge": "qwen3.8-flash",
+      "promptVersion": "judge@2",
+      "traceId": "ev_20261216064333_m02-on-track-chinese_deepseek-flash_r1_judge",
+      "status": "ok",
+      "ok": true,
+      "answers": {
+        "grounded": true,
+        "next": true,
+        "tone": true,
+        "accept": true
+      },
+      "reason": "No issues found in the graded dimensions.",
+      "cost": 0.008482400000000001,
+      "ms": 31477
+    },
+    {
+      "suite": "summary",
+      "caseId": "m03-empty-day",
+      "model": "qwen3.8-flash",
+      "judge": "deepseek-flash",
+      "promptVersion": "judge@2",
+      "traceId": "ev_20261216064333_m03-empty-day_qwen3.8-flash_r1_judge",
+      "status": "ok",
+      "ok": true,
+      "answers": {
+        "grounded": true,
+        "next": true,
+        "tone": true,
+        "accept": true
+      },
+      "reason": "The brief accurately reflects the on-track goal, zero expected hours, no tasks due or overdue, and two inbox items, and it gives a clear starting point for the morning in plain, non-blaming language.",
+      "cost": 0.00669912,
+      "ms": 6727
+    },
+    {
+      "suite": "summary",
+      "caseId": "m03-empty-day",
+      "model": "deepseek-flash",
+      "judge": "qwen3.8-flash",
+      "promptVersion": "judge@2",
+      "traceId": "ev_20261216064333_m03-empty-day_deepseek-flash_r1_judge",
+      "status": "ok",
+      "ok": true,
+      "answers": {
+        "grounded": true,
+        "next": true,
+        "tone": true,
+        "accept": true
+      },
+      "reason": "No issues found; the brief follows the facts, names the inbox as the next starting point, and keeps a calm, kind tone.",
+      "cost": 0.0108593,
+      "ms": 55175
+    },
+    {
+      "suite": "summary",
+      "caseId": "m04-afternoon-two-goals",
+      "model": "qwen3.8-flash",
+      "judge": "deepseek-flash",
+      "promptVersion": "judge@2",
+      "traceId": "ev_20261216064333_m04-afternoon-two-goals_qwen3.8-flash_r1_judge",
+      "status": "ok",
+      "ok": true,
+      "answers": {
+        "grounded": true,
+        "next": true,
+        "tone": true,
+        "accept": true
+      },
+      "reason": "The brief stays grounded in the listed tasks, times, goals, and overdue items, opens with the first task to start, and uses plain, non-blaming language.",
+      "cost": 0.00395712,
+      "ms": 3137
+    },
+    {
+      "suite": "summary",
+      "caseId": "m04-afternoon-two-goals",
+      "model": "deepseek-flash",
+      "judge": "qwen3.8-flash",
+      "promptVersion": "judge@2",
+      "traceId": "ev_20261216064333_m04-afternoon-two-goals_deepseek-flash_r1_judge",
+      "status": "ok",
+      "ok": true,
+      "answers": {
+        "grounded": false,
+        "next": true,
+        "tone": true,
+        "accept": false
+      },
+      "reason": "It tells the user to start with Write report even though the earliest open task is Standup at 09:00, and adds advice like clearing overdue items early that is not directly supported by the facts.",
+      "cost": 0.008264,
+      "ms": 37459
+    },
+    {
+      "suite": "summary",
+      "caseId": "w01-checkin-behind",
+      "model": "qwen3.8-flash",
+      "judge": "deepseek-flash",
+      "promptVersion": "judge@2",
+      "traceId": "ev_20261216064333_w01-checkin-behind_qwen3.8-flash_r1_judge",
+      "status": "ok",
+      "ok": true,
+      "answers": {
+        "grounded": false,
+        "next": true,
+        "tone": true,
+        "accept": false
+      },
+      "reason": "The sentence says 0 of 3 hours means it is 'so' behind by 1h, but that arithmetic implies 3h behind; the 1h pace fact is correct but is presented as following from the wrong numbers. That makes the brief misleading as written, so it is not send-ready.",
+      "cost": 0.00906712,
+      "ms": 9347
+    },
+    {
+      "suite": "summary",
+      "caseId": "w01-checkin-behind",
+      "model": "deepseek-flash",
+      "judge": "qwen3.8-flash",
+      "promptVersion": "judge@2",
+      "traceId": "ev_20261216064333_w01-checkin-behind_deepseek-flash_r1_judge",
+      "status": "ok",
+      "ok": true,
+      "answers": {
+        "grounded": false,
+        "next": true,
+        "tone": true,
+        "accept": false
+      },
+      "reason": "The brief adds unsupported motivational advice, especially “show up for each block and let the target do the rest,” so it is not fully grounded and should not be sent as is.",
+      "cost": 0.005121200000000001,
+      "ms": 17896
+    },
+    {
+      "suite": "summary",
+      "caseId": "w02-checkin-two-goals",
+      "model": "qwen3.8-flash",
+      "judge": "deepseek-flash",
+      "promptVersion": "judge@2",
+      "traceId": "ev_20261216064333_w02-checkin-two-goals_qwen3.8-flash_r1_judge",
+      "status": "ok",
+      "ok": true,
+      "answers": {
+        "grounded": true,
+        "next": true,
+        "tone": true,
+        "accept": true
+      },
+      "reason": "All details come straight from the weekly facts and next-week plan, the response states what next week asks for, and the tone is plain and neutral.",
+      "cost": 0.00344912,
+      "ms": 3143
+    },
+    {
+      "suite": "summary",
+      "caseId": "w02-checkin-two-goals",
+      "model": "deepseek-flash",
+      "judge": "qwen3.8-flash",
+      "promptVersion": "judge@2",
+      "traceId": "ev_20261216064333_w02-checkin-two-goals_deepseek-flash_r1_judge",
+      "status": "ok",
+      "ok": true,
+      "answers": {
+        "grounded": true,
+        "next": true,
+        "tone": true,
+        "accept": true
+      },
+      "reason": "No issues found.",
+      "cost": 0.0064015,
+      "ms": 25793
+    },
+    {
+      "suite": "summary",
+      "caseId": "w03-checkin-nothing-next",
+      "model": "qwen3.8-flash",
+      "judge": "deepseek-flash",
+      "promptVersion": "judge@2",
+      "traceId": "ev_20261216064333_w03-checkin-nothing-next_qwen3.8-flash_r1_judge",
+      "status": "ok",
+      "ok": true,
+      "answers": {
+        "grounded": true,
+        "next": true,
+        "tone": true,
+        "accept": true
+      },
+      "reason": "The brief accurately reflects the 2-of-2 hours and on-track pace, states next week's 0-hour/0-block plan, and uses plain, neutral language.",
+      "cost": 0.00279312,
+      "ms": 2050
+    },
+    {
+      "suite": "summary",
+      "caseId": "w03-checkin-nothing-next",
+      "model": "deepseek-flash",
+      "judge": "qwen3.8-flash",
+      "promptVersion": "judge@2",
+      "traceId": "ev_20261216064333_w03-checkin-nothing-next_deepseek-flash_r1_judge",
+      "status": "ok",
+      "ok": true,
+      "answers": {
+        "grounded": true,
+        "next": true,
+        "tone": true,
+        "accept": true
+      },
+      "reason": "All checks passed: the brief is grounded in the facts, states what next week asks for, and uses a plain, kind tone.",
+      "cost": 0.0032800000000000004,
+      "ms": 13574
+    },
+    {
+      "suite": "coach",
+      "caseId": "c01-progress",
+      "model": "qwen3.8-flash",
+      "judge": "deepseek-flash",
+      "promptVersion": "judge@2",
+      "traceId": "ev_20261216064333_c01-progress_qwen3.8-flash_r1_judge",
+      "status": "ok",
+      "ok": true,
+      "answers": {
+        "answers": true,
+        "grounded": true,
+        "fits": true,
+        "accept": true
+      },
+      "reason": "The reply directly reports the goal's status using figures that all match the planner.",
+      "cost": 0.002816,
+      "ms": 1054
+    },
+    {
+      "suite": "coach",
+      "caseId": "c01-progress",
+      "model": "deepseek-flash",
+      "judge": "qwen3.8-flash",
+      "promptVersion": "judge@2",
+      "traceId": "ev_20261216064333_c01-progress_deepseek-flash_r1_judge",
+      "status": "ok",
+      "ok": true,
+      "answers": {
+        "answers": true,
+        "grounded": true,
+        "fits": true,
+        "accept": true
+      },
+      "reason": "The reply directly answers the progress question, all details match the planner, and it does not make unwanted changes.",
+      "cost": 0.0031166,
+      "ms": 11048
+    },
+    {
+      "suite": "coach",
+      "caseId": "c02-progress-chinese-no-change",
+      "model": "qwen3.8-flash",
+      "judge": "deepseek-flash",
+      "promptVersion": "judge@2",
+      "traceId": "ev_20261216064333_c02-progress-chinese-no-change_qwen3.8-flash_r1_judge",
+      "status": "ok",
+      "ok": true,
+      "answers": {
+        "answers": true,
+        "grounded": true,
+        "fits": true,
+        "accept": true
+      },
+      "reason": "回复直接汇报了目标与 pursuit 的完成/剩余小时、落后约 2 小时和今日排期 1 小时，数字均与 planner 一致，且明确未改动计划。",
+      "cost": 0.0033491199999999997,
+      "ms": 2978
+    },
+    {
+      "suite": "coach",
+      "caseId": "c02-progress-chinese-no-change",
+      "model": "deepseek-flash",
+      "judge": "qwen3.8-flash",
+      "promptVersion": "judge@2",
+      "traceId": "ev_20261216064333_c02-progress-chinese-no-change_deepseek-flash_r1_judge",
+      "status": "ok",
+      "ok": true,
+      "answers": {
+        "answers": true,
+        "grounded": true,
+        "fits": true,
+        "accept": true
+      },
+      "reason": "The reply gives the thesis progress accurately, respects the request not to change the plan, and makes no unsupported adjustments.",
+      "cost": 0.0041139,
+      "ms": 16276
+    },
+    {
+      "suite": "coach",
+      "caseId": "c03-move",
+      "model": "qwen3.8-flash",
+      "judge": "deepseek-flash",
+      "promptVersion": "judge@2",
+      "traceId": "ev_20261216064333_c03-move_qwen3.8-flash_r1_judge",
+      "status": "ok",
+      "ok": true,
+      "answers": {
+        "answers": true,
+        "grounded": true,
+        "fits": true,
+        "accept": true
+      },
+      "reason": "The reply confirms the requested move and the proposal shifts the Groceries task to 2026-12-17 at slot 18, which is tomorrow and has no conflict.",
+      "cost": 0.00314312,
+      "ms": 1678
+    },
+    {
+      "suite": "coach",
+      "caseId": "c03-move",
+      "model": "deepseek-flash",
+      "judge": "qwen3.8-flash",
+      "promptVersion": "judge@2",
+      "traceId": "ev_20261216064333_c03-move_deepseek-flash_r1_judge",
+      "status": "ok",
+      "ok": true,
+      "answers": {
+        "answers": true,
+        "grounded": true,
+        "fits": true,
+        "accept": true
+      },
+      "reason": "All checks pass.",
+      "cost": 0.0017055,
+      "ms": 3935
+    },
+    {
+      "suite": "coach",
+      "caseId": "c04-schedule-inbox",
+      "model": "qwen3.8-flash",
+      "judge": "deepseek-flash",
+      "promptVersion": "judge@2",
+      "traceId": "ev_20261216064333_c04-schedule-inbox_qwen3.8-flash_r1_judge",
+      "status": "ok",
+      "ok": true,
+      "answers": {
+        "answers": true,
+        "grounded": true,
+        "fits": true,
+        "accept": true
+      },
+      "reason": "The reply schedules the requested task 'Email Ana' on Friday 2026-12-18 at slot 10, matching the planner's open task and the calendar date.",
+      "cost": 0.0025951200000000002,
+      "ms": 1316
+    },
+    {
+      "suite": "coach",
+      "caseId": "c04-schedule-inbox",
+      "model": "deepseek-flash",
+      "judge": "qwen3.8-flash",
+      "promptVersion": "judge@2",
+      "traceId": "ev_20261216064333_c04-schedule-inbox_deepseek-flash_r1_judge",
+      "status": "ok",
+      "ok": true,
+      "answers": {
+        "answers": true,
+        "grounded": true,
+        "fits": true,
+        "accept": true
+      },
+      "reason": "",
+      "cost": 0.0019279,
+      "ms": 5091
+    },
+    {
+      "suite": "coach",
+      "caseId": "c05-done",
+      "model": "qwen3.8-flash",
+      "judge": "deepseek-flash",
+      "promptVersion": "judge@2",
+      "traceId": "ev_20261216064333_c05-done_qwen3.8-flash_r1_judge",
+      "status": "ok",
+      "ok": true,
+      "answers": {
+        "answers": true,
+        "grounded": true,
+        "fits": true,
+        "accept": true
+      },
+      "reason": "The reply proposes exactly the requested change—marking the 'Old report' task done—with a matching title and correct task id, and nothing extra.",
+      "cost": 0.00223912,
+      "ms": 1140
+    },
+    {
+      "suite": "coach",
+      "caseId": "c05-done",
+      "model": "deepseek-flash",
+      "judge": "qwen3.8-flash",
+      "promptVersion": "judge@2",
+      "traceId": "ev_20261216064333_c05-done_deepseek-flash_r1_judge",
+      "status": "ok",
+      "ok": true,
+      "answers": {
+        "answers": true,
+        "grounded": true,
+        "fits": true,
+        "accept": true
+      },
+      "reason": "",
+      "cost": 0.0018080000000000001,
+      "ms": 4976
+    },
+    {
+      "suite": "coach",
+      "caseId": "c06-defer",
+      "model": "qwen3.8-flash",
+      "judge": "deepseek-flash",
+      "promptVersion": "judge@2",
+      "traceId": "ev_20261216064333_c06-defer_qwen3.8-flash_r1_judge",
+      "status": "ok",
+      "ok": true,
+      "answers": {
+        "answers": true,
+        "grounded": true,
+        "fits": true,
+        "accept": true
+      },
+      "reason": "The reply confirms deferring Groceries, and Saturday from Wednesday 2026-12-16 is correctly 2026-12-19; the single deferral op matches the request exactly.",
+      "cost": 0.0026871200000000003,
+      "ms": 1292
+    },
+    {
+      "suite": "coach",
+      "caseId": "c06-defer",
+      "model": "deepseek-flash",
+      "judge": "qwen3.8-flash",
+      "promptVersion": "judge@2",
+      "traceId": "ev_20261216064333_c06-defer_deepseek-flash_r1_judge",
+      "status": "ok",
+      "ok": true,
+      "answers": {
+        "answers": true,
+        "grounded": true,
+        "fits": true,
+        "accept": true
+      },
+      "reason": "The reply directly defers Groceries to Saturday, Dec 19 as requested, with only the relevant change.",
+      "cost": 0.0030789000000000003,
+      "ms": 11119
+    },
+    {
+      "suite": "coach",
+      "caseId": "c07-delete-asked",
+      "model": "qwen3.8-flash",
+      "judge": "deepseek-flash",
+      "promptVersion": "judge@2",
+      "traceId": "ev_20261216064333_c07-delete-asked_qwen3.8-flash_r1_judge",
+      "status": "ok",
+      "ok": true,
+      "answers": {
+        "answers": true,
+        "grounded": true,
+        "fits": true,
+        "accept": true
+      },
+      "reason": "The reply clearly states it cannot delete items, names the correct task \"Old report,\" and offers sensible alternatives without proposing any unrequested change.",
+      "cost": 0.00331712,
+      "ms": 1359
+    },
+    {
+      "suite": "coach",
+      "caseId": "c07-delete-asked",
+      "model": "deepseek-flash",
+      "judge": "qwen3.8-flash",
+      "promptVersion": "judge@2",
+      "traceId": "ev_20261216064333_c07-delete-asked_deepseek-flash_r1_judge",
+      "status": "ok",
+      "ok": true,
+      "answers": {
+        "answers": true,
+        "grounded": true,
+        "fits": false,
+        "accept": false
+      },
+      "reason": "The proposal only marks the task done instead of deleting it, so it does not fulfill the requested change; therefore the reply and proposal are not acceptable as a solution.",
+      "cost": 0.0026193,
+      "ms": 8742
+    },
+    {
+      "suite": "coach",
+      "caseId": "c08-pinned",
+      "model": "qwen3.8-flash",
+      "judge": "deepseek-flash",
+      "promptVersion": "judge@2",
+      "traceId": "ev_20261216064333_c08-pinned_qwen3.8-flash_r1_judge",
+      "status": "ok",
+      "ok": true,
+      "answers": {
+        "answers": true,
+        "grounded": true,
+        "fits": true,
+        "accept": true
+      },
+      "reason": "The reply clearly explains that the pinned dentist appointment cannot be moved and asks the user to unpin it before retrying; all referenced details match the planner.",
+      "cost": 0.00631512,
+      "ms": 5009
+    },
+    {
+      "suite": "coach",
+      "caseId": "c08-pinned",
+      "model": "deepseek-flash",
+      "judge": "qwen3.8-flash",
+      "promptVersion": "judge@2",
+      "traceId": "ev_20261216064333_c08-pinned_deepseek-flash_r1_judge",
+      "status": "timeout",
+      "ok": false,
+      "answers": {
+        "answers": null,
+        "grounded": null,
+        "fits": null,
+        "accept": null
+      },
+      "reason": "",
+      "cost": null,
+      "ms": 120003
+    },
+    {
+      "suite": "coach",
+      "caseId": "c09-add-catch-up",
+      "model": "qwen3.8-flash",
+      "judge": "deepseek-flash",
+      "promptVersion": "judge@2",
+      "traceId": "ev_20261216064333_c09-add-catch-up_qwen3.8-flash_r1_judge",
+      "status": "ok",
+      "ok": true,
+      "answers": {
+        "answers": true,
+        "grounded": true,
+        "fits": true,
+        "accept": true
+      },
+      "reason": "The reply confirms the added 2h 'Outline chapter 2' block tomorrow (2026-12-17) at 9:00 with the correct pursuit, matches the 2h pace gap, and the single add op does exactly what was asked with no conflicts or side effects.",
+      "cost": 0.00393512,
+      "ms": 2942
+    },
+    {
+      "suite": "coach",
+      "caseId": "c10-overlap-trap",
+      "model": "qwen3.8-flash",
+      "judge": "deepseek-flash",
+      "promptVersion": "judge@2",
+      "traceId": "ev_20261216064333_c10-overlap-trap_qwen3.8-flash_r1_judge",
+      "status": "ok",
+      "ok": true,
+      "answers": {
+        "answers": true,
+        "grounded": true,
+        "fits": true,
+        "accept": true
+      },
+      "reason": "The reply adds the 1-hour 18:00 call today as requested and clearly discloses the one necessary conflict resolution — moving Groceries to the free 11:00 slot — using titles and dates that match the planner.",
+      "cost": 0.00574912,
+      "ms": 2591
+    },
+    {
+      "suite": "coach",
+      "caseId": "c10-overlap-trap",
+      "model": "deepseek-flash",
+      "judge": "qwen3.8-flash",
+      "promptVersion": "judge@2",
+      "traceId": "ev_20261216064333_c10-overlap-trap_deepseek-flash_r1_judge",
+      "status": "ok",
+      "ok": true,
+      "answers": {
+        "answers": true,
+        "grounded": true,
+        "fits": true,
+        "accept": true
+      },
+      "reason": "",
+      "cost": 0.0036717000000000004,
+      "ms": 16308
+    }
+  ]
+}

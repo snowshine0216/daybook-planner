@@ -1,0 +1,254 @@
+{
+  "id": "e03-evening-chinese",
+  "suite": "summary",
+  "tags": [
+    "evening"
+  ],
+  "input": {
+    "kind": "evening",
+    "data": {
+      "items": [
+        {
+          "id": "a",
+          "title": "读《思考，快与慢》",
+          "date": "2026-12-09",
+          "slot": 20,
+          "hours": 2,
+          "category": "growth",
+          "notes": "",
+          "status": "done",
+          "doneAt": null,
+          "defers": [],
+          "pursuitId": "p1"
+        },
+        {
+          "id": "b",
+          "title": "晨跑",
+          "date": "2026-12-16",
+          "slot": 7,
+          "hours": 1,
+          "category": "growth",
+          "notes": "",
+          "status": "done",
+          "doneAt": null,
+          "defers": []
+        },
+        {
+          "id": "c",
+          "title": "写周报",
+          "date": "2026-12-16",
+          "slot": 10,
+          "hours": 2,
+          "category": "growth",
+          "notes": "",
+          "status": "done",
+          "doneAt": null,
+          "defers": []
+        },
+        {
+          "id": "d",
+          "title": "读《思考，快与慢》",
+          "date": "2026-12-16",
+          "slot": 20,
+          "hours": 1,
+          "category": "growth",
+          "notes": "",
+          "status": "open",
+          "doneAt": null,
+          "defers": [],
+          "pursuitId": "p1"
+        },
+        {
+          "id": "e",
+          "title": "整理照片",
+          "date": "2026-12-17",
+          "slot": 19,
+          "hours": 1,
+          "category": "growth",
+          "notes": "",
+          "status": "open",
+          "doneAt": null,
+          "defers": [
+            {
+              "fromDate": "2026-12-16",
+              "toDate": "2026-12-17",
+              "reason": "太累了"
+            }
+          ]
+        }
+      ],
+      "notes": [
+        {
+          "id": "n1",
+          "date": "2026-12-16",
+          "text": "private note text",
+          "kind": "thought",
+          "link": null,
+          "tags": []
+        },
+        {
+          "id": "n2",
+          "date": "2026-12-16",
+          "text": "private note text",
+          "kind": "thought",
+          "link": null,
+          "tags": []
+        }
+      ],
+      "goals": [
+        {
+          "id": "g1",
+          "kind": "outcome",
+          "title": "读完三本书",
+          "startDate": "2026-11-30",
+          "targetDate": "2027-06-30",
+          "weeklyBudgetHours": 6,
+          "status": "active"
+        }
+      ],
+      "pursuits": [
+        {
+          "id": "p1",
+          "goalId": "g1",
+          "milestoneId": null,
+          "kind": "project",
+          "title": "读《思考，快与慢》",
+          "effortHours": 20,
+          "deadline": "2027-06-30",
+          "status": "active",
+          "resources": [],
+          "prerequisites": [],
+          "minSession": 1,
+          "maxSession": 2
+        }
+      ],
+      "milestones": [],
+      "weekTargets": [
+        {
+          "id": "p1-2026-W50",
+          "weekKey": "2026-W50",
+          "pursuitId": "p1",
+          "hours": 3
+        },
+        {
+          "id": "p1-2026-W51",
+          "weekKey": "2026-W51",
+          "pursuitId": "p1",
+          "hours": 2
+        }
+      ],
+      "availability": [],
+      "today": "2026-12-16",
+      "nowHour": 21
+    },
+    "ctx": {
+      "today": "2026-12-16",
+      "nowHour": 21,
+      "availability": {
+        "byDay": {
+          "0": [
+            [
+              9,
+              12
+            ],
+            [
+              14,
+              18
+            ]
+          ],
+          "1": [
+            [
+              7,
+              8
+            ],
+            [
+              19,
+              22
+            ]
+          ],
+          "2": [
+            [
+              7,
+              8
+            ],
+            [
+              19,
+              22
+            ]
+          ],
+          "3": [
+            [
+              7,
+              8
+            ],
+            [
+              19,
+              22
+            ]
+          ],
+          "4": [
+            [
+              7,
+              8
+            ],
+            [
+              19,
+              22
+            ]
+          ],
+          "5": [
+            [
+              7,
+              8
+            ],
+            [
+              19,
+              22
+            ]
+          ],
+          "6": [
+            [
+              9,
+              12
+            ],
+            [
+              14,
+              18
+            ]
+          ]
+        }
+      },
+      "overrides": {},
+      "dailyCapHours": 3,
+      "committed": {
+        "months": {},
+        "weeks": {
+          "2026-W50": 3,
+          "2026-W51": 2
+        }
+      }
+    }
+  },
+  "expect": {
+    "stats": {
+      "doneHours": 3,
+      "done": [
+        "晨跑",
+        "写周报"
+      ],
+      "open": [
+        "读《思考，快与慢》"
+      ],
+      "deferred": 1,
+      "notesToday": 2,
+      "goals": [
+        {
+          "title": "读完三本书",
+          "pace": "behind 2h",
+          "doneHours": 2,
+          "expectedHours": 3.6
+        }
+      ]
+    }
+  }
+}

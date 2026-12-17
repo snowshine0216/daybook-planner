@@ -1,3 +1,4 @@
+import { settingsView } from '../views/settings.js';
 // Pure composition: app state -> strings for each region of the page.
 import { periodRange } from '../lib/dates.js';
 import { formatLong, formatRange } from '../lib/format.js';
@@ -7,8 +8,18 @@ import { periodStats, dailySeries } from '../lib/stats.js';
 import { dayView } from '../views/day.js';
 import { weekView } from '../views/week.js';
 import { monthView } from '../views/month.js';
-import { journalView } from '../views/journal.js';
+import { notebookView } from '../views/notebook.js';
+import { noteCtx, linkOptions } from '../views/thoughts.js';
 import { reviewView } from '../views/review.js';
+import { planView } from '../views/plan.js';
+import { goalsView } from '../views/goals-view.js';
+import { tracesView } from '../views/traces.js';
+import { coachView } from '../views/coach.js';
+import { overviewView } from '../views/overview.js';
+import { briefsView } from '../views/briefs.js';
+import { briefsFor } from '../lib/briefs.js';
+import { currentChat } from './coach-actions.js';
+import { roadmapCtx } from './roadmap-actions.js';
 import { sideLists, footView, loadingView } from '../views/chrome.js';
 
 export const reviewRange = (s) => periodRange(s.reviewKind, s.cursor);
@@ -25,6 +36,7 @@ export const reviewModel = (s) => {
     ai: s.ai?.rangeId === range.id ? s.ai : null,
     aiAvailable: s.aiAvailable,
     editingNote: s.editingNote,
+    noteCtx: noteCtx(s),
     recallQuery: s.recallQuery,
     recallResults: recall(s.recallQuery, s),
     past: onThisDay(s.notes, s.today),
@@ -32,27 +44,54 @@ export const reviewModel = (s) => {
 };
 
 export const periodLabel = (s) => {
+  if (s.view === 'settings') return 'Settings';
   if (s.view === 'week') return formatRange(periodRange('week', s.cursor));
   if (s.view === 'month') return formatRange(periodRange('month', s.cursor));
-  if (s.view === 'journal') return 'All thoughts';
+  if (s.view === 'notebook') return 'Thoughts, learnings and questions';
+  if (s.view === 'plan') return 'Goals and pursuits';
+  if (s.view === 'goals') return 'Goals and roadmap';
+  if (s.view === 'traces') return 'LLM calls: time, cost and what went wrong';
+  if (s.view === 'coach') return 'Ask, get a proposal, apply it';
+  if (s.view === 'overview') return 'Everything at a glance: goals, tasks and notes';
   if (s.view === 'review') return `Review of ${formatRange(reviewRange(s))}`;
   return formatLong(s.cursor);
 };
 
+const renderDay = (s, common) => {
+  const isEmpty = ['items', 'notes'].every((n) => s.loaded.includes(n)) && s.items.length === 0 && s.notes.length === 0;
+  const briefs = s.cursor === s.today ? briefsView({ briefs: briefsFor(s.briefs, s.today), running: s.briefRunning ?? {}, today: s.today, busy: s.briefBusy ?? {} }) : '';
+  return briefs + dayView({ ...common, notes: s.notes, nowHour: s.nowHour, isEmpty, editingNote: s.editingNote, ctx: noteCtx(s), displayHours: s.displayHours });
+};
+
+// Mount model pickers after defaults arrive so draft restoration cannot overwrite a saved model.
+const awaitingPrefs = (s) => s.store.kind === 'server' && ['plan', 'goals', 'coach'].includes(s.view) && !s.loaded.includes('settings');
+
 const mainView = (s) => {
-  if (s.store.kind === 'connecting') return loadingView(s.store.note);
+  if (s.store.kind === 'connecting' || awaitingPrefs(s)) return loadingView('Opening your planner…');
+  if (s.view === 'settings') return settingsView(s);
   const common = { key: s.cursor, items: s.items, goals: s.goals, today: s.today };
   if (s.view === 'week') return weekView(common);
   if (s.view === 'month') return monthView(common);
-  if (s.view === 'journal') return journalView({ notes: s.notes, query: s.journalQuery, tag: s.journalTag, editingNote: s.editingNote });
+  if (s.view === 'notebook') return notebookView({ notes: s.notes, editingNote: s.editingNote, data: s, ctx: noteCtx(s),
+    filters: { query: s.noteQuery, tag: s.noteTag, kind: s.noteKind, link: s.noteLink } });
   if (s.view === 'review') return reviewView(reviewModel(s));
-  const isEmpty = s.loaded.length === 4 && s.items.length === 0 && s.notes.length === 0;
-  return dayView({ ...common, notes: s.notes, nowHour: s.nowHour, isEmpty, editingNote: s.editingNote });
+  if (s.view === 'plan') return planView({ pursuits: s.pursuits, items: s.items, intake: s.intake, intakeModel: s.intakeModel, editingPursuit: s.editingPursuit,
+    arrangement: s.arrangement, planModel: s.planModel, planCap: s.planCap, intakeRound: s.intakeRound, today: s.today, nowHour: s.nowHour,
+    availability: s.availability, freeEditorOpen: s.freeEditorOpen, displayHours: s.displayHours, editingFreeRange: s.editingFreeRange });
+  if (s.view === 'coach') return coachView({ chat: currentChat(s), chats: s.chats, coach: s.coach, model: s.coachModel, items: s.items, notesShared: s.notesOptIn === true });
+  if (s.view === 'overview') return overviewView({ data: s, ctx: roadmapCtx(s), today: s.today,
+    filters: { query: s.ovQuery, status: s.ovStatus, goal: s.ovGoal, when: s.ovWhen } });
+  if (s.view === 'traces') return tracesView({ traces: s.traces, filters: s.traceFilters, open: s.traceOpen, status: s.tracesStatus === 'ready' ? 'ready' : 'loading', today: s.today });
+  if (s.view === 'goals') return goalsView({ goals: s.goals, milestones: s.milestones, pursuits: s.pursuits, items: s.items, weekTargets: s.weekTargets,
+    roadmap: s.roadmap, roadmapModel: s.roadmapModel, rmZoom: s.rmZoom, round: s.roadmapRound, ctx: roadmapCtx(s), planImport: s.planImport, notes: s.notes });
+  return renderDay(s, common);
 };
 
 export const renderApp = (s) => ({
   label: periodLabel(s),
   view: mainView(s),
   side: s.store.kind === 'connecting' ? '' : sideLists({ overdue: overdueItems(s.items, s.today), inbox: inboxItems(s.items) }),
+  // New notes go to the selected day in Day view, otherwise today (same rule as app.js targetDate).
+  capLinks: linkOptions(noteCtx(s).targets(s.view === 'day' ? s.cursor : s.today), ''),
   foot: footView({ store: s.store, readOnly: s.readOnly, hasSamples: s.items.some((i) => i.sample) || s.notes.some((n) => n.sample) }),
 });

@@ -9,10 +9,18 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;600;700;800&display=swap">
+<link rel="icon" href="data:,">
 <link rel="stylesheet" href="css/base.css">
 <link rel="stylesheet" href="css/cards.css">
 <link rel="stylesheet" href="css/views.css">
 <link rel="stylesheet" href="css/review.css">
+<link rel="stylesheet" href="css/plan.css">
+<link rel="stylesheet" href="css/goals.css">
+<link rel="stylesheet" href="css/traces.css">
+<link rel="stylesheet" href="css/coach.css">
+<link rel="stylesheet" href="css/overview.css">
+<link rel="stylesheet" href="css/briefs.css">
+<link rel="stylesheet" href="css/settings.css">
 </head>
 <body>
 <div class="app">
@@ -25,8 +33,14 @@
       <button type="button" data-view="day" aria-selected="true">Day</button>
       <button type="button" data-view="week" aria-selected="false">Week</button>
       <button type="button" data-view="month" aria-selected="false">Month</button>
-      <button type="button" data-view="journal" aria-selected="false">Journal</button>
+      <button type="button" data-view="plan" aria-selected="false">Plan</button>
+      <button type="button" data-view="goals" aria-selected="false">Goals</button>
+      <button type="button" data-view="coach" aria-selected="false">Coach</button>
+      <button type="button" data-view="notebook" aria-selected="false">Notebook</button>
+      <button type="button" data-view="overview" aria-selected="false">Overview</button>
       <button type="button" data-view="review" aria-selected="false">Review</button>
+      <button type="button" data-view="traces" aria-selected="false">Traces</button>
+      <button type="button" data-view="settings" aria-selected="false">Settings</button>
     </nav>
     <div class="nav-dates" role="group" aria-label="Change date">
       <button type="button" class="icon-btn" data-nav="-1" aria-label="Previous"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
@@ -48,12 +62,18 @@
           </select>
           <button class="btn primary" type="submit">Add</button>
         </div>
-        <p class="hint">Add @14 for 14:00 and #work, #growth, #health or #life for an area.</p>
+        <p class="hint">Add @9:30, @9:30-10:00 or @14 30m for time and #work, #growth, #health or #life for an area.</p>
       </form>
 
       <form id="capture" class="panel">
-        <label for="cap-text" class="plabel">Capture a thought <span class="for">for <span id="cap-target"></span></span></label>
-        <textarea id="cap-text" name="text" rows="3" maxlength="4000" placeholder="What's on your mind? Use #tags to group thoughts." required></textarea>
+        <label for="cap-text" class="plabel">Capture a note <span class="for">for <span id="cap-target"></span></span></label>
+        <textarea id="cap-text" name="text" rows="3" maxlength="4000" placeholder="A thought, a learning or a question. Use #tags to group notes." required></textarea>
+        <div class="row cap-meta">
+          <label class="sr" for="cap-kind">Kind</label>
+          <select id="cap-kind" name="kind"><option value="thought">Thought</option><option value="learning">Learning</option><option value="question">Question</option></select>
+          <label class="sr" for="cap-link">Linked to</label>
+          <select id="cap-link" name="link"><option value="">No link</option></select>
+        </div>
         <fieldset class="moods">
           <legend class="sr">Mood (optional)</legend>
           <label><input type="radio" name="mood" value="1"><span>Low</span></label>
@@ -62,7 +82,7 @@
           <label><input type="radio" name="mood" value="4"><span>Good</span></label>
           <label><input type="radio" name="mood" value="5"><span>Great</span></label>
         </fieldset>
-        <button class="btn" type="submit">Save thought</button>
+        <button class="btn" type="submit">Save note</button>
       </form>
 
       <div id="side-lists"></div>
@@ -83,17 +103,32 @@
     <input id="ed-title" maxlength="200" required>
     <div class="two three">
       <div><label for="ed-date">Date</label><input id="ed-date" type="date"></div>
-      <div><label for="ed-slot">Time</label><select id="ed-slot"></select></div>
-      <div><label for="ed-hours">Length</label><select id="ed-hours"></select></div>
+      <div><label for="ed-slot">Time <button type="button" class="link small" id="ed-slot-clear">Any time</button></label><input id="ed-slot" type="time" step="60" list="ed-time-list"><datalist id="ed-time-list"></datalist></div>
+      <div><label for="ed-dur">Length (min)</label><input id="ed-dur" type="number" min="5" max="720" step="1" list="ed-dur-list"><datalist id="ed-dur-list"></datalist></div>
     </div>
+    <div class="chips" id="ed-dur-chips"></div>
     <label for="ed-cat">Area</label>
     <select id="ed-cat"></select>
+    <div class="two">
+      <div><label for="ed-repeat">Repeat</label><select id="ed-repeat"><option value="none">Does not repeat</option><option value="daily">Daily</option><option value="weekdays">Weekdays (Mon–Fri)</option><option value="weekly">Weekly</option><option value="days">Custom days</option></select></div>
+      <div id="ed-repeat-end-wrap" hidden><label for="ed-repeat-end">Until (optional)</label><input id="ed-repeat-end" type="date"></div>
+    </div>
+    <fieldset id="ed-repeat-days" class="rep-days" hidden>
+      <legend>Repeat on</legend>
+      <label><input type="checkbox" value="1">Mon</label><label><input type="checkbox" value="2">Tue</label><label><input type="checkbox" value="3">Wed</label><label><input type="checkbox" value="4">Thu</label><label><input type="checkbox" value="5">Fri</label><label><input type="checkbox" value="6">Sat</label><label><input type="checkbox" value="0">Sun</label>
+    </fieldset>
+    <fieldset id="ed-scope-wrap" class="rep-scope" hidden>
+      <legend>Apply changes / deletion to</legend>
+      <label><input type="radio" name="ed-scope" id="ed-scope-one" value="one" checked> This occurrence only</label>
+      <label><input type="radio" name="ed-scope" id="ed-scope-future" value="future"> This and future occurrences</label>
+    </fieldset>
     <label for="ed-notes">Notes</label>
     <textarea id="ed-notes" rows="3" maxlength="4000"></textarea>
     <p class="hint">Clear the date to move the task to the inbox.</p>
     <div id="ed-history" class="history"></div>
     <div class="dlg-actions">
       <button type="button" class="btn danger" id="ed-delete">Delete</button>
+      <button type="button" class="btn" id="ed-duplicate">Duplicate</button>
       <span class="spacer"></span>
       <button type="button" class="btn" id="ed-defer">Defer…</button>
       <button type="button" class="btn" id="ed-cancel">Cancel</button>

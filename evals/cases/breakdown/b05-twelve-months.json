@@ -1,0 +1,131 @@
+{
+  "id": "b05-twelve-months",
+  "suite": "breakdown",
+  "tags": [],
+  "input": {
+    "text": "## Become an ML engineer by 2027-11-30 (~8h/week)\n- Dec: Python refresh\n- Jan-Feb: linear algebra + stats\n- Mar-May: ML course (Andrew Ng)\n- Jun-Aug: deep learning projects\n- Sep-Oct: portfolio\n- Nov: apply to jobs",
+    "ctx": {
+      "today": "2026-12-16",
+      "availability": {
+        "byDay": {
+          "0": [
+            [
+              9,
+              12
+            ],
+            [
+              14,
+              18
+            ]
+          ],
+          "1": [
+            [
+              7,
+              8
+            ],
+            [
+              19,
+              22
+            ]
+          ],
+          "2": [
+            [
+              7,
+              8
+            ],
+            [
+              19,
+              22
+            ]
+          ],
+          "3": [
+            [
+              7,
+              8
+            ],
+            [
+              19,
+              22
+            ]
+          ],
+          "4": [
+            [
+              7,
+              8
+            ],
+            [
+              19,
+              22
+            ]
+          ],
+          "5": [
+            [
+              7,
+              8
+            ],
+            [
+              19,
+              22
+            ]
+          ],
+          "6": [
+            [
+              9,
+              12
+            ],
+            [
+              14,
+              18
+            ]
+          ]
+        }
+      },
+      "overrides": {},
+      "dailyCapHours": 3,
+      "committed": {
+        "months": {},
+        "weeks": {}
+      }
+    }
+  },
+  "expect": {
+    "goals": [
+      {
+        "match": [
+          "ml",
+          "machine learning"
+        ],
+        "targetDate": "2027-11-30",
+        "weeklyBudgetHours": 8,
+        "from": "2026-12",
+        "to": "2027-11"
+      }
+    ],
+    "lines": [
+      [
+        "python"
+      ],
+      [
+        "linear algebra",
+        "algebra",
+        "stat"
+      ],
+      [
+        "course",
+        "ng"
+      ],
+      [
+        "deep learning",
+        "project"
+      ],
+      [
+        "portfolio"
+      ],
+      [
+        "apply",
+        "job"
+      ]
+    ],
+    "infeasible": false
+  }
+}

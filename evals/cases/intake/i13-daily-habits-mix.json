@@ -1,0 +1,49 @@
+{
+  "id": "i13-daily-habits-mix",
+  "suite": "intake",
+  "tags": [],
+  "input": {
+    "text": "1. Finish watching https://www.youtube.com/watch?v=7_kbBlaCQ9k by Dec 18th\n2. Every day read 《万万没想到》 30 min\n3. 每日百词斩",
+    "today": "2026-12-16"
+  },
+  "expect": [
+    {
+      "match": [
+        "youtube",
+        "7_kbblacq9k",
+        "视频",
+        "watch"
+      ],
+      "kind": "video",
+      "scheduleType": "one_off",
+      "deadline": "2026-12-18",
+      "links": [
+        "https://www.youtube.com/watch?v=7_kbBlaCQ9k"
+      ]
+    },
+    {
+      "match": [
+        "万万没想到",
+        "read",
+        "阅读"
+      ],
+      "kind": [
+        "book",
+        "practice"
+      ],
+      "scheduleType": "recurring",
+      "cadence": "daily",
+      "sessionMinutes": 30,
+      "deadline": null
+    },
+    {
+      "match": [
+        "百词斩"
+      ],
+      "kind": "practice",
+      "scheduleType": "recurring",
+      "cadence": "daily",
+      "deadline": null
+    }
+  ]
+}

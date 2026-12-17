@@ -1,10 +1,12 @@
 // Turns user intents into store writes. The store is the only side effect here.
 import { newItem, moveItem, toggleDone, deferItem, editItem, placementFor } from '../lib/model.js';
+import { itemStartMin, formatDuration } from '../lib/time.js';
 import { newNote, editNote } from '../lib/notes.js';
 import { newGoal, toggleGoal } from '../lib/goals.js';
 import { upsertReview } from '../lib/reviews.js';
 import { parseQuickAdd } from '../lib/quickadd.js';
 import { exampleData } from '../lib/samples.js';
+import { createRecurrenceActions } from './recurrence-actions.js';
 
 export const createActions = ({ getState, setState, getStore, toast, makeId, now }) => {
   const find = (name, id) => getState()[name].find((d) => d.id === id);
@@ -19,8 +21,12 @@ export const createActions = ({ getState, setState, getStore, toast, makeId, now
     if (getState().readOnly) { toast('This planner is read-only for you.'); return false; }
     return true;
   };
-  const put = (name, doc) => (guard() ? getStore().put(name, doc).catch(onWriteError) : Promise.resolve());
-  const remove = (name, id) => (guard() ? getStore().remove(name, id).catch(onWriteError) : Promise.resolve());
+  // Resolve to true when written, false when not (the reason is already shown), so callers never claim success.
+  const settle = (p) => p.then(() => true, (e) => { onWriteError(e); return false; });
+  const put = (name, doc) => (guard() ? settle(getStore().put(name, doc)) : Promise.resolve(false));
+  // Conditional write: true when it landed, false when the document changed elsewhere (or the write failed, already shown).
+  const putIf = (name, doc, ifUpdated) => (guard() ? getStore().putIf(name, doc, ifUpdated).catch((e) => { onWriteError(e); return false; }) : Promise.resolve(false));
+  const remove = (name, id) => (guard() ? settle(getStore().remove(name, id)) : Promise.resolve(false));
   const putItem = (next, message) => {
     const prev = find('items', next.id);
     put('items', next);
@@ -31,14 +37,14 @@ export const createActions = ({ getState, setState, getStore, toast, makeId, now
     const item = find('items', id);
     if (!item) return;
     const place = placementFor(item, zone);
-    if (place.date === item.date && place.slot === item.slot) return;
+    if (place.date === item.date && place.startMin === itemStartMin(item)) return;
     putItem(moveItem(item, place, now()), place.date ? 'Moved.' : 'Moved to inbox.');
   };
 
   const quickAdd = (text, date) => {
-    const { title, slot, hours, category } = parseQuickAdd(text);
+    const { title, slot, startMin, hours, durationMin, category } = parseQuickAdd(text);
     if (!title) return;
-    put('items', newItem({ title, date, slot, hours, category: category ?? 'work' }, now(), makeId('item')));
+    put('items', newItem({ title, date, slot, startMin, hours, durationMin, category: category ?? 'work' }, now(), makeId('item')));
   };
 
   const loadExamples = async () => {
@@ -55,17 +61,27 @@ export const createActions = ({ getState, setState, getStore, toast, makeId, now
     toast('Example items removed.');
   };
 
-  const resize = (id, hours) => {
+  const resize = (id, durationMin) => {
     const item = find('items', id);
-    if (item) putItem(editItem(item, { hours }, now()), `Now ${hours} hour${hours > 1 ? 's' : ''}.`);
+    if (item) putItem(editItem(item, { durationMin }, now()), `Now ${formatDuration(durationMin)}.`);
   };
 
+  const rec = createRecurrenceActions({ getState, put, remove, toast, makeId, now });
+
   return {
+    put,
+    putIf,
+    remove,
     drop,
     resize,
     quickAdd,
     loadExamples,
     clearExamples,
+    duplicateItem: rec.duplicate,
+    pasteItem: rec.paste,
+    materializeRecurrences: rec.materialize,
+    saveTaskWithRepeat: rec.saveWithRepeat,
+    deleteTaskWithScope: rec.deleteWithScope,
     toggle: (id) => { const i = find('items', id); if (i) put('items', toggleDone(i, now())); },
     saveItem: (id, patch) => { const i = find('items', id); if (i) put('items', editItem(i, patch, now())); },
     deleteItem: (id) => {
@@ -75,13 +91,13 @@ export const createActions = ({ getState, setState, getStore, toast, makeId, now
       toast(`Deleted “${i.title}”.`, () => put('items', i));
     },
     defer: (id, opts) => { const i = find('items', id); if (i) putItem(deferItem(i, opts, now()), 'Deferred.'); },
-    capture: (text, date, mood) => { if (text.trim()) put('notes', newNote({ text, date, mood }, now(), makeId('note'))); },
-    saveNote: (id, text) => { const n = find('notes', id); if (n && text.trim()) put('notes', editNote(n, text, now())); },
+    capture: (fields) => { if (fields.text.trim()) put('notes', newNote(fields, now(), makeId('note'))); },
+    saveNote: (id, text, meta) => { const n = find('notes', id); if (n && text.trim()) put('notes', editNote(n, text, now(), meta)); },
     deleteNote: (id) => {
       const n = find('notes', id);
       if (!n) return;
       remove('notes', id);
-      toast('Thought deleted.', () => put('notes', n));
+      toast('Note deleted.', () => put('notes', n));
     },
     addGoal: (period, key, title) => { if (title.trim()) put('goals', newGoal({ period, key, title }, now(), makeId('goal'))); },
     toggleGoal: (id) => { const g = find('goals', id); if (g) put('goals', toggleGoal(g, now())); },

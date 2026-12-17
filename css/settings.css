@@ -1,0 +1,67 @@
+/* Settings follows the app's ruled paper and brick accents. */
+.settings-page { display: grid; gap: 16px; max-width: 900px; }
+.settings-intro { padding: 12px 2px 6px; display: grid; gap: 8px; }
+.settings-intro h1 { font-size: clamp(28px, 4vw, 38px); }
+.settings-eyebrow { color: var(--accent); text-transform: uppercase; font-size: 11px; letter-spacing: .14em; font-weight: 800; }
+.settings-page .panel { padding: 20px; gap: 14px; }
+.settings-heading { display: flex; gap: 14px; padding-bottom: 12px; border-bottom: 1px solid var(--line); }
+.settings-heading h2 { font-size: 20px; margin-bottom: 5px; }
+.settings-heading p { font-size: 14px; }
+.settings-number { color: var(--accent); font-size: 12px; font-weight: 800; padding-top: 3px; font-variant-numeric: tabular-nums; }
+.setting-toggle { display: flex; justify-content: space-between; gap: 20px; align-items: center; cursor: pointer; padding: 6px 0; }
+.setting-toggle span { display: grid; gap: 4px; }
+.setting-toggle small { color: var(--muted); font-size: 13px; line-height: 1.5; }
+.settings-page .setting-toggle input[type=checkbox] { width: 24px; height: 24px; min-height: 24px; flex-shrink: 0; accent-color: var(--accent); margin: 10px 0 10px 10px; cursor: pointer; }
+.settings-models { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.setting-model { display: grid; gap: 6px; font-size: 14px; }
+.settings-page :disabled { opacity: .55; cursor: wait; }
+.settings-keys { display: grid; gap: 8px; padding: 0; margin: 0; list-style: none; }
+.settings-keys li { display: flex; justify-content: space-between; gap: 10px; align-items: center; flex-wrap: wrap; font-size: 13px; }
+.setting-key { color: var(--accent); font-size: 12px; }
+.setting-key.present { color: var(--health); }
+.settings-storage { display: flex; gap: 12px; align-items: baseline; border-block: 1px solid var(--line); padding-block: 14px; }
+.settings-storage strong { font-size: 24px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.settings-storage span { font-size: 13px; color: var(--muted); }
+.settings-page h3 { font-size: 16px; }
+.settings-prices { font-size: 13px; }
+.settings-prices th small { display: block; color: var(--muted); font-weight: 400; }
+.settings-page details { font-size: 13px; color: var(--muted); }
+.settings-page summary { cursor: pointer; min-height: 36px; padding-block: 6px; }
+.settings-price-note { padding-top: 12px; overflow-wrap: anywhere; }
+.settings-price-note p { margin-top: 5px; }
+.settings-price-note a { color: inherit; }
+.settings-refresh { justify-self: start; }
+.settings-danger { border-top: 3px solid var(--accent); }
+.settings-wipe { display: grid; gap: 10px; }
+.settings-wipe + .settings-wipe { border-top: 1px solid var(--line); padding-top: 18px; margin-top: 4px; }
+.settings-wipe p, .settings-wipe label { font-size: 14px; }
+.settings-confirm { display: flex; align-items: center; gap: 10px; }
+.settings-confirm input { flex: 1; }
+@container view (max-width: 560px) {
+  .settings-page .panel { padding: 16px; }
+  .settings-models { grid-template-columns: 1fr; }
+  .settings-confirm { flex-direction: column; align-items: stretch; }
+  .settings-storage { flex-wrap: wrap; gap: 4px 12px; }
+}
+@media (max-width: 900px) {
+  #view:has(.settings-page) { grid-row: 1; }
+}
+/* Free time & schedule display editor (Settings & Plan) */
+.ft-form { display: grid; gap: 12px; }
+.ft-scope { flex-wrap: wrap; gap: 8px; align-items: center; }
+.ft-scope select, .ft-scope input[type="date"] { width: auto; flex: none; }
+.ft-scope input[name="label"] { width: auto; flex: 1; min-width: 150px; }
+.ft-days { display: grid; gap: 8px; }
+.ft-day { display: grid; grid-template-columns: 44px minmax(0, 1fr); gap: 8px; align-items: center; }
+.ft-day input { font-variant-numeric: tabular-nums; }
+.ft-tools { flex-wrap: wrap; gap: 8px; align-items: center; }
+.ft-tools input.num { width: 84px; flex: none; }
+.ft-tools select { width: auto; flex: none; }
+.ft-summary { justify-content: space-between; flex-wrap: wrap; padding: 8px 10px; background: var(--sunk); border-radius: 8px; font-size: 14px; }
+.ft-editing-bar { justify-content: space-between; flex-wrap: wrap; padding: 8px 12px; background: var(--accent-soft, rgba(185, 72, 42, .12)); border: 1px solid var(--accent); border-radius: 8px; font-size: 13px; }
+.ft-ranges ul { list-style: none; padding: 0; margin: 6px 0 0; display: grid; gap: 6px; }
+.ft-range-item { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 6px 10px; background: var(--sunk); border: 1px solid transparent; border-radius: 8px; font-size: 13px; }
+.ft-range-item.is-editing { border-color: var(--accent); }
+.ft-range-open { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; text-align: left; background: none; border: 0; padding: 4px 2px; color: inherit; font: inherit; cursor: pointer; }
+.ft-range-open:hover strong { text-decoration: underline; }
+.ft-range-acts { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }

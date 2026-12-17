@@ -1,0 +1,23 @@
+{
+  "entries": [
+    {
+      "match": "for a personal planner",
+      "job": "brief.*",
+      "crafted": "default for briefs in journeys that do not test them: no numbers, no titles",
+      "body": {
+        "choices": [
+          {
+            "message": {
+              "content": "{\"text\": \"Here is your plan. Take it one block at a time and keep some slack.\"}"
+            },
+            "finish_reason": "stop"
+          }
+        ],
+        "usage": {
+          "prompt_tokens": 1900,
+          "completion_tokens": 60
+        }
+      }
+    }
+  ]
+}

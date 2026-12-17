@@ -1,10 +1,13 @@
-// Day view: an hour grid where tasks span their length, plus the day's thoughts.
-import { itemsOn, slotsFor, itemHours } from '../lib/model.js';
+// Day view: a 15-min grid where tasks span their minute length, plus the day's thoughts.
+import { itemsOn, slotsFor, DAY_HOURS } from '../lib/model.js';
+import { isTimedItem } from '../lib/time.js';
 import { layoutDay, gridColumns } from '../lib/timeline.js';
 import { notesOn } from '../lib/notes.js';
 import { hourLabel } from '../lib/dates.js';
 import { itemCard, cards } from './card.js';
 import { noteList } from './thoughts.js';
+
+const QUARTERS = [0, 15, 30, 45];
 
 const hourClass = (h, isToday, nowHour) => {
   if (!isToday) return '';
@@ -12,24 +15,35 @@ const hourClass = (h, isToday, nowHour) => {
   return h < nowHour ? ' past' : '';
 };
 
-// Row r of the grid is hour hours[r - 1]; the zones behind the cards take the drops.
-const hourRow = (key, h, row, cls) => `<div class="hour${cls}" style="grid-row:${row}">${hourLabel(h)}</div>
-<div class="zone${cls}" data-drop="slot" data-date="${key}" data-slot="${h}" style="grid-row:${row}"></div>`;
+const quarterZone = (key, h, q, row, cls) => {
+  const slotAttr = q === 0 ? ` data-slot="${h}"` : '';
+  const qCls = q === 0 ? '' : q === 30 ? ' q-half' : ' q-sub';
+  return `<div class="zone${cls}${qCls}" data-drop="slot" data-date="${key}"${slotAttr} data-min="${h * 60 + q}" style="grid-row:${row}"></div>`;
+};
 
-const placed = (p, firstHour, cols) => {
+const hourRow = (key, h, idx, cls) => {
+  const base = idx * 4 + 1;
+  return `<div class="hour${cls}" style="grid-row:${base} / span 4">${hourLabel(h)}</div>`
+    + QUARTERS.map((q, i) => quarterZone(key, h, q, base + i, cls)).join('');
+};
+
+const placed = (p, firstMin, cols) => {
   const width = cols / p.lanes;
-  return `<div class="tl-item" data-start="${p.start}" style="grid-row:${p.start - firstHour + 1} / span ${p.end - p.start};grid-column:${2 + p.lane * width} / span ${width}">
-  ${itemCard(p.item, { range: itemHours(p.item) > 1, resize: true })}
+  const rowStart = Math.floor((p.start - firstMin) / 15) + 1;
+  const rowSpan = Math.max(1, Math.ceil((p.end - firstMin) / 15) - rowStart + 1);
+  const dur = p.end - p.start;
+  return `<div class="tl-item${dur < 45 ? ' short' : ''}" data-start="${Math.floor(p.start / 60)}" data-start-min="${p.start}" data-dur-min="${dur}" style="grid-row:${rowStart} / span ${rowSpan};grid-column:${2 + p.lane * width} / span ${width}">
+  ${itemCard(p.item, { range: dur !== 60 || p.start % 60 !== 0, resize: true, short: dur < 45 })}
 </div>`;
 };
 
-const timeline = (key, list, isToday, nowHour) => {
-  const hours = slotsFor(list);
+const timeline = (key, list, isToday, nowHour, displayHours = DAY_HOURS) => {
+  const hours = slotsFor(list, displayHours);
   const layout = layoutDay(list);
   const cols = gridColumns(layout);
   return `<div class="timeline" style="grid-template-columns:var(--hour-col) repeat(${cols}, minmax(0, 1fr))">
-  ${hours.map((h, i) => hourRow(key, h, i + 1, hourClass(h, isToday, nowHour))).join('')}
-  ${layout.map((p) => placed(p, hours[0], cols)).join('')}
+  ${hours.map((h, i) => hourRow(key, h, i, hourClass(h, isToday, nowHour))).join('')}
+  ${layout.map((p) => placed(p, hours[0] * 60, cols)).join('')}
 </div>`;
 };
 
@@ -43,21 +57,21 @@ const daySummary = (list) => {
   return list.length ? `<p class="day-sum"><b>${done}</b> of ${list.length} done</p>` : '<p class="day-sum">Nothing planned yet</p>';
 };
 
-export const dayView = ({ key, items, notes, today, nowHour, isEmpty, editingNote }) => {
+export const dayView = ({ key, items, notes, today, nowHour, isEmpty, editingNote, ctx, displayHours }) => {
   const list = itemsOn(items, key);
-  const anytime = list.filter((i) => !Number.isInteger(i.slot));
+  const anytime = list.filter((i) => !isTimedItem(i));
   return `${isEmpty ? emptyCallout() : ''}
 <div class="day-grid">
   <section class="schedule" aria-label="Schedule">
     <div class="sched-head">${daySummary(list)}</div>
-    <div class="slot anytime" data-drop="slot" data-date="${key}" data-slot="">
+    <div class="slot anytime" data-drop="slot" data-date="${key}" data-slot="" data-min="">
       <div class="hour any">Any time</div><div class="slot-items">${cards(anytime)}</div>
     </div>
-    ${timeline(key, list, key === today, nowHour)}
+    ${timeline(key, list, key === today, nowHour, displayHours)}
   </section>
-  <section class="thoughts" aria-label="Thoughts">
-    <h2>Thoughts</h2>
-    ${noteList(notesOn(notes, key), editingNote, 'No thoughts for this day yet. Capture one on the left.')}
+  <section class="thoughts" aria-label="Notes">
+    <h2>Notes</h2>
+    ${noteList(notesOn(notes, key), editingNote, 'No notes for this day yet. Capture one on the left.', ctx)}
   </section>
 </div>`;
 };

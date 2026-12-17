@@ -1,0 +1,127 @@
+{
+  "id": "b09-overloaded-two",
+  "suite": "breakdown",
+  "tags": [
+    "infeasible"
+  ],
+  "input": {
+    "text": "## Goal A: write a book draft (80h) by 2027-01-31 at 5h/week\n## Goal B: 10 practice interviews (20h) by 2027-01-15 at 3h/week",
+    "ctx": {
+      "today": "2026-12-16",
+      "availability": {
+        "byDay": {
+          "0": [
+            [
+              9,
+              12
+            ],
+            [
+              14,
+              18
+            ]
+          ],
+          "1": [
+            [
+              7,
+              8
+            ],
+            [
+              19,
+              22
+            ]
+          ],
+          "2": [
+            [
+              7,
+              8
+            ],
+            [
+              19,
+              22
+            ]
+          ],
+          "3": [
+            [
+              7,
+              8
+            ],
+            [
+              19,
+              22
+            ]
+          ],
+          "4": [
+            [
+              7,
+              8
+            ],
+            [
+              19,
+              22
+            ]
+          ],
+          "5": [
+            [
+              7,
+              8
+            ],
+            [
+              19,
+              22
+            ]
+          ],
+          "6": [
+            [
+              9,
+              12
+            ],
+            [
+              14,
+              18
+            ]
+          ]
+        }
+      },
+      "overrides": {},
+      "dailyCapHours": 3,
+      "committed": {
+        "months": {},
+        "weeks": {}
+      }
+    }
+  },
+  "expect": {
+    "goals": [
+      {
+        "match": [
+          "book",
+          "draft"
+        ],
+        "targetDate": "2027-01-31",
+        "weeklyBudgetHours": 5,
+        "from": "2026-12",
+        "to": "2027-01"
+      },
+      {
+        "match": [
+          "interview"
+        ],
+        "targetDate": "2027-01-15",
+        "weeklyBudgetHours": 3,
+        "from": "2026-12",
+        "to": "2027-01"
+      }
+    ],
+    "lines": [
+      [
+        "book",
+        "draft",
+        "chapter"
+      ],
+      [
+        "interview"
+      ]
+    ],
+    "infeasible": true
+  }
+}

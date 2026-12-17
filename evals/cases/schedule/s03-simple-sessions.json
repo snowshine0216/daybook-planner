@@ -1,0 +1,63 @@
+{
+  "id": "s03-simple-sessions",
+  "suite": "schedule",
+  "tags": [
+    "simple"
+  ],
+  "input": {
+    "start": "2026-12-16",
+    "days": 7,
+    "availability": {
+      "weekday": [
+        [
+          7,
+          8
+        ],
+        [
+          19,
+          22
+        ]
+      ],
+      "weekend": [
+        [
+          9,
+          12
+        ],
+        [
+          14,
+          18
+        ]
+      ]
+    },
+    "dailyCapHours": 3,
+    "overrides": {
+      "2026-12-16": [
+        [
+          7,
+          8
+        ],
+        [
+          19,
+          22
+        ]
+      ]
+    },
+    "busy": [],
+    "planned": {},
+    "pursuits": [
+      {
+        "id": "p1",
+        "title": "Course module 3",
+        "effortHours": 6,
+        "deadline": "2026-12-22",
+        "minSession": 2,
+        "maxSession": 2
+      }
+    ],
+    "pins": []
+  },
+  "expect": {
+    "feasible": true,
+    "greedyShortHours": 0
+  }
+}

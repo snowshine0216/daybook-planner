@@ -1,0 +1,61 @@
+{
+  "entries": [
+    {
+      "match": "7_kbBlaCQ9k",
+      "job": "intake.parse",
+      "model": "deepseek-flash",
+      "promptVersion": "intake@2",
+      "recordedAt": "2026-12-16T12:00:00.000Z",
+      "ms": 420,
+      "body": {
+        "choices": [
+          {
+            "message": {
+              "content": "{\"pursuits\":[{\"kind\":\"video\",\"title\":\"看完 YouTube 视频 7_kbBlaCQ9k\",\"scheduleType\":\"one_off\",\"effortHours\":2,\"deadline\":\"2026-12-18\",\"minSession\":1,\"maxSession\":2,\"resources\":[\"https://www.youtube.com/watch?v=7_kbBlaCQ9k\"],\"prerequisites\":[],\"assumptions\":\"2h focused watch.\"},{\"kind\":\"book\",\"title\":\"每日阅读《万万没想到》30分钟\",\"scheduleType\":\"recurring\",\"recurrence\":{\"cadence\":\"daily\",\"sessionMinutes\":30},\"deadline\":null,\"resources\":[],\"prerequisites\":[],\"assumptions\":\"30 min every day.\"},{\"kind\":\"practice\",\"title\":\"每日百词斩\",\"scheduleType\":\"recurring\",\"recurrence\":{\"cadence\":\"daily\",\"sessionMinutes\":15},\"deadline\":null,\"resources\":[],\"prerequisites\":[],\"assumptions\":\"15 min every day.\"}]}"
+            },
+            "finish_reason": "stop"
+          }
+        ],
+        "usage": { "prompt_tokens": 320, "completion_tokens": 180, "total_tokens": 500 }
+      }
+    },
+    {
+      "match": "每日百词斩",
+      "job": "schedule.propose",
+      "model": "deepseek-flash",
+      "promptVersion": "schedule@3",
+      "recordedAt": "2026-12-16T12:00:05.000Z",
+      "ms": 510,
+      "body": {
+        "choices": [
+          {
+            "message": {
+              "content": "{\"blocks\":[],\"unscheduled\":[],\"notes\":\"trigger fallback so greedy places real dynamic pursuit ids\"}"
+            },
+            "finish_reason": "stop"
+          }
+        ],
+        "usage": { "prompt_tokens": 410, "completion_tokens": 40, "total_tokens": 450 }
+      }
+    },
+    {
+      "match": "每日百词斩",
+      "job": "schedule.repair",
+      "model": "deepseek-flash",
+      "promptVersion": "schedule@3",
+      "recordedAt": "2026-12-16T12:00:06.000Z",
+      "ms": 410,
+      "body": {
+        "choices": [
+          {
+            "message": {
+              "content": "{\"blocks\":[],\"unscheduled\":[],\"notes\":\"fallback to deterministic 15-min greedy\"}"
+            },
+            "finish_reason": "stop"
+          }
+        ],
+        "usage": { "prompt_tokens": 450, "completion_tokens": 30, "total_tokens": 480 }
+      }
+    }
+  ]
+}

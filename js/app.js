@@ -1,31 +1,57 @@
 // Entry point: state container, painting, store subscriptions.
+import { createCoachLock } from './io/coach-lock.js';
+import { settingsPatch } from './lib/settings.js';
+import { settingsApi } from './io/settings-api.js';
+import { createSettingsActions } from './app/settings-actions.js';
 import { todayKey } from './lib/dates.js';
 import { formatShort } from './lib/format.js';
+import { capOf } from './lib/free-time.js';
 import { renderApp } from './app/render.js';
 import { createActions } from './app/actions.js';
 import { createDialogs } from './app/dialogs.js';
 import { createAi } from './app/ai.js';
+import { createLlmClient } from './app/llm.js';
+import { createPlanActions } from './app/plan-actions.js';
+import { createArrangeActions } from './app/arrange-actions.js';
+import { createWeekEditActions } from './app/week-edit-actions.js';
+import { createRoadmapActions } from './app/roadmap-actions.js';
+import { createPlanIoActions } from './app/plan-io-actions.js';
+import { downloadText, planApi } from './io/plan-file.js';
+import { createTracesActions } from './app/traces-actions.js';
+import { createCoachActions } from './app/coach-actions.js';
+import { createBriefActions } from './app/brief-actions.js';
+import { tracesApi } from './io/traces-api.js';
+import { enableGridKeys } from './io/grid-keys.js';
 import { bindEvents } from './app/events.js';
 import { enableDrag } from './io/drag.js';
 import { enableResize } from './io/resize.js';
 import { openStore, openSample, COLLECTIONS } from './io/store.js';
 import { captureDrafts, restoreDrafts } from './io/preserve.js';
 
-const VIEWS = ['day', 'week', 'month', 'journal', 'review'];
+const VIEWS = ['day', 'week', 'month', 'plan', 'goals', 'coach', 'notebook', 'overview', 'review', 'traces', 'settings'];
+// Journal became Notebook (T11): old #journal bookmarks still land there.
+const hashView = () => { const h = location.hash.slice(1); return h === 'journal' ? 'notebook' : h; };
 const $ = (sel) => document.querySelector(sel);
 const makeId = (prefix) => `${prefix}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
 const now = () => new Date().toISOString();
 
 const initialState = () => ({
-  view: VIEWS.includes(location.hash.slice(1)) ? location.hash.slice(1) : 'day',
+  view: VIEWS.includes(hashView()) ? hashView() : 'day',
   cursor: todayKey(),
   today: todayKey(),
   nowHour: new Date().getHours(),
   reviewKind: 'week',
-  items: [], notes: [], goals: [], reviews: [],
+  items: [], notes: [], goals: [], reviews: [], pursuits: [], availability: [], milestones: [], weekTargets: [], roadmaps: [], chats: [], briefs: [], settings: [], recurrences: [],
+  ...settingsPatch([]), briefRunning: {},
+  coach: null, settingsInfo: null, settingsBusy: false,
+  roadmap: null, rmZoom: 'month', roadmapRound: 0, planImport: null,
+  traces: [], tracesStatus: 'idle', traceFilters: {}, traceOpen: null,
+  intake: null, editingPursuit: null,
+  arrangement: null, planCap: 3, intakeRound: 0, freeEditorOpen: false, editingFreeRange: null,
   loaded: [],
   store: { kind: 'connecting', note: 'Opening your planner…' },
-  journalQuery: '', journalTag: '', recallQuery: '',
+  noteQuery: '', noteTag: '', noteKind: '', noteLink: '', recallQuery: '',
+  ovQuery: '', ovStatus: 'open', ovGoal: '', ovWhen: '',
   editingNote: null, ai: null, aiAvailable: false, readOnly: false,
 });
 
@@ -47,6 +73,15 @@ const createToast = (el) => {
   let store = null;
   const getState = () => state;
   const viewEl = $('#view');
+  // The capture form is static; only its link choices follow the data. Keep the user's pick across repaints.
+  const fillCapLink = (html) => {
+    const sel = $('#cap-link');
+    if (sel.dataset.html === html) return;
+    const keep = sel.value;
+    sel.innerHTML = html;
+    sel.dataset.html = html;
+    sel.value = [...sel.options].some((o) => o.value === keep) ? keep : '';
+  };
 
   const paint = () => {
     const out = renderApp(state);
@@ -55,12 +90,13 @@ const createToast = (el) => {
     restoreDrafts(viewEl, drafts);
     $('#side-lists').innerHTML = out.side;
     $('#foot').innerHTML = out.foot;
+    fillCapLink(out.capLinks);
     $('#period-label').textContent = out.label;
     document.querySelectorAll('[data-view]').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.view === state.view)));
     const target = targetDate();
     $('#qa-day-opt').textContent = `To ${formatShort(target)}`;
     $('#cap-target').textContent = formatShort(target);
-    $('.nav-dates').hidden = state.view === 'journal';
+    $('.nav-dates').hidden = ['notebook', 'plan', 'goals', 'coach', 'traces', 'settings'].includes(state.view);
   };
   const setState = (patch) => {
     state = { ...state, ...(typeof patch === 'function' ? patch(state) : patch) };
@@ -72,10 +108,27 @@ const createToast = (el) => {
   const toast = createToast($('#toast'));
   const actions = createActions({ getState, setState, getStore: () => store, toast, makeId, now });
   const dialogs = createDialogs({ getState, actions });
+  const planDeps = { getState, setState, put: actions.put, putIf: actions.putIf, remove: actions.remove, toast, makeId, now, llm: createLlmClient(), clock: () => performance.now() };
+  const week = createWeekEditActions(planDeps);
+  // Accepting a roadmap hands over to Plan: the next 7 days are arranged from the new week targets (T7).
+  const afterRoadmap = () => {
+    setState((s) => ({ view: 'plan', roadmapRound: s.roadmapRound + 1 }));
+    history.replaceState(null, '', '#plan');
+    plan.arrange(state.planModel, state.planCap);
+  };
+  const reloadAfterWipe = () => {
+    history.replaceState({ wiped: true }, '', '#settings');
+    location.reload();
+  };
+  const plan = { ...createPlanActions({ ...planDeps, forgetPursuit: week.forgetPursuit }), ...createArrangeActions(planDeps), week,
+    settings: createSettingsActions({ ...planDeps, api: settingsApi, reload: reloadAfterWipe }),
+    roadmap: createRoadmapActions({ ...planDeps, afterAccept: afterRoadmap }),
+    io: createPlanIoActions({ ...planDeps, download: downloadText, planApi, refresh: (names) => store?.refresh?.(names) }),
+    traces: createTracesActions({ getState, setState, toast, api: tracesApi }), coach: createCoachActions({ ...planDeps, withProposalLock: createCoachLock(navigator.locks) }), briefs: createBriefActions(planDeps) };
   const copyJson = async () => {
-    const { items, notes, goals, reviews } = state;
+    const data = Object.fromEntries(COLLECTIONS.map((c) => [c, state[c]]));
     try {
-      await navigator.clipboard.writeText(JSON.stringify({ exportedAt: now(), items, notes, goals, reviews }, null, 2));
+      await navigator.clipboard.writeText(JSON.stringify({ exportedAt: now(), ...data }, null, 2));
       toast('All data copied as JSON.');
     } catch { toast('Copy was blocked by the browser.'); }
   };
@@ -87,7 +140,14 @@ const createToast = (el) => {
     COLLECTIONS.forEach((name) => store.subscribe(name, (docs, fromCache) => {
       const loaded = fromCache || state.loaded.includes(name) ? state.loaded : [...state.loaded, name];
       if (loaded.length === COLLECTIONS.length) clearTimeout(timer);
-      setState({ [name]: docs, loaded, store: { kind: store.kind, note } });
+      const first = loaded.length === COLLECTIONS.length && state.loaded.length < COLLECTIONS.length;
+      const cap = name === 'availability' ? capOf(docs) : null; // the saved "Max hours a day" (T7 grade S4)
+      const prefs = name === 'settings' ? settingsPatch(docs) : {};
+      setState({ [name]: docs, ...prefs, loaded, store: { kind: store.kind, note }, ...(cap ? { planCap: cap } : {}) });
+      if (first && history.state?.wiped) {
+        history.replaceState(null, '', '#settings');
+        toast('Planner cleared. A copy is saved in data/trash/.');
+      } else if (first) { actions.materializeRecurrences(); plan.briefs.runDue(); } // proactive briefs (T14) + rolling recurring tasks
     }, () => setState({ store: { kind: 'error', note: 'Lost the connection to your saved data. Reload to try again.' } })));
   };
 
@@ -105,15 +165,23 @@ const createToast = (el) => {
     store = opened.store;
     setState({ store: { kind: store.kind, note: opened.note } });
     subscribe(opened.note);
+    if (state.view === 'settings') plan.settings.load();
+    if (state.view === 'traces') plan.traces.load();
   };
 
-  bindEvents({ getState, setState, actions, dialogs, ai: aiProxy, copyJson, targetDate });
-  enableDrag(document.body, { onDrop: (id, zone) => actions.drop(id, zone) });
+  bindEvents({ getState, setState, actions, dialogs, plan, ai: aiProxy, copyJson, targetDate, toast });
+  // Proposal blocks (data-item="wp:<index>") are edits to the proposed week, not task items.
+  // A proposal block only lands on a grid cell (T6 grade S1); any other zone (the Inbox, a day card) is ignored.
+  const onDrop = (id, zone) => (id.startsWith('wp:') ? zone.kind === 'wp' && plan.week.move(Number(id.slice(3)), zone) : actions.drop(id, zone));
+  enableDrag(document.body, { onDrop });
+  enableGridKeys(document.body, plan.week);
   enableResize(document.body, { onResize: (id, hours) => actions.resize(id, hours) });
   setInterval(() => {
     const t = todayKey();
     const h = new Date().getHours();
-    if (t !== state.today || h !== state.nowHour) setState({ today: t, nowHour: h });
+    if (t !== state.today || h !== state.nowHour) { setState({ today: t, nowHour: h }); plan.briefs.runDue(); }
   }, 60000);
+  // Another tab (or the CLI) may have written a brief this tab only saw pending: re-read briefs when the tab comes back.
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) store?.refresh?.(['briefs', 'settings']); });
   boot();
 }

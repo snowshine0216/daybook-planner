@@ -1,0 +1,27 @@
+/* Overview tab (T13): KPI tiles, one filter bar, goals table, then tasks and the notes timeline side by side (stacked when narrow). */
+.overview { display: grid; gap: 14px; min-width: 0; }
+.ov-kpis { grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); margin: 0; background: var(--panel); }
+.ov-filters { flex-wrap: wrap; gap: 8px; }
+.ov-filters input, .ov-filters select { min-height: 36px; font: inherit; border: 1px solid var(--rule); border-radius: 7px; background: var(--panel); color: var(--ink); padding: 0 8px; }
+.ov-filters input { flex: 1 1 220px; min-width: 0; }
+.ov-filters select { flex: 1 1 140px; min-width: 120px; }
+@media (max-width: 600px) { .ov-filters input { flex-basis: 100%; } }
+.ov-tasks td button.link, .ov-target { white-space: nowrap; }
+.ov-cols { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 14px; align-items: start; }
+@media (max-width: 1100px) { .ov-cols { grid-template-columns: minmax(0, 1fr); } }
+.overview .sec { margin: 0; font-size: 15px; }
+.ov-wrap { overflow-x: auto; }
+.overview table { width: 100%; border-collapse: collapse; font-size: 14px; }
+.overview th { text-align: left; font-weight: 600; color: var(--muted); padding: 6px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+.overview td { padding: 6px; border-bottom: 1px solid var(--line); vertical-align: baseline; }
+.ov-loose td { font-weight: 600; color: var(--muted); }
+.ov-pursuit td:first-child { padding-left: 18px; color: var(--muted); }
+.overview .bar { height: 6px; border-radius: 3px; background: var(--line); overflow: hidden; margin: 2px 0 4px; max-width: 160px; }
+.overview .bar i { display: block; height: 100%; background: var(--accent); }
+.overview .tag { display: inline-block; font-size: 12px; font-weight: 600; padding: 1px 8px; border-radius: 10px; border: 1px solid var(--line); color: var(--ink); cursor: default; white-space: nowrap; }
+.overview .tag:hover { text-decoration: none; }
+.overview .tag.ok { border-color: var(--growth); color: var(--growth); }
+.overview .tag.bad { border-color: var(--accent); color: var(--accent); }
+.ov-day h3 { font-size: 14px; margin: 6px 0 4px; }
+.ov-day ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 6px; font-size: 14px; }
+.ov-day li { display: flex; flex-wrap: wrap; gap: 6px; align-items: baseline; overflow-wrap: anywhere; }

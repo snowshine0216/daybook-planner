@@ -1,0 +1,62 @@
+/* Plan tab: intake, draft table, pursuits with progress. */
+.plan { display: grid; gap: 14px; align-content: start; }
+.plan .sec { margin: 0; font-size: 15px; }
+.plan textarea { width: 100%; font: inherit; padding: 10px; border: 1px solid var(--rule); border-radius: 8px; background: var(--panel); color: var(--ink); resize: vertical; }
+.plan select, .ptable input, .ptable select { min-height: 36px; font: inherit; border: 1px solid var(--rule); border-radius: 7px; background: var(--panel); color: var(--ink); padding: 0 8px; }
+.ptable select { width: auto; }
+.sched-cell { display: inline-flex; align-items: center; gap: 6px; flex-wrap: nowrap; }
+.sched-cell > span { display: inline-flex; align-items: center; gap: 4px; }
+.sched-cell > span[hidden] { display: none; }
+.table-wrap { overflow-x: auto; }
+.ptable { width: 100%; border-collapse: collapse; font-size: 14px; }
+.ptable th { text-align: left; font-weight: 600; color: var(--muted, inherit); padding: 6px 6px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+.ptable td { padding: 6px; border-bottom: 1px solid var(--line); vertical-align: top; }
+.ptable td small { display: block; }
+.ptable input { width: 100%; min-width: 7em; }
+.ptable input.num { width: 4.5em; min-width: 0; }
+.ptable input[name$=".title"] { min-width: 12em; }
+.ptable textarea[name$=".resources"] { width: 100%; min-width: 13em; font: inherit; font-size: 13px; border: 1px solid var(--rule); border-radius: 7px; background: var(--panel); color: var(--ink); padding: 4px 8px; resize: vertical; word-break: break-all; }
+.ptable select[name$=".kind"] { min-width: 7.5em; }
+.ptable small.warn { color: var(--accent); font-weight: 600; }
+.ptable .nowrap, .nowrap { white-space: nowrap; }
+.ptable .links a { word-break: break-all; }
+.ptable .tag { display: inline-block; font-size: 12px; padding: 1px 7px; border-radius: 10px; border: 1px solid var(--line); }
+.warnings { margin: 0; padding-left: 18px; font-size: 14px; color: var(--accent); }
+.prog { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+.prog .bar { width: 64px; height: 6px; border-radius: 3px; background: var(--line); overflow: hidden; display: inline-block; }
+.prog .bar span { display: block; height: 100%; background: var(--accent); }
+.checks { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; font-size: 14px; }
+.checks li.ok { color: var(--ink); }
+.checks li.bad { color: var(--accent); font-weight: 600; }
+/* Proposed week (T6/V2): 4×15-min sub-rows per hour; compact empty tracks, auto-expanding for 15m/30m blocks. */
+.wp-grid { display: grid; grid-template-columns: 2.2em repeat(7, minmax(0, 1fr)); grid-template-rows: 22px; grid-auto-rows: minmax(11px, auto); gap: 1px; margin: 8px 0; font-size: 11px; }
+.wp-head { text-align: center; font-size: 12px; align-self: end; }
+.wp-hour { color: var(--muted, inherit); text-align: right; padding-right: 4px; }
+.wpc { background: color-mix(in srgb, var(--ink) 5%, var(--panel)); border-radius: 3px; }
+.wpc.wpc-sub { border-radius: 1px; }
+.wpc.free { background: color-mix(in srgb, var(--growth, var(--accent)) 10%, var(--panel)); }
+.wpc.past { opacity: .35; }
+.wpc.over { outline: 2px solid var(--accent); }
+.mode-add .wpc:not(.past), .mode-free .wpc:not(.past) { cursor: pointer; }
+.mode-add .wpc:not(.past):hover, .mode-free .wpc:not(.past):hover { outline: 1px dashed var(--ink); }
+.wp-busy { z-index: 1; margin: 0 2px; padding: 2px 4px; border-radius: 5px; background: color-mix(in srgb, var(--ink) 18%, var(--panel)); overflow: hidden; pointer-events: none; }
+.wp-block { position: relative; z-index: 2; margin: 0 2px; padding: 1px 4px; border-radius: 4px; background: color-mix(in srgb, var(--growth, var(--accent)) 30%, var(--panel)); overflow: hidden; line-height: 1.25; }
+.mode-move .wp-block { cursor: grab; touch-action: none; padding-right: 38px; }
+.mode-add .wp-block { padding-right: 22px; }
+.wp-block.wp-15 { display: flex; align-items: center; min-height: 20px; }
+.wp-block.wp-15 .wpb-txt { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.wp-block.pinned { box-shadow: inset 0 0 0 2px var(--ink); }
+.wp-block.bad { background: color-mix(in srgb, var(--accent) 35%, var(--panel)); box-shadow: inset 0 0 0 2px var(--accent); }
+/* Controls in the block's top-right corner, inside its box: a 15m or 1h block at any width shows them cleanly. */
+.wpb-ctl { position: absolute; top: 1px; right: 2px; z-index: 3; display: inline-flex; gap: 2px; }
+.wpb-ctl button { font: inherit; font-size: 10px; line-height: 1; min-width: 16px; min-height: 16px; padding: 1px 3px; border: 1px solid var(--rule); border-radius: 4px; background: var(--panel); color: var(--ink); cursor: pointer; }
+body.is-dragging .wp-block, body.is-dragging .wp-busy { pointer-events: none; }
+.plan .row input.num { width: 5em; flex: none; min-height: 36px; }
+.ptable input[type="date"] { min-width: 0; width: 9.5em; }
+.mode-free .wp-block { pointer-events: none; opacity: .55; }
+.plan .btn:disabled { opacity: .45; cursor: default; }
+
+.wp-n { display: inline-block; min-width: 1.3em; text-align: center; border-radius: 3px; background: var(--panel); font-size: 11px; }
+.wp-block:focus-visible { outline: 2px solid var(--ink); outline-offset: 1px; }
+.wpc:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.wp-legend { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 4px 0 8px; padding: 0; list-style: none; font-size: 13px; }

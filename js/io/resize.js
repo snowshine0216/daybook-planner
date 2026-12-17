@@ -1,32 +1,34 @@
-// Drag a task's bottom edge in Day view to change its length in whole hours.
-import { clampHours } from '../lib/model.js';
+// Drag a task's bottom edge in Day view to change its length in 15-minute increments.
+import { clampDurationMin, SNAP_MIN } from '../lib/time.js';
 
 const zoneAt = (x, y) => document.elementFromPoint(x, y)?.closest('[data-drop="slot"]') ?? null;
-const spanOf = (box) => Number(box.style.gridRowEnd.replace('span', '').trim()) || 1;
 
-// Hours from the start row to the row under the pointer, inclusive.
-const hoursAt = (state, x, y) => {
+const durationAt = (state, x, y) => {
   const zone = zoneAt(x, y);
-  if (!zone || zone.dataset.slot === '' || zone.dataset.date !== state.date) return state.hours;
-  return clampHours(Number(zone.dataset.slot) - state.start + 1, state.start);
+  if (!zone || !zone.dataset.min || zone.dataset.date !== state.date) return state.durationMin;
+  const endMin = Number(zone.dataset.min) + SNAP_MIN;
+  const raw = Math.max(SNAP_MIN, endMin - state.startMin);
+  return clampDurationMin(raw, state.startMin);
 };
+
+const spanFor = (startMin, durationMin) => Math.max(1, Math.ceil((startMin + durationMin) / SNAP_MIN) - Math.floor(startMin / SNAP_MIN));
 
 export const enableResize = (root, { onResize }) => {
   let state = null;
 
-  const preview = (hours) => {
-    state.box.style.gridRowEnd = `span ${hours}`;
-    state = { ...state, hours };
+  const preview = (durationMin) => {
+    state.box.style.gridRowEnd = `span ${spanFor(state.startMin, durationMin)}`;
+    state = { ...state, durationMin };
   };
 
   const finish = (commit) => {
     if (!state) return;
-    const { id, box, original, hours } = state;
+    const { id, box, original, startMin, durationMin } = state;
     box.classList.remove('resizing');
     document.body.classList.remove('is-resizing');
     state = null;
-    if (commit && hours !== original) { onResize(id, hours); return; }
-    box.style.gridRowEnd = `span ${original}`;
+    if (commit && durationMin !== original) { onResize(id, durationMin); return; }
+    box.style.gridRowEnd = `span ${spanFor(startMin, original)}`;
   };
 
   root.addEventListener('pointerdown', (e) => {
@@ -35,12 +37,13 @@ export const enableResize = (root, { onResize }) => {
     const zone = box && box.parentElement.querySelector('[data-drop="slot"]');
     if (!box || e.button > 0) return;
     e.preventDefault();
-    const original = spanOf(box);
-    state = { id: handle.dataset.id, box, date: zone?.dataset.date, start: Number(box.dataset.start), original, hours: original };
+    const startMin = Number(box.dataset.startMin);
+    const original = Number(box.dataset.durMin) || 60;
+    state = { id: handle.dataset.id, box, date: zone?.dataset.date, startMin, original, durationMin: original };
     box.classList.add('resizing');
     document.body.classList.add('is-resizing');
   });
-  window.addEventListener('pointermove', (e) => { if (state) preview(hoursAt(state, e.clientX, e.clientY)); });
+  window.addEventListener('pointermove', (e) => { if (state) preview(durationAt(state, e.clientX, e.clientY)); });
   window.addEventListener('pointerup', () => finish(true));
   window.addEventListener('pointercancel', () => finish(false));
   window.addEventListener('keydown', (e) => { if (e.key === 'Escape') finish(false); });

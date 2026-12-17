@@ -1,0 +1,15 @@
+{
+  "id": "schedule-s09-infeasible-session-qwen3.8-flash",
+  "model": "deepseek-flash",
+  "promptVersion": "judge@2",
+  "ok": true,
+  "answers": {
+    "spread": true,
+    "urgent": true,
+    "fit": true,
+    "accept": true
+  },
+  "reason": "No issues found: p1 is genuinely unschedulable because its 3-hour minimum session exceeds the 2-hour daily cap, so leaving it unscheduled is acceptable.",
+  "traceId": "cal_20261216005344_schedule-s09-infeasible-session-qwen3.8-flash",
+  "cost": 0.002282
+}

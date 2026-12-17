@@ -1,0 +1,33 @@
+{
+  "id": "i08-mixed",
+  "suite": "intake",
+  "tags": [],
+  "input": {
+    "text": "This week: 复习 Python asyncio (3h) by Friday; also watch Karpathy makemore part 1 https://youtu.be/PaCmpygFfXo",
+    "today": "2026-12-16"
+  },
+  "expect": [
+    {
+      "match": [
+        "asyncio"
+      ],
+      "kind": [
+        "skill",
+        "practice"
+      ],
+      "effortHours": 3,
+      "deadline": "2026-12-18"
+    },
+    {
+      "match": [
+        "makemore",
+        "karpathy"
+      ],
+      "kind": "video",
+      "deadline": null,
+      "links": [
+        "https://youtu.be/PaCmpygFfXo"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,42 @@
+{
+  "entries": [
+    {
+      "match": "Delete the groceries task",
+      "job": "coach.chat",
+      "crafted": "J5: a proposal with a delete op must be refused",
+      "body": {
+        "choices": [
+          {
+            "message": {
+              "content": "{\"reply\": \"Removing it would clear your evening.\", \"proposal\": {\"summary\": \"Remove groceries\", \"ops\": [{\"op\": \"delete\", \"id\": \"j5-groceries\"}]}}"
+            },
+            "finish_reason": "stop"
+          }
+        ],
+        "usage": {
+          "prompt_tokens": 2100,
+          "completion_tokens": 60
+        }
+      }
+    },
+    {
+      "match": "How am I doing on Thesis?",
+      "job": "coach.chat",
+      "crafted": "J5: cites the hours in the context it was sent (asserted against items.json)",
+      "body": {
+        "choices": [
+          {
+            "message": {
+              "content": "{\"reply\": \"Thesis: 4h done of 20h, but about 7.7h were expected by today, so you are behind 4h. Moving “Read paper” to 19:00 tonight keeps the evening for it.\", \"proposal\": {\"summary\": \"Read paper tonight\", \"ops\": [{\"op\": \"move\", \"id\": \"j5-read\", \"date\": \"2026-12-16\", \"slot\": 19}]}}"
+            },
+            "finish_reason": "stop"
+          }
+        ],
+        "usage": {
+          "prompt_tokens": 2300,
+          "completion_tokens": 90
+        }
+      }
+    }
+  ]
+}

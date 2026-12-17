@@ -1,0 +1,21 @@
+{
+  "id": "i07-project",
+  "suite": "intake",
+  "tags": [],
+  "input": {
+    "text": "Build a small RAG demo with an eval harness by 2027-01-31. Repo: https://github.com/example/rag-demo",
+    "today": "2026-12-16"
+  },
+  "expect": [
+    {
+      "match": [
+        "rag"
+      ],
+      "kind": "project",
+      "deadline": "2027-01-31",
+      "links": [
+        "https://github.com/example/rag-demo"
+      ]
+    }
+  ]
+}

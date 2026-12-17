@@ -1,0 +1,76 @@
+{
+  "id": "s12-busy-planned",
+  "suite": "schedule",
+  "tags": [
+    "busy"
+  ],
+  "input": {
+    "start": "2026-12-16",
+    "days": 7,
+    "availability": {
+      "weekday": [
+        [
+          7,
+          8
+        ],
+        [
+          19,
+          22
+        ]
+      ],
+      "weekend": [
+        [
+          9,
+          12
+        ],
+        [
+          14,
+          18
+        ]
+      ]
+    },
+    "dailyCapHours": 3,
+    "overrides": {
+      "2026-12-16": [
+        [
+          7,
+          8
+        ],
+        [
+          19,
+          22
+        ]
+      ]
+    },
+    "busy": [
+      {
+        "date": "2026-12-16",
+        "slot": 7,
+        "hours": 1,
+        "title": "Old block"
+      },
+      {
+        "date": "2026-12-17",
+        "slot": 19,
+        "hours": 2,
+        "title": "Old block"
+      }
+    ],
+    "planned": {},
+    "pursuits": [
+      {
+        "id": "p1",
+        "title": "Practice",
+        "effortHours": 6,
+        "deadline": "2026-12-22",
+        "minSession": 1,
+        "maxSession": 2
+      }
+    ],
+    "pins": []
+  },
+  "expect": {
+    "feasible": true,
+    "greedyShortHours": 0
+  }
+}

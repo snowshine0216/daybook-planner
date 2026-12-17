@@ -1,0 +1,21 @@
+{
+  "id": "i04-chinese",
+  "suite": "intake",
+  "tags": [],
+  "input": {
+    "text": "月底前读完《深入理解计算机系统》第3章，大概6小时。",
+    "today": "2026-12-16"
+  },
+  "expect": [
+    {
+      "match": [
+        "深入理解计算机系统",
+        "第3章",
+        "csapp"
+      ],
+      "kind": "book",
+      "effortHours": 6,
+      "deadline": "2026-12-31"
+    }
+  ]
+}

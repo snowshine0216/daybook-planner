@@ -1,0 +1,121 @@
+{
+  "id": "b11-starts-later",
+  "suite": "breakdown",
+  "tags": [],
+  "input": {
+    "text": "## Spanish A2 from 2027-02-01 to 2027-05-31 (3h/week)\n- Feb: grammar basics\n- Mar: vocabulary 500 words\n- Apr: conversation practice\n- May: A2 mock test",
+    "ctx": {
+      "today": "2026-12-16",
+      "availability": {
+        "byDay": {
+          "0": [
+            [
+              9,
+              12
+            ],
+            [
+              14,
+              18
+            ]
+          ],
+          "1": [
+            [
+              7,
+              8
+            ],
+            [
+              19,
+              22
+            ]
+          ],
+          "2": [
+            [
+              7,
+              8
+            ],
+            [
+              19,
+              22
+            ]
+          ],
+          "3": [
+            [
+              7,
+              8
+            ],
+            [
+              19,
+              22
+            ]
+          ],
+          "4": [
+            [
+              7,
+              8
+            ],
+            [
+              19,
+              22
+            ]
+          ],
+          "5": [
+            [
+              7,
+              8
+            ],
+            [
+              19,
+              22
+            ]
+          ],
+          "6": [
+            [
+              9,
+              12
+            ],
+            [
+              14,
+              18
+            ]
+          ]
+        }
+      },
+      "overrides": {},
+      "dailyCapHours": 3,
+      "committed": {
+        "months": {},
+        "weeks": {}
+      }
+    }
+  },
+  "expect": {
+    "goals": [
+      {
+        "match": [
+          "spanish",
+          "a2"
+        ],
+        "targetDate": "2027-05-31",
+        "weeklyBudgetHours": 3,
+        "from": "2027-02",
+        "to": "2027-05"
+      }
+    ],
+    "lines": [
+      [
+        "grammar"
+      ],
+      [
+        "vocab"
+      ],
+      [
+        "conversation"
+      ],
+      [
+        "mock",
+        "test"
+      ]
+    ],
+    "infeasible": false
+  }
+}

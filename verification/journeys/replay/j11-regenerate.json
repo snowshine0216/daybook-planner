@@ -1,0 +1,37 @@
+{
+  "entries": [
+    {
+      "match": "\\\"pins\\\":[{\\\"pursuitId\\\":\\\"j3-ddia\\\",\\\"date\\\":\\\"2026-12-19\\\",\\\"slot\\\":10,\\\"hours\\\":1}]",
+      "job": "schedule.propose",
+      "model": "deepseek-flash",
+      "promptVersion": "schedule@2",
+      "recordedAt": "2026-12-15T14:18:02.380Z",
+      "traceId": "pl_034e7333-9164-4e6e-9b2a-544ebea42652",
+      "callId": "tr_d20c9a35-c48f-4b12-b24b-301e4a355e9a",
+      "ms": 11951,
+      "body": {
+        "choices": [
+          {
+            "message": {
+              "content": "{\"blocks\":[{\"pursuitId\":\"j3-ddia\",\"date\":\"2026-12-16\",\"slot\":19,\"hours\":1},{\"pursuitId\":\"j3-makemore\",\"date\":\"2026-12-17\",\"slot\":7,\"hours\":1},{\"pursuitId\":\"j3-ddia\",\"date\":\"2026-12-18\",\"slot\":7,\"hours\":1},{\"pursuitId\":\"j3-ddia\",\"date\":\"2026-12-19\",\"slot\":10,\"hours\":1},{\"pursuitId\":\"j3-makemore\",\"date\":\"2026-12-19\",\"slot\":14,\"hours\":2},{\"pursuitId\":\"j3-ddia\",\"date\":\"2026-12-20\",\"slot\":9,\"hours\":1},{\"pursuitId\":\"j3-makemore\",\"date\":\"2026-12-20\",\"slot\":10,\"hours\":1}],\"unscheduled\":[],\"notes\":\"All pursuit hours were scheduled within availability, caps, deadlines, and existing commitments.\"}"
+            },
+            "finish_reason": "stop"
+          }
+        ],
+        "usage": {
+          "prompt_tokens": 777,
+          "completion_tokens": 2897,
+          "total_tokens": 3674,
+          "prompt_tokens_details": {
+            "cached_tokens": 640
+          },
+          "completion_tokens_details": {
+            "reasoning_tokens": 2672
+          },
+          "prompt_cache_hit_tokens": 640,
+          "prompt_cache_miss_tokens": 137
+        }
+      }
+    }
+  ]
+}

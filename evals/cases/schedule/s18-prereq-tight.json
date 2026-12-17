@@ -1,0 +1,72 @@
+{
+  "id": "s18-prereq-tight",
+  "suite": "schedule",
+  "tags": [
+    "prerequisites"
+  ],
+  "input": {
+    "start": "2026-12-16",
+    "days": 7,
+    "availability": {
+      "weekday": [
+        [
+          7,
+          8
+        ],
+        [
+          19,
+          22
+        ]
+      ],
+      "weekend": [
+        [
+          9,
+          12
+        ],
+        [
+          14,
+          18
+        ]
+      ]
+    },
+    "dailyCapHours": 3,
+    "overrides": {
+      "2026-12-16": [
+        [
+          7,
+          8
+        ],
+        [
+          19,
+          22
+        ]
+      ]
+    },
+    "busy": [],
+    "planned": {},
+    "pursuits": [
+      {
+        "id": "p1",
+        "title": "Set up env",
+        "effortHours": 2,
+        "deadline": "2026-12-17",
+        "minSession": 1,
+        "maxSession": 2
+      },
+      {
+        "id": "p2",
+        "title": "Build feature",
+        "effortHours": 6,
+        "deadline": "2026-12-22",
+        "minSession": 1,
+        "maxSession": 2,
+        "after": "p1"
+      }
+    ],
+    "pins": []
+  },
+  "expect": {
+    "feasible": true,
+    "greedyShortHours": 0
+  }
+}

@@ -1,0 +1,42 @@
+{
+  "entries": [
+    {
+      "match": "J12B-FIRST",
+      "job": "roadmap.repair",
+      "model": "deepseek-flash",
+      "crafted": true,
+      "body": {
+        "choices": [
+          {
+            "message": {
+              "content": "{\"goals\":[{\"key\":\"ga\",\"title\":\"AWS SAA exam\",\"why\":\"cloud role\",\"metric\":\"pass SAA-C03\",\"startDate\":\"2026-12-16\",\"targetDate\":\"2027-02-28\",\"weeklyBudgetHours\":4},{\"key\":\"gb\",\"title\":\"4 blog posts\",\"why\":\"writing habit\",\"metric\":\"4 posts live\",\"startDate\":\"2026-12-16\",\"targetDate\":\"2027-02-28\",\"weeklyBudgetHours\":2}],\"milestones\":[{\"key\":\"ma1\",\"goalKey\":\"ga\",\"month\":\"2026-12\",\"title\":\"Course part 1\",\"doneWhen\":\"part 1 videos done\",\"effortHours\":6},{\"key\":\"ma2\",\"goalKey\":\"ga\",\"month\":\"2027-01\",\"title\":\"Course part 2\",\"doneWhen\":\"part 2 videos done\",\"effortHours\":13},{\"key\":\"ma3\",\"goalKey\":\"ga\",\"month\":\"2027-02\",\"title\":\"Practice exams\",\"doneWhen\":\"two mocks over 80%\",\"effortHours\":8},{\"key\":\"mb1\",\"goalKey\":\"gb\",\"month\":\"2026-12\",\"title\":\"Posts 1-2\",\"doneWhen\":\"2 posts live\",\"effortHours\":4},{\"key\":\"mb2\",\"goalKey\":\"gb\",\"month\":\"2027-01\",\"title\":\"Posts 3-4\",\"doneWhen\":\"4 posts live\",\"effortHours\":12}],\"pursuits\":[{\"key\":\"pa1\",\"milestoneKey\":\"ma1\",\"kind\":\"course\",\"title\":\"Course part 1\",\"effortHours\":6,\"deadline\":\"2026-12-31\",\"minSession\":1,\"maxSession\":2,\"resources\":[]},{\"key\":\"pa2\",\"milestoneKey\":\"ma2\",\"kind\":\"course\",\"title\":\"Course part 2\",\"effortHours\":13,\"deadline\":\"2027-01-31\",\"minSession\":1,\"maxSession\":2,\"resources\":[],\"after\":\"pa1\"},{\"key\":\"pb1\",\"milestoneKey\":\"mb1\",\"kind\":\"project\",\"title\":\"Posts 1-2\",\"effortHours\":4,\"deadline\":\"2026-12-31\",\"minSession\":1,\"maxSession\":2,\"resources\":[]},{\"key\":\"pb2\",\"milestoneKey\":\"mb2\",\"kind\":\"project\",\"title\":\"Posts 3-4\",\"effortHours\":12,\"deadline\":\"2027-01-31\",\"minSession\":1,\"maxSession\":2,\"resources\":[],\"after\":\"pb1\"}],\"notes\":\"J12B-REPAIR: trimmed the course to 13h and moved the posts to February so everything fits.\"}"
+            }
+          }
+        ],
+        "usage": {
+          "prompt_tokens": 2100,
+          "completion_tokens": 900
+        }
+      }
+    },
+    {
+      "match": "Goal A (J12b): AWS SAA exam",
+      "job": "roadmap.breakdown",
+      "model": "deepseek-flash",
+      "crafted": true,
+      "body": {
+        "choices": [
+          {
+            "message": {
+              "content": "{\"goals\":[{\"key\":\"ga\",\"title\":\"AWS SAA exam\",\"why\":\"cloud role\",\"metric\":\"pass SAA-C03\",\"startDate\":\"2026-12-16\",\"targetDate\":\"2027-02-28\",\"weeklyBudgetHours\":4},{\"key\":\"gb\",\"title\":\"4 blog posts\",\"why\":\"writing habit\",\"metric\":\"4 posts live\",\"startDate\":\"2026-12-16\",\"targetDate\":\"2027-01-31\",\"weeklyBudgetHours\":2}],\"milestones\":[{\"key\":\"ma1\",\"goalKey\":\"ga\",\"month\":\"2026-12\",\"title\":\"Course part 1\",\"doneWhen\":\"part 1 videos done\",\"effortHours\":6},{\"key\":\"ma2\",\"goalKey\":\"ga\",\"month\":\"2027-01\",\"title\":\"Course part 2\",\"doneWhen\":\"part 2 videos done\",\"effortHours\":20},{\"key\":\"ma3\",\"goalKey\":\"ga\",\"month\":\"2027-02\",\"title\":\"Practice exams\",\"doneWhen\":\"two mocks over 80%\",\"effortHours\":8},{\"key\":\"mb1\",\"goalKey\":\"gb\",\"month\":\"2026-12\",\"title\":\"Posts 1-2\",\"doneWhen\":\"2 posts live\",\"effortHours\":4},{\"key\":\"mb2\",\"goalKey\":\"gb\",\"month\":\"2027-01\",\"title\":\"Posts 3-4\",\"doneWhen\":\"4 posts live\",\"effortHours\":12}],\"pursuits\":[{\"key\":\"pa1\",\"milestoneKey\":\"ma1\",\"kind\":\"course\",\"title\":\"Course part 1\",\"effortHours\":6,\"deadline\":\"2026-12-31\",\"minSession\":1,\"maxSession\":2,\"resources\":[]},{\"key\":\"pa2\",\"milestoneKey\":\"ma2\",\"kind\":\"course\",\"title\":\"Course part 2\",\"effortHours\":20,\"deadline\":\"2027-01-31\",\"minSession\":1,\"maxSession\":2,\"resources\":[],\"after\":\"pa1\"},{\"key\":\"pb1\",\"milestoneKey\":\"mb1\",\"kind\":\"project\",\"title\":\"Posts 1-2\",\"effortHours\":4,\"deadline\":\"2026-12-31\",\"minSession\":1,\"maxSession\":2,\"resources\":[]},{\"key\":\"pb2\",\"milestoneKey\":\"mb2\",\"kind\":\"project\",\"title\":\"Posts 3-4\",\"effortHours\":12,\"deadline\":\"2027-01-31\",\"minSession\":1,\"maxSession\":2,\"resources\":[],\"after\":\"pb1\"}],\"notes\":\"J12B-FIRST: Goal B needs about 16h at 2h/week before 2027-01-31; the app reports the shortfall.\"}"
+            }
+          }
+        ],
+        "usage": {
+          "prompt_tokens": 600,
+          "completion_tokens": 800
+        }
+      }
+    }
+  ]
+}

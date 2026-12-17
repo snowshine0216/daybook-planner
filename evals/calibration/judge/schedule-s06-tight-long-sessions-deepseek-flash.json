@@ -1,0 +1,15 @@
+{
+  "id": "schedule-s06-tight-long-sessions-deepseek-flash",
+  "model": "qwen3.8-flash",
+  "promptVersion": "judge@2",
+  "ok": true,
+  "answers": {
+    "spread": true,
+    "urgent": true,
+    "fit": true,
+    "accept": true
+  },
+  "reason": "All criteria are satisfied; no issues identified.",
+  "traceId": "cal_20261216005344_schedule-s06-tight-long-sessions-deepseek-flash",
+  "cost": 0.0037238
+}

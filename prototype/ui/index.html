@@ -3,307 +3,246 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Daybook — LLM coach prototype</title>
+<title>Daybook — LLM coach prototype v2</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;600;700;800&display=swap">
 <link rel="stylesheet" href="../../css/base.css">
-<style>
-  .proto-banner { background: var(--ink); color: var(--bg); font-size: 13px; padding: 6px 16px; text-align: center; }
-  .tabs .new::after { content: ""; display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--accent); margin-left: 6px; vertical-align: middle; }
-  .screen { display: none; gap: 16px; padding-bottom: 32px; }
-  .screen.on { display: grid; }
-  .cols { display: grid; gap: 16px; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); align-items: start; }
-  .cols3 { display: grid; gap: 16px; grid-template-columns: repeat(4, minmax(0, 1fr)); }
-  @media (max-width: 900px) { .cols, .cols3 { grid-template-columns: 1fr; } }
-  h2.sec { font-size: 20px; font-weight: 800; }
-  .tag { display: inline-block; font-size: 12px; font-weight: 700; padding: 2px 8px; border-radius: 99px; background: var(--sunk); border: 1px solid var(--line); color: var(--muted); }
-  .tag.ai { background: var(--hilite); color: var(--accent); border-color: transparent; }
-  .tag.ok { color: var(--health); }
-  .tag.bad { color: var(--accent); }
-  .brief li { margin: 4px 0; }
-  .brief ul { margin: 0; padding-left: 20px; }
-  .proposal { border: 1px dashed var(--accent); border-radius: 9px; padding: 10px; display: grid; gap: 8px; background: var(--hilite); }
-  .proposal.applied { border-style: solid; border-color: var(--health); background: var(--sunk); }
-  .btn { min-height: 38px; padding: 0 14px; border: 1px solid var(--rule); border-radius: 8px; background: var(--panel); font-weight: 600; cursor: pointer; }
-  .btn.primary { background: var(--ink); color: var(--bg); border-color: var(--ink); }
-  .btn.accent { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
-  .tl { display: grid; grid-template-columns: 64px 1fr; border-top: 1px solid var(--line); }
-  .tl > .h { font-weight: 800; font-size: 18px; padding: 8px 0; border-bottom: 1px solid var(--line); }
-  .tl > .c { border-bottom: 1px solid var(--line); padding: 6px 0; display: grid; gap: 4px; min-height: 40px; }
-  .blk { border-left: 4px solid var(--cat, var(--ink)); background: var(--sunk); border-radius: 6px; padding: 4px 8px; font-size: 14px; font-weight: 600; display: flex; gap: 8px; align-items: center; }
-  .blk.done { text-decoration: line-through; color: var(--muted); }
-  .blk.busy { border-left-color: var(--rule); color: var(--muted); font-weight: 500; }
-  .blk.new { outline: 2px dashed var(--accent); outline-offset: -2px; }
-  .chat { display: grid; gap: 10px; max-height: 520px; overflow: auto; }
-  .msg { padding: 8px 12px; border-radius: 10px; max-width: 92%; font-size: 15px; }
-  .msg.me { background: var(--ink); color: var(--bg); justify-self: end; }
-  .msg.ai { background: var(--sunk); border: 1px solid var(--line); }
-  table { width: 100%; border-collapse: collapse; font-size: 14px; }
-  th, td { text-align: left; padding: 7px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
-  th { font-size: 12px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); }
-  .bar { height: 8px; background: var(--sunk); border-radius: 99px; overflow: hidden; border: 1px solid var(--line); }
-  .bar > i { display: block; height: 100%; background: var(--growth); }
-  .kpi { font-size: 34px; font-weight: 800; line-height: 1; }
-  .week { display: grid; grid-template-columns: 52px repeat(7, minmax(0, 1fr)); font-size: 12px; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; background: var(--panel); }
-  .week > div { border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); min-height: 30px; padding: 2px 3px; }
-  .week .wh { font-weight: 800; background: var(--sunk); }
-  .week .cell-b { background: var(--sunk); color: var(--muted); }
-  .week .cell-p1 { background: color-mix(in srgb, var(--growth) 22%, var(--panel)); font-weight: 600; }
-  .week .cell-p2 { background: color-mix(in srgb, var(--work) 22%, var(--panel)); font-weight: 600; }
-  .week .cell-p3 { background: color-mix(in srgb, var(--health) 22%, var(--panel)); font-weight: 600; }
-  .checks li { list-style: none; margin: 3px 0; }
-  .checks { padding: 0; margin: 0; }
-  .seg { display: inline-flex; border: 1px solid var(--rule); border-radius: 8px; overflow: hidden; }
-  .seg button { border: 0; background: var(--panel); padding: 6px 12px; font-weight: 600; cursor: pointer; }
-  .seg button[aria-pressed=true] { background: var(--ink); color: var(--bg); }
-  .note { border-left: 3px solid var(--line); padding: 4px 10px; display: grid; gap: 2px; }
-  .note.learning { border-left-color: var(--growth); }
-  .note.question { border-left-color: var(--life); }
-  .door { border: 2px solid var(--accent); }
-  .switch { display: flex; gap: 10px; align-items: center; }
-  small.muted { font-size: 12px; }
-</style>
+<link rel="stylesheet" href="proto.css">
 </head>
 <body>
-<div class="proto-banner">PROTOTYPE: static mock data, no LLM calls, nothing is saved. Evals tab shows real spike numbers from <code>prototype/spike/results.json</code>.</div>
+<div class="proto-banner">PROTOTYPE v2: mock data, no LLM calls, nothing saved. Checks, pins, regenerate, export and import run real logic in the page. Costs use <b>placeholder prices</b>, not real ones (real prices are filled in T2).</div>
 <div class="app">
   <header class="top band">
     <div class="brand"><h1>Daybook</h1><p class="period">Wednesday, 16 December</p></div>
     <nav class="tabs" aria-label="Views">
-      <button data-s="today" aria-selected="true" class="new">Today</button>
+      <button data-s="today" aria-selected="true">Today</button>
+      <button data-s="goals" aria-selected="false" class="new">Goals</button>
       <button data-s="plan" aria-selected="false" class="new">Plan</button>
-      <button data-s="notebook" aria-selected="false" class="new">Notebook</button>
-      <button data-s="overview" aria-selected="false" class="new">Overview</button>
-      <button data-s="settings" aria-selected="false" class="new">Settings</button>
-      <button data-s="evals" aria-selected="false" class="new">Evals</button>
+      <button data-s="notebook" aria-selected="false">Notebook</button>
+      <button data-s="overview" aria-selected="false">Overview</button>
+      <button data-s="traces" aria-selected="false" class="new">Traces</button>
+      <button data-s="settings" aria-selected="false">Settings</button>
+      <button data-s="evals" aria-selected="false">Evals</button>
     </nav>
     <div></div>
   </header>
 
   <main class="band">
-    <!-- TODAY: proactive brief + timeline + coach -->
+    <!-- TODAY -->
     <section class="screen on" id="s-today">
       <div class="cols">
-        <div style="display:grid;gap:16px">
+        <div class="stack">
           <div class="panel brief">
-            <div class="row"><h2 class="sec">Morning brief</h2><span class="tag ai">deepseek-flash · 07:30</span><span class="spacer"></span><button class="btn">Regenerate</button></div>
+            <div class="row"><h2 class="sec">Morning brief</h2><span class="tag ai">deepseek-flash · 07:30</span><a class="tag" href="#traces" data-goto="traces">trace</a><span class="spacer"></span><button class="btn">Regenerate</button></div>
+            <p><b>Goals:</b> LLM evaluation engineer is <span class="tag bad">behind 2h</span> this week. Half marathon is <span class="tag ok">on track</span>.</p>
             <p><b>Top 3 for today:</b></p>
-            <ul><li>Deep work: draft the evaluation report (09–12)</li><li>DDIA ch.2, session 2 of 4 (21:00)</li><li>30-minute run. You skipped it twice this week.</li></ul>
-            <p><b>Carried over:</b> “Read one paper on retrieval evals” (deferred twice, reason: <i>Low energy</i>).</p>
+            <ul><li>Deep work: draft the evaluation report (09–12)</li><li>DDIA ch.2, session 2 of 6 (21:00)</li><li>30-minute run</li></ul>
             <div class="proposal" data-prop>
-              <p><b>Suggestion:</b> You keep deferring reading at night. Move “Read retrieval paper” to Thu 07:00, which your notes say is your best focus time.</p>
-              <div class="row"><button class="btn accent" data-apply>Apply</button><button class="btn">Dismiss</button><small class="muted">Moves 1 task, and you can undo it.</small></div>
+              <p><b>Suggestion:</b> To catch up 2h on the LLM-evals goal, add "DDIA ch.2" Thu 07:00 and Sat 11:00. Both are free and stay under your 3h cap.</p>
+              <div class="row"><button class="btn accent" data-apply>Apply</button><button class="btn">Dismiss</button><small class="muted">Adds 2 blocks. You can undo.</small></div>
             </div>
           </div>
           <div class="panel">
-            <div class="row"><h2 class="sec">Schedule</h2><span class="spacer"></span><span class="muted">3 of 6 done so far</span></div>
+            <div class="row"><h2 class="sec">Schedule</h2><span class="spacer"></span><span class="muted">3 of 6 done</span></div>
             <div class="tl">
-              <div class="h">08</div><div class="c"><div class="blk done cat-growth">Plan the day, pick 3 priorities</div></div>
-              <div class="h">09</div><div class="c"><div class="blk cat-work">Deep work: draft the evaluation report <span class="tag">3h</span></div></div>
-              <div class="h">13</div><div class="c"><div class="blk done cat-life">Lunch away from the desk</div></div>
-              <div class="h">18</div><div class="c"><div class="blk done cat-health">30-minute run</div></div>
+              <div class="h">08</div><div class="c"><div class="blk done">Plan the day, pick 3 priorities</div></div>
+              <div class="h">09</div><div class="c"><div class="blk">Deep work: draft the evaluation report <span class="tag">3h</span></div></div>
+              <div class="h">13</div><div class="c"><div class="blk done">Lunch away from the desk</div></div>
+              <div class="h">18</div><div class="c"><div class="blk done">30-minute run <span class="tag">Half marathon</span></div></div>
               <div class="h">19</div><div class="c"><div class="blk busy">Dinner with team (busy)</div></div>
-              <div class="h">21</div><div class="c"><div class="blk cat-growth">DDIA ch.2 <span class="tag">Read DDIA · 2/4</span></div></div>
+              <div class="h">21</div><div class="c"><div class="blk">DDIA ch.2 <span class="tag">LLM evals · Dec · 2/6h</span></div></div>
             </div>
-          </div>
-          <div class="panel brief">
-            <div class="row"><h2 class="sec">Day summary</h2><span class="tag ai">deepseek-flash · 21:30</span><span class="tag ok">✓ numbers match your data</span></div>
-            <p>You finished <b>4 of 6</b> planned tasks (67%). One was deferred: “Retrieval paper” (Low energy). You logged 1 learning and 2 thoughts. Mood: Good.</p>
-            <p><b>Tomorrow:</b> 2 DDIA hours are still left before Tuesday. One is already at Thu 07:00.</p>
           </div>
         </div>
         <div class="panel">
           <div class="row"><h2 class="sec">Coach</h2><span class="spacer"></span><span class="seg"><button aria-pressed="true">DeepSeek Flash</button><button aria-pressed="false">Qwen 3.8 Flash</button></span></div>
           <div class="chat">
+            <div class="msg me">Am I on track for the half marathon?</div>
+            <div class="msg ai">Yes. 3h of runs done this week against 2.5h expected. Jan raises the long run to 12 km, and there is room for it: Jan uses 68h of your 84h free.</div>
             <div class="msg me">I'm wiped tonight. Can I skip DDIA?</div>
-            <div class="msg ai">Yes. Tue evening has room: Tue would have 2h, under your 3h cap, and DDIA still finishes by its Tue deadline.
-              <div class="proposal" data-prop style="margin-top:8px">
-                <p>Move “DDIA ch.2” from <b>Wed 21:00</b> to <b>Tue 20:00</b></p>
-                <div class="row"><button class="btn accent" data-apply>Apply</button><button class="btn">No</button></div>
-              </div>
+            <div class="msg ai">Yes. Moving it to Tue 20:00 keeps Tue at 2h (cap 3h), and the December milestone still fits.
+              <div class="proposal" data-prop style="margin-top:8px"><p>Move "DDIA ch.2" from <b>Wed 21:00</b> to <b>Tue 20:00</b></p><div class="row"><button class="btn accent" data-apply>Apply</button><button class="btn">No</button></div></div>
             </div>
-            <div class="msg me">How am I doing on the makemore videos?</div>
-            <div class="msg ai">2 of 4 hours done (50%). Last session was Monday. The remaining 2h are on Sun 14:00–16:00. You noted “bigram counts click now” as a learning.</div>
           </div>
-          <form class="row" onsubmit="return false"><input placeholder="Ask about your tasks, progress, or plans…"><button class="btn primary">Send</button></form>
-          <small class="muted">The coach can read your tasks and plans. It can change your planner only through suggestion cards that you approve.</small>
+          <form class="row" onsubmit="return false"><input placeholder="Ask about your goals, tasks or plans…"><button class="btn primary">Send</button></form>
+          <small class="muted">The coach reads your tasks and goals. It changes your planner only through cards you approve.</small>
         </div>
       </div>
     </section>
 
-    <!-- PLAN: intake -> structured pursuits -> arranged schedule with checks -->
-    <section class="screen" id="s-plan">
-      <div class="cols">
-        <div style="display:grid;gap:16px">
+    <!-- GOALS: roadmap -> month / week / day, editable, tracked, export / import -->
+    <section class="screen" id="s-goals">
+      <div class="cols wide-right">
+        <div class="stack">
           <div class="panel">
-            <h2 class="sec">What do you want to do?</h2>
-            <textarea rows="4">Read DDIA ch.1-3 by next Tuesday. Finish Karpathy makemore videos 1-2 this week. Practice SQL window functions, about 5 hours, before Saturday. https://www.youtube.com/watch?v=PaCmpygFfXo</textarea>
-            <div class="row"><button class="btn primary" id="understand">Understand my goals</button><small class="muted">The LLM pulls out each item, its effort, deadline and links. You can edit everything.</small></div>
+            <h2 class="sec">Roadmap</h2>
+            <p class="muted">Paste a roadmap: one or more goals, Markdown or plain text, English or 中文.</p>
+            <textarea id="roadmap" rows="11"></textarea>
+            <div class="row"><button class="btn primary" id="breakdown">Break it down</button><span class="seg"><button aria-pressed="true">DeepSeek Flash</button><button aria-pressed="false">Qwen 3.8 Flash</button></span></div>
+            <small class="muted">The LLM proposes months, pursuits and weekly hours. Code then checks every month and week against your budget and free time. You can edit everything.</small>
           </div>
-          <div class="panel" id="pursuits" hidden>
-            <div class="row"><h2 class="sec">Your pursuits</h2><span class="tag ai">parsed · editable</span></div>
-            <table>
-              <thead><tr><th>Kind</th><th>What</th><th>Effort</th><th>Deadline</th><th>Session</th><th>Resource</th></tr></thead>
-              <tbody>
-                <tr><td>Book</td><td>DDIA ch.1–3</td><td>6h</td><td>Tue 22 Dec</td><td>1–2h</td><td class="muted">—</td></tr>
-                <tr><td>Video</td><td>makemore 1–2</td><td>4h</td><td>Mon 21 Dec</td><td>1–2h</td><td><a href="#">youtube.com/…FfXo</a></td></tr>
-                <tr><td>Skill</td><td>SQL window functions</td><td>5h</td><td>Sat 19 Dec</td><td>1–2h</td><td class="muted">—</td></tr>
-              </tbody>
-            </table>
-            <div class="row"><label>Weekday free time <input value="07–08, 19–22"></label><label>Weekend <input value="09–12, 14–18"></label><label>Max per day <input value="3h"></label></div>
-            <div class="row"><button class="btn accent" id="arrange">Arrange my schedule</button><span class="seg"><button aria-pressed="true">DeepSeek Flash</button><button aria-pressed="false">Qwen 3.8 Flash</button></span></div>
+          <div class="panel">
+            <h2 class="sec">Export / import</h2>
+            <div class="row"><button class="btn" id="export-json">Export plan (.json)</button><button class="btn" id="export-md">Progress report (.md)</button></div>
+            <div class="row"><label class="btn" for="import-file">Import plan or roadmap…</label><input type="file" id="import-file" accept=".json,.md,.txt" hidden></div>
+            <small class="muted"><b>.json</b> (<code>daybook.plan/v1</code>): diff preview, then merge (can undo) or replace (type REPLACE). <b>.md/.txt</b>: loaded into the roadmap box above.</small>
+            <div id="import-preview"></div>
+            <details><summary class="muted">Plan file format</summary><pre id="format-preview"></pre></details>
           </div>
         </div>
-        <div class="panel" id="proposal" hidden>
-          <div class="row"><h2 class="sec">Proposed week</h2><span class="tag ai">deepseek-flash · 5.6s</span></div>
-          <div class="week" id="weekgrid"></div>
-          <ul class="checks">
-            <li class="tag ok">✓ No overlaps with 2 busy events</li>
-            <li class="tag ok">✓ All blocks inside your free time</li>
-            <li class="tag ok">✓ ≤ 3h on every day</li>
-            <li class="tag ok">✓ Every block before its deadline</li>
-            <li class="tag ok">✓ 15/15 hours scheduled</li>
-            <li class="tag">↻ Fixed 1 problem automatically: the first draft put 4h on Thu</li>
-          </ul>
-          <div class="row"><button class="btn accent" id="accept">Add 12 blocks to planner</button><button class="btn">Regenerate</button><button class="btn">Edit first</button></div>
-          <small class="muted">Code checks every rule before you see the schedule. If the LLM still breaks a rule after one fix attempt, a rule-based scheduler places the blocks instead.</small>
+        <div class="stack">
+          <div id="goal-cards" class="goal-cards"></div>
+          <div class="panel">
+            <div class="row"><h2 class="sec">Breakdown</h2><span class="tag ai" id="bd-tag">deepseek-flash · 7.2s · edited by you</span><span class="spacer"></span><span class="seg" id="zoom"><button aria-pressed="true" data-z="month">Month</button><button aria-pressed="false" data-z="week">Week</button><button aria-pressed="false" data-z="day">Day</button></span></div>
+            <div id="tree"></div>
+            <ul class="checks" id="roadmap-checks"></ul>
+            <div class="row"><button class="btn accent" id="accept-roadmap">Accept plan</button><button class="btn" id="undo-roadmap">Undo</button><button class="btn">Regenerate around my edits</button><small class="muted">📌 = edited by you. Regenerate keeps these rows.</small></div>
+          </div>
         </div>
       </div>
     </section>
 
-    <!-- NOTEBOOK: thoughts + learnings linked to pursuits -->
+    <!-- PLAN: this week, editable by hand -->
+    <section class="screen" id="s-plan">
+      <div class="cols wide-right">
+        <div class="stack">
+          <div class="panel">
+            <h2 class="sec">This week's pursuits</h2>
+            <table><thead><tr><th>Pursuit</th><th>Goal</th><th>Effort</th><th>Due</th><th>Placed</th></tr></thead><tbody id="pursuit-rows"></tbody></table>
+            <div class="row"><label>Max per day <input id="cap" type="number" value="3" min="1" max="12" style="width:70px"></label><span class="muted">Free time is set right on the grid (Free time mode).</span></div>
+          </div>
+          <div class="panel">
+            <h2 class="sec">Checks</h2>
+            <ul class="checks" id="checks"></ul>
+            <p class="muted" id="pin-note"></p>
+          </div>
+        </div>
+        <div class="panel">
+          <div class="row"><h2 class="sec">Proposed week</h2><span class="tag ai" id="plan-src">deepseek-flash · 5.6s · 1 auto-fix</span><span class="spacer"></span>
+            <span class="seg" id="mode"><button aria-pressed="true" data-m="move">Move</button><button aria-pressed="false" data-m="add">Add / remove</button><button aria-pressed="false" data-m="free">Free time</button></span></div>
+          <div class="row" id="add-bar" hidden><label>Add blocks of <select id="add-p" style="width:auto"></select></label><small class="muted">Click a cell to add. Click ✕ to remove.</small></div>
+          <div class="row" id="free-bar" hidden><small class="muted">Click cells to mark them free or unavailable for this week.</small><button class="btn small">Save as my weekly template</button></div>
+          <div class="week" id="weekgrid"></div>
+          <div class="legend"><span><i class="sw free"></i>free</span><span><i class="sw off"></i>unavailable</span><span><i class="sw busy"></i>busy (calendar)</span><span>📌 your edit</span></div>
+          <div class="row"><button class="btn accent" id="accept">Add blocks to planner</button><button class="btn" id="regen">Regenerate around my edits</button><button class="btn" id="undo">Undo</button></div>
+          <small class="muted">Code checks every rule on each edit. LLM output must pass every rule. Your own edits may break one: you'll see a warning and can still add the plan. After adding, blocks stay editable in Day and Week.</small>
+        </div>
+      </div>
+    </section>
+
+    <!-- NOTEBOOK -->
     <section class="screen" id="s-notebook">
       <div class="cols">
         <div class="panel">
           <div class="row"><h2 class="sec">Write it down</h2><span class="spacer"></span><span class="seg"><button aria-pressed="false">Thought</button><button aria-pressed="true">Learning</button><button aria-pressed="false">Question</button></span></div>
-          <textarea rows="4" placeholder="What did you learn?">Bigram model = counts matrix normalised per row. Broadcasting rules matter: keepdim=True or the division is silently wrong. #pytorch</textarea>
-          <div class="row"><label>Linked to <select><option>makemore 1–2 (video)</option><option>DDIA ch.1–3 (book)</option><option>— none —</option></select></label><button class="btn primary">Save</button></div>
-          <div class="proposal"><p>The coach can turn your learnings for a pursuit into a weekly recap and 3 review questions.</p><div class="row"><button class="btn">Make recap</button></div></div>
+          <textarea rows="4">Bigram model = counts matrix normalised per row. Broadcasting: keepdim=True or the division is silently wrong. #pytorch</textarea>
+          <div class="row"><label>Linked to <select><option>Goal · LLM evaluation engineer › makemore 1–2</option><option>Goal · Half marathon</option><option>— none —</option></select></label><button class="btn primary">Save</button></div>
         </div>
         <div class="panel">
           <div class="row"><h2 class="sec">This week</h2><span class="spacer"></span><input style="max-width:200px" placeholder="Search notes…"></div>
-          <div class="note learning"><small class="muted">Wed 16 · Learning · makemore</small>Bigram model = counts matrix normalised per row… <span class="tag">#pytorch</span></div>
-          <div class="note"><small class="muted">Tue 15 · Thought · mood Meh</small>Deferred the paper again. I keep scheduling reading at night when I am tired. Try mornings?</div>
-          <div class="note learning"><small class="muted">Mon 14 · Learning · DDIA</small>Reliability ≠ fault-free. Design for faults (chaos engineering), not just prevention.</div>
-          <div class="note question"><small class="muted">Mon 14 · Question · DDIA</small>When is a B-tree better than an LSM tree for my workload?</div>
+          <div class="note learning"><small class="muted">Wed 16 · Learning · LLM evals › makemore</small>Bigram model = counts matrix normalised per row… <span class="tag">#pytorch</span></div>
+          <div class="note"><small class="muted">Tue 15 · Thought</small>Deferred the paper again. I keep scheduling reading at night when I'm tired. Try mornings?</div>
+          <div class="note question"><small class="muted">Mon 14 · Question · LLM evals › DDIA</small>When is a B-tree better than an LSM tree for my workload?</div>
         </div>
       </div>
     </section>
 
-    <!-- OVERVIEW: everything in one place -->
+    <!-- OVERVIEW -->
     <section class="screen" id="s-overview">
-      <div class="cols3">
+      <div class="cols4">
         <div class="panel"><small class="muted">Tasks this week</small><div class="kpi">11 / 16</div><small class="muted">69% done</small></div>
-        <div class="panel"><small class="muted">Learning hours</small><div class="kpi">7h</div><small class="muted">of 15h planned</small></div>
+        <div class="panel"><small class="muted">Goal hours this week</small><div class="kpi">7h</div><small class="muted">of 9h expected</small></div>
         <div class="panel"><small class="muted">Notes</small><div class="kpi">9</div><small class="muted">4 learnings · 4 thoughts · 1 question</small></div>
-        <div class="panel"><small class="muted">Deferred</small><div class="kpi">3</div><small class="muted">top reason: Low energy</small></div>
+        <div class="panel"><small class="muted">LLM spend today</small><div class="kpi" id="ov-cost">—</div><small class="muted">placeholder prices · see Traces</small></div>
       </div>
       <div class="cols">
         <div class="panel">
-          <h2 class="sec">Pursuits</h2>
-          <table><thead><tr><th>Pursuit</th><th>Progress</th><th>Due</th><th>Status</th></tr></thead><tbody>
-            <tr><td>DDIA ch.1–3</td><td><div class="bar"><i style="width:33%"></i></div>2/6h</td><td>Tue</td><td class="tag ok">on track</td></tr>
-            <tr><td>makemore 1–2</td><td><div class="bar"><i style="width:50%"></i></div>2/4h</td><td>Mon</td><td class="tag ok">on track</td></tr>
-            <tr><td>SQL window functions</td><td><div class="bar"><i style="width:20%"></i></div>1/5h</td><td>Sat</td><td class="tag bad">at risk: 4h left, 5h free</td></tr>
-          </tbody></table>
+          <h2 class="sec">Goals</h2>
+          <table><thead><tr><th>Goal</th><th>Progress</th><th>Target</th><th>Pace</th></tr></thead><tbody id="ov-goals"></tbody></table>
         </div>
         <div class="panel">
-          <div class="row"><h2 class="sec">All tasks</h2><span class="spacer"></span><select style="width:auto"><option>Open</option><option>Done</option><option>All</option></select><select style="width:auto"><option>All areas</option></select></div>
-          <table><thead><tr><th>Task</th><th>When</th><th>Area</th></tr></thead><tbody>
-            <tr><td>Read retrieval paper <span class="tag bad">deferred ×2</span></td><td>Thu 07:00</td><td>Growth</td></tr>
-            <tr><td>Write the design doc outline</td><td>Fri 11:00</td><td>Work</td></tr>
-            <tr><td>SQL window functions, session 3</td><td>Sat 10:00</td><td>Growth</td></tr>
-            <tr><td>Book dentist appointment</td><td class="muted">Inbox</td><td>Life</td></tr>
+          <div class="row"><h2 class="sec">All tasks</h2><span class="spacer"></span><select style="width:auto"><option>Open</option><option>Done</option><option>All</option></select><select style="width:auto"><option>All goals</option></select></div>
+          <table><thead><tr><th>Task</th><th>When</th><th>Goal</th></tr></thead><tbody>
+            <tr><td>Read retrieval paper <span class="tag bad">deferred ×2</span></td><td>Thu 07:00</td><td>LLM evals</td></tr>
+            <tr><td>SQL window functions, session 3</td><td>Sat 10:00</td><td class="muted">—</td></tr>
+            <tr><td>Long run 8 km</td><td>Sun 09:00</td><td>Half marathon</td></tr>
+            <tr><td>Book dentist appointment</td><td class="muted">Inbox</td><td class="muted">—</td></tr>
           </tbody></table>
         </div>
       </div>
     </section>
 
-    <!-- SETTINGS: data, models, proactive schedule, one-way doors -->
+    <!-- TRACES -->
+    <section class="screen" id="s-traces">
+      <div class="cols4" id="tr-kpis"></div>
+      <div class="cols wide-left">
+        <div class="panel">
+          <div class="row"><h2 class="sec">LLM calls</h2><span class="spacer"></span>
+            <select id="f-job" style="width:auto"></select><select id="f-model" style="width:auto"></select><select id="f-status" style="width:auto"></select>
+            <button class="btn small" id="tr-export">Export JSONL</button></div>
+          <div class="tr-wrap"><table class="tr-table"><thead><tr><th>Time</th><th>Job</th><th>Model</th><th>Latency</th><th>Tokens in / cached / out (reasoning)</th><th>Cost</th><th>Status</th><th>Outcome</th></tr></thead><tbody id="tr-rows"></tbody></table></div>
+          <h2 class="sec" style="margin-top:12px">Cost and failures by job × model</h2>
+          <table><thead><tr><th>Job</th><th>Model</th><th>Calls</th><th>p50</th><th>Cost</th><th>Failed / labelled</th></tr></thead><tbody id="tr-agg"></tbody></table>
+        </div>
+        <div class="panel" id="tr-detail"></div>
+      </div>
+    </section>
+
+    <!-- SETTINGS -->
     <section class="screen" id="s-settings">
       <div class="cols">
-        <div style="display:grid;gap:16px">
+        <div class="stack">
           <div class="panel">
             <h2 class="sec">Your data</h2>
-            <p>Saved on this Mac in <code>daybook-planner/data/*.json</code> (folder ignored by git). The app keeps one snapshot per day for 30 days.</p>
-            <div class="row"><button class="btn">Export JSON</button><button class="btn">Open data folder</button></div>
+            <p>Saved on this Mac in <code>daybook-planner/data/</code> (ignored by git). One snapshot per day, kept for 30 days.</p>
+            <div class="row"><button class="btn">Export everything (.json)</button><button class="btn" data-goto="goals">Export / import plans →</button></div>
           </div>
           <div class="panel">
-            <h2 class="sec">Models</h2>
-            <table><tbody>
-              <tr><td>Qwen 3.8 Flash</td><td><code>qwen3.8-flash</code> · DashScope</td><td class="tag ok">DASHSCOPE_API_KEY found</td></tr>
-              <tr><td>DeepSeek Flash</td><td><code>deepseek-flash</code> · DeepSeek-V4.1-Flash</td><td class="tag ok">DEEPSEEK_API_KEY found</td></tr>
+            <h2 class="sec">Models and prices</h2>
+            <table><thead><tr><th>Model</th><th>Key</th><th>Input / cached / output per 1M tokens</th></tr></thead><tbody>
+              <tr><td><code>qwen3.8-flash</code></td><td class="tag ok">DASHSCOPE_API_KEY found</td><td class="muted">placeholder · verify in T2 (source URL + date)</td></tr>
+              <tr><td><code>deepseek-flash</code></td><td class="tag ok">DEEPSEEK_API_KEY found</td><td class="muted">placeholder · verify in T2 (source URL + date)</td></tr>
             </tbody></table>
-            <div class="row"><label>Scheduling <select style="width:auto"><option>DeepSeek Flash</option><option>Qwen 3.8 Flash</option></select></label><label>Briefs &amp; summaries <select style="width:auto"><option>DeepSeek Flash</option><option>Qwen 3.8 Flash</option></select></label></div>
-            <small class="muted">API keys stay on the local server and never reach the browser.</small>
+            <div class="row"><label>Scheduling <select style="width:auto"><option>DeepSeek Flash</option><option>Qwen 3.8 Flash</option></select></label><label>Roadmap breakdown <select style="width:auto"><option>DeepSeek Flash</option><option>Qwen 3.8 Flash</option></select></label><label>Briefs <select style="width:auto"><option>DeepSeek Flash</option><option>Qwen 3.8 Flash</option></select></label></div>
+            <small class="muted">Each trace stores its own cost, using the price that applied when the call ran. Changing a price doesn't rewrite old traces.</small>
+          </div>
+          <div class="panel">
+            <h2 class="sec">Traces</h2>
+            <label class="switch"><input type="checkbox" checked disabled> Record every LLM call (always on)</label>
+            <p>Keep: <select style="width:auto"><option>Forever</option><option>180 days</option><option>30 days</option></select> · current size <b>4.2 MB</b>, 1,284 calls in <code>data/traces/</code></p>
           </div>
           <div class="panel">
             <h2 class="sec">Proactive</h2>
             <label class="switch"><input type="checkbox" checked> Morning brief when I first open the app after 06:00</label>
             <label class="switch"><input type="checkbox" checked> Day summary after 21:00</label>
-            <label class="switch"><input type="checkbox" checked> Plan next week on Sunday evening (shown as a proposal)</label>
+            <label class="switch"><input type="checkbox" checked> Sunday check-in: progress for each goal and next week's plan (as a proposal)</label>
           </div>
         </div>
         <div class="panel door">
           <h2 class="sec">One-way doors (need your confirmation)</h2>
           <label class="switch"><input type="checkbox"> Send my journal and notes text to the LLM provider</label>
-          <small class="muted">Off by default. When off, the LLM sees only tasks, pursuits and counts. Text sent to DashScope or DeepSeek can't be recalled.</small>
+          <small class="muted">Off by default. When off, the LLM sees only tasks, goals and counts, so note text never shows up in a prompt or a trace.</small>
           <hr>
-          <p><b>Permanently delete all data</b>: type <code>DELETE</code> to confirm. A final snapshot is kept in <code>data/trash/</code>.</p>
-          <p><b>Import (replace everything)</b>: shows what will change and takes a snapshot first.</p>
-          <p class="muted">Everything else (moving, adding, accepting a plan) can be undone, so it doesn't ask.</p>
+          <p><b>Permanently delete all data</b>: type <code>DELETE</code>. A final snapshot goes to <code>data/trash/</code>.</p>
+          <p><b>Import → replace everything</b>: type <code>REPLACE</code>. A snapshot is taken first.</p>
+          <p><b>Delete traces</b>: type <code>DELETE TRACES</code>. This removes the evidence for error analysis.</p>
+          <p class="muted">Everything else (moving, adding, accepting a plan, merge-import) can be undone, so it doesn't ask.</p>
         </div>
       </div>
     </section>
 
-    <!-- EVALS: real spike numbers -->
+    <!-- EVALS -->
     <section class="screen" id="s-evals">
       <div class="panel">
         <div class="row"><h2 class="sec">Scheduling eval: spike (real run, 2026-12-15)</h2><span class="tag">4 cases × 3 repeats</span></div>
-        <table><thead><tr><th>Model</th><th>Hard-constraint pass</th><th>p50 latency</th><th>max latency</th><th>avg tokens</th><th>Failures</th></tr></thead><tbody>
-          <tr><td>deepseek-flash</td><td><b>12/12</b></td><td>5.6s</td><td>9.7s</td><td>1,804</td><td class="muted">—</td></tr>
-          <tr><td>qwen3.8-flash</td><td><b>11/12</b></td><td>29.5s</td><td>64.7s</td><td>3,578</td><td>D-chinese-input #0: 3h on a 2h-cap day</td></tr>
+        <table><thead><tr><th>Model</th><th>Hard-constraint pass</th><th>p50</th><th>max</th><th>avg tokens</th><th>Cost / case</th><th>Failures</th></tr></thead><tbody>
+          <tr><td>deepseek-flash</td><td><b>12/12</b></td><td>5.6s</td><td>9.7s</td><td>1,804</td><td class="muted">after T2 prices</td><td class="muted">—</td></tr>
+          <tr><td>qwen3.8-flash</td><td><b>11/12</b></td><td>29.5s</td><td>64.7s</td><td>3,578</td><td class="muted">after T2 prices</td><td>D-chinese-input #0: 3h on a 2h-cap day</td></tr>
         </tbody></table>
-        <small class="muted">The spike cases are small and easy. The full suite is planned: ~24 cases incl. multi-week, prerequisites, overload, vague input, Chinese/English, plus summary-faithfulness and a cross-model judge.</small>
+        <small class="muted">Full suites planned: schedule (24, incl. pins), intake (12), breakdown (12), summary (10), coach (10). Cost and latency come from the traces.</small>
       </div>
     </section>
   </main>
 </div>
-<script>
-  const tabs = document.querySelectorAll('[data-s]');
-  tabs.forEach((b) => b.addEventListener('click', () => {
-    tabs.forEach((t) => t.setAttribute('aria-selected', String(t === b)));
-    document.querySelectorAll('.screen').forEach((s) => s.classList.toggle('on', s.id === `s-${b.dataset.s}`));
-  }));
-  document.addEventListener('click', (e) => {
-    const btn = e.target.closest('[data-apply]');
-    if (!btn) return;
-    const card = btn.closest('[data-prop]');
-    card.classList.add('applied');
-    btn.textContent = 'Applied · Undo';
-  });
-  document.querySelectorAll('.seg').forEach((seg) => seg.addEventListener('click', (e) => {
-    if (e.target.tagName !== 'BUTTON') return;
-    seg.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(b === e.target)));
-  }));
-  document.getElementById('understand').onclick = () => { document.getElementById('pursuits').hidden = false; };
-  // Proposed blocks: [dayIndex, hour, class, label]; busy: [dayIndex, hour]
-  const days = ['Wed 16', 'Thu 17', 'Fri 18', 'Sat 19', 'Sun 20', 'Mon 21', 'Tue 22'];
-  const hours = [7, 9, 10, 11, 14, 15, 19, 20, 21];
-  const busy = [[0, 19], [0, 20], [2, 20], [2, 21]];
-  const blocks = [[0, 21, 'p1', 'DDIA'], [1, 7, 'p1', 'DDIA'], [1, 19, 'p3', 'SQL'], [1, 20, 'p3', 'SQL'], [2, 7, 'p3', 'SQL'], [2, 19, 'p2', 'makemore'], [3, 9, 'p3', 'SQL'], [3, 10, 'p3', 'SQL'], [3, 14, 'p1', 'DDIA'], [4, 9, 'p1', 'DDIA'], [4, 14, 'p2', 'makemore'], [4, 15, 'p2', 'makemore'], [5, 19, 'p1', 'DDIA'], [5, 20, 'p2', 'makemore'], [6, 19, 'p1', 'DDIA']];
-  const cell = (d, h) => {
-    if (busy.some(([bd, bh]) => bd === d && bh === h)) return '<div class="cell-b">busy</div>';
-    const b = blocks.find(([bd, bh]) => bd === d && bh === h);
-    return b ? `<div class="cell-${b[2]}">${b[3]}</div>` : '<div></div>';
-  };
-  document.getElementById('weekgrid').innerHTML = ['<div class="wh"></div>', ...days.map((d) => `<div class="wh">${d}</div>`),
-    ...hours.flatMap((h) => [`<div class="wh">${String(h).padStart(2, '0')}</div>`, ...days.map((_, d) => cell(d, h))])].join('');
-  document.getElementById('arrange').onclick = () => { document.getElementById('proposal').hidden = false; };
-  // Deep links for screenshots: #plan opens Plan with pursuits and proposal expanded.
-  const deep = location.hash.slice(1);
-  if (deep) document.querySelector(`[data-s="${deep}"]`)?.click();
-  if (deep === 'plan') { document.getElementById('pursuits').hidden = false; document.getElementById('proposal').hidden = false; }
-  document.getElementById('accept').onclick = (e) => { e.target.textContent = 'Added 15 hours · Undo'; };
-</script>
+<script src="proto.js"></script>
 </body>
 </html>

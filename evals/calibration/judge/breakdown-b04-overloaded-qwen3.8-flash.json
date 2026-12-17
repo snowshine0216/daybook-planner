@@ -1,0 +1,15 @@
+{
+  "id": "breakdown-b04-overloaded-qwen3.8-flash",
+  "model": "deepseek-flash",
+  "promptVersion": "judge@2",
+  "ok": true,
+  "answers": {
+    "order": true,
+    "checkable": true,
+    "covers": true,
+    "accept": false
+  },
+  "reason": "The breakdown mirrors the roadmap faithfully and the month has a countable done-when, but I would not accept it as-is: the 60h December milestone cannot fit the 4h/week budget (roughly 16h in the month), and the notes only flag the conflict without any adjustment to the plan.",
+  "traceId": "cal_20261216005344_breakdown-b04-overloaded-qwen3.8-flash",
+  "cost": 0.0032289999999999997
+}

@@ -1,0 +1,49 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { buildVerdict } from '../../scripts/verdict.mjs';
+
+const meta = { runId: 'r1', commit: 'abc', dirty: false, task: 'T0' };
+const ok = [{ name: 'rules', ok: true }, { name: 'unit', ok: true }, { name: 'e2e', ok: true }];
+
+test('PASS only when every step and every journey check passed', () => {
+  const v = buildVerdict(ok, { J0: [{ name: 'a', ok: true }] }, meta);
+  assert.equal(v.verdict, 'PASS');
+  assert.deepEqual(v.journeys, { J0: { ok: true, checks: 1, failed: [] } });
+});
+
+test('a failed step or check makes it FAIL and names what failed', () => {
+  const v = buildVerdict([...ok.slice(0, 2), { name: 'e2e', ok: false }], { J0: [{ name: 'a', ok: true }, { name: 'b', ok: false }] }, meta);
+  assert.equal(v.verdict, 'FAIL');
+  assert.deepEqual(v.failed, ['step:e2e', 'J0:b']);
+});
+
+test('no journeys at all is not a pass (nothing was proven)', () => {
+  assert.equal(buildVerdict(ok, {}, meta).verdict, 'FAIL');
+});
+
+test('a dirty tree is recorded so the verdict is not mistaken for a commit\'s', () => {
+  const v = buildVerdict(ok, { J0: [{ name: 'a', ok: true }] }, { ...meta, dirty: true });
+  assert.equal(v.dirty, true);
+  assert.equal(v.verdict, 'PASS');
+});
+
+test('a journey with zero checks is not proof (T0 grade D2)', () => {
+  assert.deepEqual(buildVerdict(ok, { J0: [] }, meta).failed, ['J0:no checks recorded']);
+});
+
+test('every step must have run', () => {
+  assert.deepEqual(buildVerdict(ok.slice(0, 2), { J0: [{ name: 'a', ok: true }] }, meta).failed, ['step:e2e did not run']);
+});
+
+test("the task's own journeys must be in the run, and a --grep run can't close a task", () => {
+  const j = { J0: [{ name: 'a', ok: true }] };
+  assert.deepEqual(buildVerdict(ok, j, { ...meta, task: 'T1' }, ['J1']).failed, ['missing journey J1']);
+  assert.deepEqual(buildVerdict(ok, j, { ...meta, grep: 'J0' }).failed, ['partial run (--grep J0) cannot close a task']);
+});
+
+test('journeysForTask reads the Task column of verification/feature-map.md', async () => {
+  const { journeysForTask } = await import('../../scripts/verdict.mjs');
+  const md = '| Id | Journey | Outcome | Task | Status |\n|---|---|---|---|---|\n| J0 | a | b | T0 | built |\n| J10 | c | d | T6 | planned |\n| J11 | e | f | T6 | planned |';
+  assert.deepEqual(journeysForTask(md, 'T6'), ['J10', 'J11']);
+  assert.deepEqual(journeysForTask(md, 'T2'), []);
+});

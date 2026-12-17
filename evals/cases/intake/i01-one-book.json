@@ -1,0 +1,21 @@
+{
+  "id": "i01-one-book",
+  "suite": "intake",
+  "tags": [],
+  "input": {
+    "text": "Read \"Designing Data-Intensive Applications\" chapters 1-3 by Dec 31, about 9 hours.",
+    "today": "2026-12-16"
+  },
+  "expect": [
+    {
+      "match": [
+        "ddia",
+        "data-intensive",
+        "designing"
+      ],
+      "kind": "book",
+      "effortHours": 9,
+      "deadline": "2026-12-31"
+    }
+  ]
+}

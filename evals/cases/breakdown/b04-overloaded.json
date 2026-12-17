@@ -1,0 +1,114 @@
+{
+  "id": "b04-overloaded",
+  "suite": "breakdown",
+  "tags": [
+    "infeasible"
+  ],
+  "input": {
+    "text": "## Thesis by 2026-12-31 (~4h/week)\n- Dec: write all 5 chapters (60h)",
+    "ctx": {
+      "today": "2026-12-16",
+      "availability": {
+        "byDay": {
+          "0": [
+            [
+              9,
+              12
+            ],
+            [
+              14,
+              18
+            ]
+          ],
+          "1": [
+            [
+              7,
+              8
+            ],
+            [
+              19,
+              22
+            ]
+          ],
+          "2": [
+            [
+              7,
+              8
+            ],
+            [
+              19,
+              22
+            ]
+          ],
+          "3": [
+            [
+              7,
+              8
+            ],
+            [
+              19,
+              22
+            ]
+          ],
+          "4": [
+            [
+              7,
+              8
+            ],
+            [
+              19,
+              22
+            ]
+          ],
+          "5": [
+            [
+              7,
+              8
+            ],
+            [
+              19,
+              22
+            ]
+          ],
+          "6": [
+            [
+              9,
+              12
+            ],
+            [
+              14,
+              18
+            ]
+          ]
+        }
+      },
+      "overrides": {},
+      "dailyCapHours": 3,
+      "committed": {
+        "months": {},
+        "weeks": {}
+      }
+    }
+  },
+  "expect": {
+    "goals": [
+      {
+        "match": [
+          "thesis"
+        ],
+        "targetDate": "2026-12-31",
+        "weeklyBudgetHours": 4,
+        "from": "2026-12",
+        "to": "2026-12"
+      }
+    ],
+    "lines": [
+      [
+        "chapter",
+        "write",
+        "thesis"
+      ]
+    ],
+    "infeasible": true
+  }
+}

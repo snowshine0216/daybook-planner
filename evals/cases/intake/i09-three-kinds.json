@@ -1,0 +1,35 @@
+{
+  "id": "i09-three-kinds",
+  "suite": "intake",
+  "tags": [],
+  "input": {
+    "text": "- Course: Stanford CS229 lecture 1-2, 4 hours, by Jan 5 2027\n- Book: Atomic Habits, 5 hours\n- Practice guitar 1 hour a day until the end of December",
+    "today": "2026-12-16"
+  },
+  "expect": [
+    {
+      "match": [
+        "cs229",
+        "stanford"
+      ],
+      "kind": "course",
+      "effortHours": 4,
+      "deadline": "2027-01-05"
+    },
+    {
+      "match": [
+        "atomic habits"
+      ],
+      "kind": "book",
+      "effortHours": 5,
+      "deadline": null
+    },
+    {
+      "match": [
+        "guitar"
+      ],
+      "kind": "practice",
+      "deadline": "2026-12-31"
+    }
+  ]
+}

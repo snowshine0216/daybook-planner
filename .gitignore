@@ -1,0 +1,13 @@
+node_modules/
+data/
+test-results/
+playwright-report/
+verification/runs/*/*.png
+verification/runs/*/**/*.png
+.env
+.env.*
+!.env.example
+
+# Eval cases promoted from traces hold your own prompts (personal data): review before committing any of them.
+evals/cases/from-traces/
+output/playwright/

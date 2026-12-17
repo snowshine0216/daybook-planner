@@ -1,0 +1,23 @@
+{
+  "id": "i06-vague",
+  "suite": "intake",
+  "tags": [],
+  "input": {
+    "text": "get better at public speaking",
+    "today": "2026-12-16"
+  },
+  "expect": [
+    {
+      "match": [
+        "speak",
+        "speaking",
+        "talk"
+      ],
+      "kind": [
+        "skill",
+        "practice"
+      ],
+      "deadline": null
+    }
+  ]
+}

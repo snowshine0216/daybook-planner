@@ -1,0 +1,108 @@
+{
+  "id": "schedule-s24-mixed-cn-en-deepseek-flash",
+  "suite": "schedule",
+  "caseId": "s24-mixed-cn-en",
+  "model": "deepseek-flash",
+  "howTo": "Read task and answer, then answer each rubric question with true (yes) or false (no): replace \"human\": null with {\"answers\": {...}} (copy template, e.g. {\"answers\": {\"order\": true, \"checkable\": false, ...}}). Leave a question out if you cannot tell. The judge's answers are in judge/ on purpose: look after labelling.",
+  "rubric": {
+    "spread": "Yes if no day holds two blocks of the same pursuit while another day in the window has free time and none of that pursuit.",
+    "urgent": "Yes if no pursuit with a later deadline takes free time before a pursuit with an earlier deadline that still had hours to place.",
+    "fit": "Yes if every block length suits its pursuit: practice and habits in short sessions (at most 1.5 h), deep work (project, course, book) in sessions of at least 1 h.",
+    "accept": "Yes if you would accept this week as it is, without moving or resizing any block."
+  },
+  "task": {
+    "start": "2026-12-16",
+    "days": 7,
+    "dailyCapHours": 3,
+    "availability": {
+      "weekday": [
+        [
+          7,
+          8
+        ],
+        [
+          19,
+          22
+        ]
+      ],
+      "weekend": [
+        [
+          9,
+          12
+        ],
+        [
+          14,
+          18
+        ]
+      ]
+    },
+    "busy": [],
+    "pursuits": [
+      {
+        "id": "p1",
+        "title": "LLM eval 项目",
+        "effortHours": 6,
+        "deadline": "2026-12-22",
+        "minSession": 1,
+        "maxSession": 2
+      },
+      {
+        "id": "p2",
+        "title": "复习 SQL window functions",
+        "effortHours": 3,
+        "deadline": "2026-12-20",
+        "minSession": 1,
+        "maxSession": 2
+      }
+    ]
+  },
+  "answer": {
+    "blocks": [
+      {
+        "pursuitId": "p1",
+        "date": "2026-12-16",
+        "slot": 19,
+        "hours": 2
+      },
+      {
+        "pursuitId": "p1",
+        "date": "2026-12-17",
+        "slot": 19,
+        "hours": 2
+      },
+      {
+        "pursuitId": "p1",
+        "date": "2026-12-18",
+        "slot": 19,
+        "hours": 1
+      },
+      {
+        "pursuitId": "p2",
+        "date": "2026-12-19",
+        "slot": 9,
+        "hours": 2
+      },
+      {
+        "pursuitId": "p2",
+        "date": "2026-12-20",
+        "slot": 9,
+        "hours": 1
+      },
+      {
+        "pursuitId": "p1",
+        "date": "2026-12-21",
+        "slot": 19,
+        "hours": 1
+      }
+    ],
+    "unscheduled": [],
+    "notes": "All pursuits are fully scheduled within availability, daily caps, and deadlines, including the pinned block unchanged."
+  },
+  "human": null,
+  "template": {
+    "spread": null,
+    "urgent": null,
+    "fit": null,
+    "accept": null
+  }
+}

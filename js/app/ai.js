@@ -15,7 +15,7 @@ export const createAi = ({ getState, setState, sample }) => {
     const m = reviewModel(s);
     const rangeId = m.range.id;
     const prompt = buildCoachPrompt({
-      label: formatRange(m.range), stats: m.stats, items: periodItems(s.items, m.range), notes: m.notes, review: m.review,
+      label: formatRange(m.range), stats: m.stats, items: periodItems(s.items, m.range), notes: [], review: m.review,
     });
     controller?.abort();
     const ctrl = new AbortController();

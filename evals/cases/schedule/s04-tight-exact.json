@@ -1,0 +1,51 @@
+{
+  "id": "s04-tight-exact",
+  "suite": "schedule",
+  "tags": [
+    "tight"
+  ],
+  "input": {
+    "start": "2026-12-16",
+    "days": 7,
+    "availability": {
+      "weekday": [
+        [
+          20,
+          22
+        ]
+      ],
+      "weekend": [
+        [
+          10,
+          12
+        ]
+      ]
+    },
+    "dailyCapHours": 2,
+    "overrides": {
+      "2026-12-16": [
+        [
+          20,
+          22
+        ]
+      ]
+    },
+    "busy": [],
+    "planned": {},
+    "pursuits": [
+      {
+        "id": "p1",
+        "title": "Thesis chapter",
+        "effortHours": 14,
+        "deadline": "2026-12-22",
+        "minSession": 1,
+        "maxSession": 2
+      }
+    ],
+    "pins": []
+  },
+  "expect": {
+    "feasible": true,
+    "greedyShortHours": 0
+  }
+}

@@ -1,0 +1,20 @@
+/* Coach tab (T12): chat on the left, what the model sees on the right; proposal cards inside coach turns. */
+.coach-page { display: grid; grid-template-columns: minmax(0, 1fr) minmax(220px, 300px); gap: 16px; align-items: start; }
+.coach-chat { display: grid; gap: 12px; }
+.turns { display: grid; gap: 10px; }
+.turn { display: grid; gap: 6px; padding: 10px 14px; border-radius: var(--radius); border: 1px solid var(--line); max-width: 85%; }
+.turn p { white-space: pre-wrap; overflow-wrap: anywhere; margin: 0; }
+.turn-user { justify-self: end; background: var(--sunk); }
+.turn-coach { justify-self: start; background: var(--panel); }
+.proposal { border: 1px dashed var(--ink); border-radius: var(--radius); padding: 10px 12px; display: grid; gap: 6px; }
+.proposal[data-status="applied"] { border-style: solid; border-color: var(--health); }
+.proposal[data-status="invalid"] { border-color: var(--accent); }
+.proposal h3 { font-size: 14px; margin: 0; }
+.proposal ul { margin: 0; padding-left: 18px; font-size: 14px; display: grid; gap: 2px; }
+.proposal .errors { color: var(--accent); }
+.coach-form { display: grid; gap: 8px; }
+.coach-form textarea { width: 100%; }
+@media (max-width: 900px) { .coach-page { grid-template-columns: minmax(0, 1fr); } .turn { max-width: 100%; } }
+.pstate { font-size: 13px; font-weight: 700; padding: 2px 8px; border-radius: 10px; background: var(--sunk); color: var(--ink); align-self: center; }
+.pstate.ok { background: color-mix(in srgb, var(--health) 18%, var(--panel)); }
+.pstate.bad { background: color-mix(in srgb, var(--accent) 16%, var(--panel)); color: var(--accent); }

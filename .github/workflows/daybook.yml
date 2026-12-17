@@ -1,0 +1,84 @@
+name: Daybook gates
+on:
+  pull_request:
+    branches: [main]
+permissions:
+  contents: read
+concurrency:
+  group: daybook-pr-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    name: verify-daybook
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      E2E_LIVE: '0'
+      TZ: Asia/Singapore
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 24
+      - run: npm ci --ignore-scripts
+      - name: Full verification in Chrome
+        run: |
+          google-chrome --version
+          DAYBOOK_DATA_DIR="$RUNNER_TEMP/daybook-data" npm run verify
+          node --input-type=module <<'JS'
+          import { readFileSync, readdirSync } from 'node:fs';
+          import { ids, head, read } from './scripts/gate-git.mjs';
+          const runs = readdirSync('verification/runs');
+          if (runs.length !== 1) throw new Error('Expected one new CI run');
+          const root = 'verification/runs/' + runs[0];
+          const v = JSON.parse(read(root + '/verdict.json'));
+          const { stats } = JSON.parse(read(root + '/playwright.json'));
+          if (v.dirty || v.commit !== head() || v.verdict !== 'PASS' || v.grep || !ids.length) throw new Error('Invalid verification');
+          if (stats.expected !== ids.length || stats.skipped || stats.flaky || stats.unexpected) throw new Error('Partial or flaky suite');
+          for (const id of ids) {
+            if (!v.journeys[id]?.ok || !readdirSync(root + '/' + id).some(f => f.endsWith('.png'))) throw new Error(id);
+          }
+          JS
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: daybook-evidence-${{ github.event.pull_request.head.sha }}
+          path: verification/runs/
+          retention-days: 7
+          if-no-files-found: error
+
+  grade:
+    name: grade-daybook
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 24
+      - name: Authenticate the independent grade and list policy changes
+        env:
+          DAYBOOK_GRADE_PUBLIC_KEY: ${{ vars.DAYBOOK_GRADE_PUBLIC_KEY }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          node scripts/publication.mjs ci
+          echo 'Review these policy changes before approving' >> "$GITHUB_STEP_SUMMARY"
+          git diff --name-only "$BASE_SHA"...HEAD -- .github .githooks .agents .claude/skills scripts tests verification CLAUDE.md package.json package-lock.json playwright.config.mjs | sed 's/^/    /' >> "$GITHUB_STEP_SUMMARY"
+
+  approve:
+    name: approve-daybook
+    needs: [verify, grade]
+    runs-on: ubuntu-latest
+    environment: daybook-approval
+    permissions: {}
+    steps:
+      - name: Record owner approval without executing project code
+        run: echo 'Owner approved Daybook checks. No deployment or merge performed.'

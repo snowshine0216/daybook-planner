@@ -1,0 +1,51 @@
+{
+  "id": "s09-infeasible-session",
+  "suite": "schedule",
+  "tags": [
+    "infeasible"
+  ],
+  "input": {
+    "start": "2026-12-16",
+    "days": 7,
+    "availability": {
+      "weekday": [
+        [
+          20,
+          22
+        ]
+      ],
+      "weekend": [
+        [
+          10,
+          12
+        ]
+      ]
+    },
+    "dailyCapHours": 2,
+    "overrides": {
+      "2026-12-16": [
+        [
+          20,
+          22
+        ]
+      ]
+    },
+    "busy": [],
+    "planned": {},
+    "pursuits": [
+      {
+        "id": "p1",
+        "title": "Lab session",
+        "effortHours": 6,
+        "deadline": "2026-12-22",
+        "minSession": 3,
+        "maxSession": 3
+      }
+    ],
+    "pins": []
+  },
+  "expect": {
+    "feasible": false,
+    "greedyShortHours": 6
+  }
+}

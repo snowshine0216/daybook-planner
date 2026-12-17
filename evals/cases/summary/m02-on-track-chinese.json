@@ -1,0 +1,230 @@
+{
+  "id": "m02-on-track-chinese",
+  "suite": "summary",
+  "tags": [
+    "morning"
+  ],
+  "input": {
+    "kind": "morning",
+    "data": {
+      "items": [
+        {
+          "id": "a",
+          "title": "背单词",
+          "date": "2026-12-10",
+          "slot": 20,
+          "hours": 2,
+          "category": "growth",
+          "notes": "",
+          "status": "done",
+          "doneAt": null,
+          "defers": [],
+          "pursuitId": "p1"
+        },
+        {
+          "id": "b",
+          "title": "背单词",
+          "date": "2026-12-15",
+          "slot": 20,
+          "hours": 1,
+          "category": "growth",
+          "notes": "",
+          "status": "done",
+          "doneAt": null,
+          "defers": [],
+          "pursuitId": "p1"
+        },
+        {
+          "id": "c",
+          "title": "日语听力",
+          "date": "2026-12-16",
+          "slot": 20,
+          "hours": 1,
+          "category": "growth",
+          "notes": "",
+          "status": "open",
+          "doneAt": null,
+          "defers": [],
+          "pursuitId": "p1"
+        },
+        {
+          "id": "d",
+          "title": "买菜",
+          "date": "2026-12-16",
+          "slot": null,
+          "hours": 1,
+          "category": "growth",
+          "notes": "",
+          "status": "open",
+          "doneAt": null,
+          "defers": []
+        },
+        {
+          "id": "e",
+          "title": "整理书架",
+          "date": null,
+          "slot": null,
+          "hours": 1,
+          "category": "growth",
+          "notes": "",
+          "status": "open",
+          "doneAt": null,
+          "defers": []
+        }
+      ],
+      "notes": [],
+      "goals": [
+        {
+          "id": "g1",
+          "kind": "outcome",
+          "title": "通过日语N3",
+          "startDate": "2026-11-30",
+          "targetDate": "2027-06-30",
+          "weeklyBudgetHours": 6,
+          "status": "active"
+        }
+      ],
+      "pursuits": [
+        {
+          "id": "p1",
+          "goalId": "g1",
+          "milestoneId": null,
+          "kind": "project",
+          "title": "背单词",
+          "effortHours": 20,
+          "deadline": "2027-06-30",
+          "status": "active",
+          "resources": [],
+          "prerequisites": [],
+          "minSession": 1,
+          "maxSession": 2
+        }
+      ],
+      "milestones": [],
+      "weekTargets": [
+        {
+          "id": "p1-2026-W50",
+          "weekKey": "2026-W50",
+          "pursuitId": "p1",
+          "hours": 2
+        },
+        {
+          "id": "p1-2026-W51",
+          "weekKey": "2026-W51",
+          "pursuitId": "p1",
+          "hours": 3
+        }
+      ],
+      "availability": [],
+      "today": "2026-12-16",
+      "nowHour": 8
+    },
+    "ctx": {
+      "today": "2026-12-16",
+      "nowHour": 8,
+      "availability": {
+        "byDay": {
+          "0": [
+            [
+              9,
+              12
+            ],
+            [
+              14,
+              18
+            ]
+          ],
+          "1": [
+            [
+              7,
+              8
+            ],
+            [
+              19,
+              22
+            ]
+          ],
+          "2": [
+            [
+              7,
+              8
+            ],
+            [
+              19,
+              22
+            ]
+          ],
+          "3": [
+            [
+              7,
+              8
+            ],
+            [
+              19,
+              22
+            ]
+          ],
+          "4": [
+            [
+              7,
+              8
+            ],
+            [
+              19,
+              22
+            ]
+          ],
+          "5": [
+            [
+              7,
+              8
+            ],
+            [
+              19,
+              22
+            ]
+          ],
+          "6": [
+            [
+              9,
+              12
+            ],
+            [
+              14,
+              18
+            ]
+          ]
+        }
+      },
+      "overrides": {},
+      "dailyCapHours": 3,
+      "committed": {
+        "months": {},
+        "weeks": {
+          "2026-W50": 2,
+          "2026-W51": 3
+        }
+      }
+    }
+  },
+  "expect": {
+    "stats": {
+      "goals": [
+        {
+          "title": "通过日语N3",
+          "pace": "on track",
+          "doneHours": 3,
+          "expectedHours": 2.9
+        }
+      ],
+      "top": [
+        "日语听力",
+        "买菜"
+      ],
+      "overdue": {
+        "count": 0
+      },
+      "inbox": 1
+    }
+  }
+}

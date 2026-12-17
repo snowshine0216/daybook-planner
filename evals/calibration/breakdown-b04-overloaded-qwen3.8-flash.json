@@ -1,0 +1,62 @@
+{
+  "id": "breakdown-b04-overloaded-qwen3.8-flash",
+  "suite": "breakdown",
+  "caseId": "b04-overloaded",
+  "model": "qwen3.8-flash",
+  "howTo": "Read task and answer, then answer each rubric question with true (yes) or false (no): replace \"human\": null with {\"answers\": {...}} (copy template, e.g. {\"answers\": {\"order\": true, \"checkable\": false, ...}}). Leave a question out if you cannot tell. The judge's answers are in judge/ on purpose: look after labelling.",
+  "rubric": {
+    "order": "Yes if nothing is planned before what it builds on (foundations and prerequisites come first).",
+    "checkable": "Yes if every month has a milestone whose done-when you could tick off without judgement (a count, an artifact, a test taken).",
+    "covers": "Yes if every line of the roadmap text shows up in some goal, milestone or pursuit.",
+    "accept": "Yes if you would accept this breakdown as it is, without editing any row."
+  },
+  "task": {
+    "today": "2026-12-16",
+    "roadmap": "## Thesis by 2026-12-31 (~4h/week)\n- Dec: write all 5 chapters (60h)"
+  },
+  "answer": {
+    "goals": [
+      {
+        "key": "thesis",
+        "title": "Thesis",
+        "why": "Complete the thesis by 2026-12-31.",
+        "metric": "All 5 thesis chapters are written.",
+        "startDate": "2026-12-01",
+        "targetDate": "2026-12-31",
+        "weeklyBudgetHours": 4
+      }
+    ],
+    "milestones": [
+      {
+        "key": "thesis-2026-12",
+        "goalKey": "thesis",
+        "month": "2026-12",
+        "title": "Write all 5 chapters",
+        "doneWhen": "All 5 chapters are written.",
+        "effortHours": 60
+      }
+    ],
+    "pursuits": [
+      {
+        "key": "thesis-write-all-5-chapters",
+        "milestoneKey": "thesis-2026-12",
+        "kind": "project",
+        "title": "Write all 5 thesis chapters",
+        "effortHours": 60,
+        "deadline": "2026-12-31",
+        "minSession": 1,
+        "maxSession": 4,
+        "resources": [],
+        "after": null
+      }
+    ],
+    "notes": "The December milestone of 60h exceeds the stated weekly budget before 2026-12-31."
+  },
+  "human": null,
+  "template": {
+    "order": null,
+    "checkable": null,
+    "covers": null,
+    "accept": null
+  }
+}

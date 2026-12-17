@@ -23,21 +23,36 @@
 .slot.anytime { background: var(--sunk); min-height: 64px; }
 .slot-items { display: grid; gap: 6px; padding: 6px 12px 6px 0; align-content: start; }
 
-/* Hour grid: zones behind take drops, tasks span their rows and share overlaps in lanes */
-.timeline { display: grid; grid-auto-rows: minmax(56px, auto); padding-right: 8px; }
+/* 15-min grid: 4 rows per hour (56px/hour), zones behind take drops, tasks span minute rows */
+.timeline { display: grid; grid-auto-rows: 14px; padding-right: 8px; }
 .timeline .hour { grid-column: 1; border-top: 1px solid var(--line); }
 .zone { grid-column: 2 / -1; border-top: 1px solid var(--line); margin-right: -8px; transition: background .15s; }
+.zone.q-half { border-top: 1px dotted color-mix(in srgb, var(--line) 65%, transparent); }
+.zone.q-sub { border-top: 1px solid transparent; }
 .timeline .hour.past { color: var(--rule); }
 .timeline .hour.now { color: var(--accent); box-shadow: inset 4px 0 0 var(--accent); }
 .zone.now { background: color-mix(in srgb, var(--accent) 5%, transparent); }
-.tl-item { z-index: 1; min-width: 0; display: grid; padding: 4px 0 4px 4px; container-type: inline-size; }
+.tl-item { z-index: 1; min-width: 0; display: grid; padding: 2px 0 2px 4px; container-type: inline-size; }
 .tl-item > .card { height: 100%; align-items: start; }
-.tl-item > .card > .grip, .tl-item > .card > .check { margin-top: 10px; align-self: start; }
-.tl-item > .card > .defer { margin-top: 7px; }
+.tl-item > .card > .grip, .tl-item > .card > .check { margin-top: 8px; align-self: start; }
+.tl-item > .card > .card-acts { margin-top: 5px; align-self: start; }
+.tl-item.short > .card { min-height: 24px; padding: 2px 6px 2px 4px; align-items: center; gap: 2px 6px; }
+.tl-item.short > .card > .grip { height: 18px; margin-top: 0; align-self: center; }
+.tl-item.short > .card > .check { width: 18px; height: 18px; margin-top: 0; align-self: center; }
+.tl-item.short > .card > .card-acts { margin-top: 0; align-self: center; }
+.tl-item.short .defer { min-height: 20px; padding: 0 7px; font-size: 12px; }
+.tl-item.short .body { display: flex; align-items: baseline; gap: 6px; min-width: 0; }
+.tl-item.short .title { font-size: 13px; padding: 0; min-height: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tl-item.short .meta { font-size: 12px; flex-shrink: 0; }
 body.is-dragging .tl-item, body.is-resizing .tl-item { pointer-events: none; }
 .tl-item.resizing > .card { border-color: var(--accent); box-shadow: 0 6px 18px rgb(0 0 0 / .14); }
 @container view (max-width: 520px) {
   .schedule { --hour-col: 68px; }
+  .tl-item:not(.short) .title {
+    display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2;
+    overflow: hidden; overflow-wrap: anywhere; padding: 0; font-size: 14px; line-height: 1.25;
+  }
+  .tl-item:not(.short) .title:has(+ .meta) { -webkit-line-clamp: 1; min-height: 0; }
   .timeline .hour { font-size: 18px; padding-left: 12px; }
 }
 @container (max-width: 210px) {
@@ -49,7 +64,9 @@ body.is-dragging .tl-item, body.is-resizing .tl-item { pointer-events: none; }
 
 /* Notes */
 .note { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 10px 14px 12px; display: grid; gap: 4px; }
-.note header { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--muted); }
+.note header { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; font-size: 13px; color: var(--muted); }
+/* Narrow columns (Day): the link chip wraps to its own line instead of squeezing the time and kind (T11 grade D2). */
+.note header > :not(.note-link, .spacer) { flex: none; white-space: nowrap; }
 .note time { font-weight: 700; font-variant-numeric: tabular-nums; }
 .note p { white-space: pre-wrap; overflow-wrap: anywhere; }
 .note .link { font-size: 13px; color: var(--muted); }
@@ -120,3 +137,11 @@ body.is-dragging .tl-item, body.is-resizing .tl-item { pointer-events: none; }
 .jr-day { display: grid; gap: 8px; }
 .jr-day h2 { font-size: 20px; font-weight: 800; padding-top: 6px; }
 .jr-day h2 .link { font-size: 20px; text-decoration: none; padding: 0; }
+/* Notebook (T11): kind + link on notes, kind pills, capture meta row, goal card notes. */
+.note-link { order: 1; max-width: 100%; font-size: 12px; padding: 1px 8px; border-radius: 10px; background: var(--sunk); color: var(--ink); overflow-wrap: anywhere; }
+.kind.k-learning { color: var(--health); }
+.kind.k-question { color: var(--work); }
+.kinds { display: flex; gap: 6px; flex-wrap: wrap; }
+.cap-meta select { flex: 1; min-width: 0; }
+.gc-notes summary { cursor: pointer; font-weight: 600; font-size: 14px; }
+.gc-notes ul { margin: 6px 0 0; padding-left: 18px; display: grid; gap: 4px; font-size: 14px; }

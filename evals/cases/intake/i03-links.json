@@ -1,0 +1,45 @@
+{
+  "id": "i03-links",
+  "suite": "intake",
+  "tags": [],
+  "input": {
+    "text": "Watch https://www.youtube.com/watch?v=kCc8FmEb1nY (2h) and read https://dataintensive.net/ chapter 1 (3h) before Christmas.",
+    "today": "2026-12-16"
+  },
+  "expect": [
+    {
+      "match": [
+        "watch",
+        "video",
+        "gpt",
+        "youtube"
+      ],
+      "kind": "video",
+      "effortHours": 2,
+      "deadline": [
+        "2026-12-24",
+        "2026-12-25"
+      ],
+      "links": [
+        "https://www.youtube.com/watch?v=kCc8FmEb1nY"
+      ]
+    },
+    {
+      "match": [
+        "read",
+        "chapter",
+        "ddia",
+        "dataintensive"
+      ],
+      "kind": "book",
+      "effortHours": 3,
+      "deadline": [
+        "2026-12-24",
+        "2026-12-25"
+      ],
+      "links": [
+        "https://dataintensive.net/"
+      ]
+    }
+  ]
+}

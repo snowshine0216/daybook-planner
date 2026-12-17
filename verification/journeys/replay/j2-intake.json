@@ -1,0 +1,37 @@
+{
+  "entries": [
+    {
+      "match": "Karpathy makemore videos 1-2",
+      "job": "intake.parse",
+      "model": "deepseek-flash",
+      "promptVersion": "intake@1",
+      "recordedAt": "2026-12-15T10:03:31.500Z",
+      "traceId": "pl_995dfe2c-e79a-4c10-8e93-a72ce1d4697b",
+      "callId": "tr_e879dd7f-6e89-46e8-a67d-6289d392bf58",
+      "ms": 17728,
+      "body": {
+        "choices": [
+          {
+            "message": {
+              "content": "{\"pursuits\":[{\"kind\":\"book\",\"title\":\"Finish reading Designing Data-Intensive Applications ch.1-3\",\"effortHours\":8,\"deadline\":\"2026-12-25\",\"minSession\":1,\"maxSession\":2,\"resources\":[\"https://dataintensive.net/\"],\"prerequisites\":[],\"assumptions\":\"Estimated about 8 hours for chapters 1-3 at roughly 15-20 pages per hour, and resolved 'next Friday' as the Friday of next week, 2026-12-25.\"},{\"kind\":\"video\",\"title\":\"Karpathy makemore videos 1-2\",\"effortHours\":4,\"deadline\":\"2026-12-20\",\"minSession\":1,\"maxSession\":2,\"resources\":[\"https://www.youtube.com/watch?v=PaCmpygFfXo\"],\"prerequisites\":[],\"assumptions\":\"Used the stated about 4 hours total and interpreted 'before 12/21' as due by 2026-12-20.\"},{\"kind\":\"course\",\"title\":\"学完 backtrader 入门教程\",\"effortHours\":3,\"deadline\":\"2026-12-31\",\"minSession\":1,\"maxSession\":2,\"resources\":[\"https://www.backtrader.com/docu/quickstart/quickstart/\"],\"prerequisites\":[],\"assumptions\":\"Estimated 3 hours to read and code along with the quickstart tutorial, and resolved '月底前' to 2026-12-31.\"}]}"
+            },
+            "finish_reason": "stop"
+          }
+        ],
+        "usage": {
+          "prompt_tokens": 401,
+          "completion_tokens": 2437,
+          "total_tokens": 2838,
+          "prompt_tokens_details": {
+            "cached_tokens": 0
+          },
+          "completion_tokens_details": {
+            "reasoning_tokens": 2117
+          },
+          "prompt_cache_hit_tokens": 0,
+          "prompt_cache_miss_tokens": 401
+        }
+      }
+    }
+  ]
+}
