@@ -55,11 +55,11 @@ const readRepeat = () => {
 };
 const editScope = () => ($('#ed-scope-wrap').hidden || $('#ed-scope-one').checked ? 'one' : 'future');
 
-const fillCompletion = (it) => {
-  const showComp = it.status === 'done' || hasCompletion(it);
+const fillCompletion = (it, draft) => {
+  const showComp = it.status === 'done' || hasCompletion(it) || Boolean(draft?.accomplished || draft?.unfinished);
   $('#ed-comp-wrap').hidden = !showComp;
-  $('#ed-comp-acc').value = it.completion?.accomplished ?? '';
-  $('#ed-comp-unf').value = it.completion?.unfinished ?? '';
+  $('#ed-comp-acc').value = draft?.accomplished ?? it.completion?.accomplished ?? '';
+  $('#ed-comp-unf').value = draft?.unfinished ?? it.completion?.unfinished ?? '';
 };
 
 const readCompletion = () => {
@@ -96,7 +96,7 @@ export const createDialogs = ({ getState, actions }) => {
     syncDuration();
     $('#ed-cat').value = it.category;
     $('#ed-notes').value = it.notes ?? '';
-    fillCompletion(it);
+    fillCompletion(it, getState().drafts?.[`comp:${id}`]?.dirty);
     fillRepeat(seriesOf(it));
     $('#ed-history').innerHTML = historyHtml(it);
     $('#ed-defer').hidden = it.status === 'done';
@@ -132,6 +132,7 @@ export const createDialogs = ({ getState, actions }) => {
     const comp = readCompletion();
     const patch = { title, date, startMin, durationMin, category: $('#ed-cat').value, notes: $('#ed-notes').value, ...(comp !== undefined ? { completion: comp } : {}) };
     actions.saveTaskWithRepeat(editingId, patch, readRepeat(), editScope());
+    actions.clearCompletionDraft?.(editingId);
     $('#edit-dialog').close();
   };
 

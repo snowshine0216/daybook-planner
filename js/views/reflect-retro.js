@@ -1,6 +1,7 @@
 // Week and Month 阶段回顾 view: dated experiment evidence, weekly links, and guided lessons (R9).
 import { esc } from '../lib/html.js';
 import { formatShort, formatTime } from '../lib/format.js';
+import { dirtyOf } from '../lib/drafts.js';
 
 const OUTCOME_LABEL = { tried: '试过了', 'not-tried': '没试', 'no-chance': '没遇到这个场景' };
 
@@ -18,7 +19,7 @@ const weeklyLinks = (weeks) => (weeks.length ? `<div class="retro-sub">
 
 const retroField = (range, name, title, prompt, val) => `<div class="rf">
   <label for="rv-retro-${name}-${esc(range.id)}"><b>${title}</b> <span class="rf-sub">${prompt}</span></label>
-  <textarea id="rv-retro-${name}-${esc(range.id)}" name="${name}" rows="3" maxlength="10000" data-keep>${esc(val ?? '')}</textarea>
+  <textarea id="rv-retro-${name}-${esc(range.id)}" name="${name}" rows="3" maxlength="10000" data-keep="${esc(range.id)}:retro:${name}">${esc(val ?? '')}</textarea>
 </div>`;
 
 const prevBanner = (prev) => (prev ? `<aside class="rf-ctx">
@@ -35,8 +36,8 @@ const retroForm = (range, retro, status) => `<form class="rf-grid" data-form="re
   <div class="row"><button class="btn primary" type="submit">保存阶段回顾</button><span class="saved">${status?.savedAt ? `已保存 ${esc(formatTime(status.savedAt))}` : ''}</span></div>
 </form>`;
 
-export const reflectRetroView = ({ range, review, experiments, previousMethod, weeklyLinksList, status }) => {
-  const retro = review?.retro ?? {};
+export const reflectRetroView = ({ range, review, experiments, previousMethod, weeklyLinksList, status, drafts }) => {
+  const retro = { ...(review?.retro ?? {}), ...(dirtyOf(drafts, `${range.id}:retro`) ?? {}) };
   const label = range.kind === 'week' ? '周回顾' : '月度回顾';
   return `<div class="rv-reflect retro-wrap">
   <div class="rf-head"><h2>阶段回顾 · ${label} <span class="when">${esc(formatShort(range.start))} – ${esc(formatShort(range.end))}</span></h2></div>

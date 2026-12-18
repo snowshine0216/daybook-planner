@@ -6,7 +6,7 @@ import { goalsHandlers, goalsChange, planFileChange } from './goals-events.js';
 import { parseLink } from '../lib/notebook.js';
 import { coachHandlers, coachForms, coachChange, briefHandlers } from './coach-events.js';
 import { readFreeForm, freeTimeHandlers, freeTimeChange } from './free-time-events.js';
-import { reflectHandlers, reflectForms, reflectChange } from './reflect-events.js';
+import { reflectHandlers, reflectForms, reflectChange, reflectTrack } from './reflect-events.js';
 
 const VIEW_UNIT = { day: 'day', week: 'week', month: 'month' };
 
@@ -43,7 +43,7 @@ const bindClipboard = ({ getState, actions, toast, targetDate }) => {
   });
 };
 
-export const bindEvents = ({ getState, setState, actions, dialogs, plan, ai, copyJson, targetDate, toast }) => {
+export const bindEvents = ({ getState, setState, setStateSilent, actions, dialogs, plan, ai, copyJson, targetDate, toast }) => {
   const go = (view, patch = {}) => {
     setState({ view, editingNote: null, editingFreeRange: null, ...patch });
     if (view === 'settings') plan.settings.load();
@@ -65,6 +65,7 @@ export const bindEvents = ({ getState, setState, actions, dialogs, plan, ai, cop
     toggle: (d) => actions.toggle(d.id),
     'comp-skip': () => actions.skipCompletion(),
     'comp-clear': (d) => actions.clearCompletion(d.id),
+    'comp-resume': (d) => actions.resumeCompletion(d.id),
     edit: (d) => dialogs.openEdit(d.id),
     defer: (d) => dialogs.openDefer(d.id),
     duplicate: (d) => actions.duplicateItem(d.id),
@@ -82,7 +83,7 @@ export const bindEvents = ({ getState, setState, actions, dialogs, plan, ai, cop
     'ai-run': () => ai.run(),
     'ai-stop': () => ai.stop(),
     'ai-save': () => { const s = getState(); if (s.ai?.text) (plan.reflect ? plan.reflect.saveSummary(reviewRange(s), s.ai.text) : actions.saveReview(reviewRange(s), { summary: s.ai.text })); },
-    ...reflectHandlers({ getState, setState, go, reflect: plan.reflect, targetDate }),
+    ...reflectHandlers({ getState, setState, setStateSilent, go, reflect: plan.reflect, targetDate }),
     'load-examples': () => actions.loadExamples(),
     'clear-examples': () => actions.clearExamples(),
     'copy-json': () => copyJson(),
@@ -109,6 +110,7 @@ export const bindEvents = ({ getState, setState, actions, dialogs, plan, ai, cop
     handlers[btn.dataset.action]?.(btn.dataset, btn);
   });
 
+  const rfForms = reflectForms({ getState, reflect: plan.reflect });
   const forms = {
     'quick-add': (f) => {
       const input = f.elements.namedItem('title');
@@ -131,11 +133,10 @@ export const bindEvents = ({ getState, setState, actions, dialogs, plan, ai, cop
       input.value = '';
     },
     reflect: (f) => {
-      const fields = { wins: value(f, 'wins'), blockers: value(f, 'blockers'), focus: value(f, 'focus') };
-      if (plan.reflect) plan.reflect.saveQuick(reviewRange(getState()), fields);
-      else actions.saveReview(reviewRange(getState()), fields);
+      if (plan.reflect) rfForms.quickSubmit(f);
+      else actions.saveReview(reviewRange(getState()), { wins: value(f, 'wins'), blockers: value(f, 'blockers'), focus: value(f, 'focus') });
     },
-    ...reflectForms({ getState, reflect: plan.reflect }),
+    ...rfForms,
     'note-edit': (f) => { actions.saveNote(f.dataset.id, value(f, 'text'), { kind: value(f, 'kind'), link: parseLink(value(f, 'link')) }); setState({ editingNote: null }); },
     ...planForms({ getState, plan }),
     ...coachForms(plan.coach),
@@ -157,7 +158,8 @@ export const bindEvents = ({ getState, setState, actions, dialogs, plan, ai, cop
   const onPlanCap = planChange(plan);
   const onCoachChat = coachChange(plan.coach);
   const onFreeChange = freeTimeChange({ getState, setState });
-  const onReflectChange = reflectChange({ setState });
+  const onReflectChange = reflectChange({ getState, setState, setStateSilent });
+  const onReflectInput = reflectTrack({ getState, setState, setStateSilent });
   document.addEventListener('change', (e) => {
     const el = e.target;
     if (!(el instanceof HTMLElement)) return;
@@ -168,8 +170,15 @@ export const bindEvents = ({ getState, setState, actions, dialogs, plan, ai, cop
   });
 
   document.addEventListener('input', (e) => {
-    const key = e.target.dataset?.bind;
-    if (key) setState({ [key]: e.target.value });
+    const el = e.target;
+    const key = el?.dataset?.bind;
+    if (key) { setState({ [key]: el.value }); return; }
+    if (el?.closest?.('#completion-form')) {
+      const f = el.closest('#completion-form');
+      actions.draftCompletion?.(f.dataset.id, { accomplished: value(f, 'accomplished'), unfinished: value(f, 'unfinished') });
+      return;
+    }
+    if (el instanceof HTMLElement) onReflectInput(el);
   });
 
   bindClipboard({ getState, actions, toast, targetDate });

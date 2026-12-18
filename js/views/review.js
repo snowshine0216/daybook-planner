@@ -6,6 +6,7 @@ import { reflectDeepView } from './reflect-deep.js';
 import { reflectGridView } from './reflect-grid.js';
 import { reflectRetroView } from './reflect-retro.js';
 import { noteList } from './thoughts.js';
+import { dirtyOf } from '../lib/drafts.js';
 
 const periodSwitch = (kind) => `<div class="seg" role="group" aria-label="Review period">${['day', 'week', 'month']
   .map((k) => `<button type="button" data-action="review-kind" data-kind="${k}" aria-pressed="${kind === k}">${capitalize(k)}</button>`).join('')}</div>`;
@@ -21,19 +22,22 @@ const modeSwitch = (kind, mode) => `<div class="seg" role="group" aria-label="Wr
 
 const field = (range, name, label, value) => `<div class="rf">
   <label for="rv-${name}-${esc(range.id)}">${label}</label>
-  <textarea id="rv-${name}-${esc(range.id)}" name="${name}" rows="3" data-keep>${esc(value ?? '')}</textarea>
+  <textarea id="rv-${name}-${esc(range.id)}" name="${name}" rows="3" data-keep="${esc(range.id)}:quick:${name}">${esc(value ?? '')}</textarea>
 </div>`;
 
-const reflectForm = (range, review) => `<form class="rv-reflect" data-form="reflect">
+const reflectForm = (range, review, drafts) => {
+  const q = { ...(review ?? {}), ...(dirtyOf(drafts, `${range.id}:quick`) ?? {}) };
+  return `<form class="rv-reflect" data-form="reflect">
   <h2>Reflection</h2>
   <div class="rf-grid">
-    ${field(range, 'wins', 'What went well?', review?.wins)}
-    ${field(range, 'blockers', 'What got in the way?', review?.blockers)}
-    ${field(range, 'focus', `Focus for the next ${range.kind}`, review?.focus)}
+    ${field(range, 'wins', 'What went well?', q.wins)}
+    ${field(range, 'blockers', 'What got in the way?', q.blockers)}
+    ${field(range, 'focus', `Focus for the next ${range.kind}`, q.focus)}
   </div>
   <div class="row"><button class="btn primary" type="submit">Save reflection</button>
   <span class="saved">${review?.updatedAt ? `Saved ${esc(formatShort(review.updatedAt.slice(0, 10)))} at ${esc(formatTime(review.updatedAt))}` : ''}</span></div>
 </form>`;
+};
 
 const aiBody = (ai, review) => {
   if (ai?.status === 'thinking') return '<p class="muted">Claude is reading your period…</p>';
@@ -76,7 +80,7 @@ const writingSection = (m, mode) => {
   if (mode === 'deep') return reflectDeepView(m);
   if (mode === 'grid') return reflectGridView(m);
   if (mode === 'retro') return reflectRetroView(m);
-  return reflectForm(m.range, m.review);
+  return reflectForm(m.range, m.review, m.drafts);
 };
 
 export const reviewView = (m) => {

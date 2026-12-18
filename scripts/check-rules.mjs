@@ -19,10 +19,11 @@ const walk = (dir) => readdirSync(dir, { withFileTypes: true }).flatMap((e) => {
 const read = (p) => readFileSync(join(ROOT, p), 'utf8');
 const files = walk(ROOT);
 const agentsPath = join(ROOT, 'AGENTS.md');
-const rootChecks = [];
+const executedRules = new Set();
+const record = (name) => executedRules.add(name);
 const violations = [
-  ...files.flatMap((path) => checkFile({ path, text: read(path) })),
-  ...checkRoot({ record: name => rootChecks.push(name), rootFiles: readdirSync(ROOT), agents: existsSync(agentsPath) ? read('AGENTS.md') : null }),
+  ...files.flatMap((path) => checkFile({ path, text: read(path), record })),
+  ...checkRoot({ record, rootFiles: readdirSync(ROOT), agents: existsSync(agentsPath) ? read('AGENTS.md') : null }),
 ];
 
 if (process.argv.includes('--write-baseline')) {
@@ -37,6 +38,6 @@ stale.forEach((k) => console.log(`stale baseline entry (fixed, remove it): ${k}`
 fresh.forEach((x) => console.log(`FAIL ${x.rule} ${x.file}:${x.line} ${x.name} — ${x.detail}`));
 console.log(`check-rules: ${files.length} files, ${fresh.length} new violation(s), ${baseline.length} baselined, ${stale.length} stale`);
 if (!fresh.length && !stale.length && process.env.DAYBOOK_RULE_RESULTS) {
-  writeFileSync(process.env.DAYBOOK_RULE_RESULTS, JSON.stringify(rootChecks), { flag: 'wx' });
+  writeFileSync(process.env.DAYBOOK_RULE_RESULTS, JSON.stringify([...executedRules]), { flag: 'wx' });
 }
 process.exit(fresh.length || stale.length ? 1 : 0);

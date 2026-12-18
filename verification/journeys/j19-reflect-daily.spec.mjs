@@ -29,17 +29,24 @@ const completeTasks = async (page, dir, { check, shot }) => {
   await expect(page.locator('#completion-form')).toBeVisible();
   await page.locator('#comp-acc').focus();
   await page.locator('#comp-acc').fill('写完两个方案的对比分析');
+  // F1: check Bravo while Alpha's editor is open with unsaved text -> Bravo starts clean & Alpha stays recoverable
+  await page.locator('[data-item]', { hasText: '发邮件' }).locator('[data-action=toggle]').click();
+  await expect(page.locator('.comp-title')).toHaveText('发邮件');
+  const bravoInherited = await page.locator('#comp-acc').inputValue();
+  await page.locator('[data-action=comp-resume]').click();
+  await expect(page.locator('.comp-title')).toHaveText('准备评审');
+  const alphaRecovered = await page.locator('#comp-acc').inputValue();
+  await page.locator('#comp-acc').focus();
   await page.keyboard.press('Tab');
   const focusedId = await page.evaluate(() => document.activeElement?.id);
   await page.locator('#comp-unf').fill('还没确认客户最看重的指标');
   await shot('completion-sheet');
   await page.locator('#completion-form button[type=submit]').click();
   await expect(page.locator('#completion-sheet')).toBeHidden();
-  await page.locator('[data-item]', { hasText: '发邮件' }).locator('[data-action=toggle]').click();
-  await page.locator('#completion-form [data-action=comp-skip]').first().click();
   const [a, b] = ['准备评审', '发邮件'].map((t) => read(dir, 'items').find((i) => i.title === t));
-  check('keyboard Tab moved focus and completion saved only on saved task',
-    focusedId === 'comp-unf' && a?.status === 'done' && a?.completion?.accomplished === '写完两个方案的对比分析' && b?.status === 'done' && !b?.completion);
+  check('keyboard Tab moved focus, Bravo stayed isolated, Alpha draft recovered and saved only on Alpha (F1)',
+    bravoInherited === '' && alphaRecovered === '写完两个方案的对比分析' && focusedId === 'comp-unf'
+    && a?.status === 'done' && a?.completion?.accomplished === '写完两个方案的对比分析' && b?.status === 'done' && !b?.completion);
 };
 
 const cycleTip = async (page) => {
@@ -48,6 +55,24 @@ const cycleTip = async (page) => {
   await expect(page.locator('.rf-tip-box')).toBeVisible();
   await page.locator('[data-action=reflect-tip-next]').click();
   await page.locator('[data-action=reflect-tip-close]').click();
+};
+
+const verifyDraftSurvivalAndCancel = async (page, dir) => {
+  await cycleTip(page);
+  const checkedAfterTip = await page.locator('[data-form=reflect-deep] [name=remindTomorrow]').isChecked();
+  await page.locator('[data-action=reflect-mode][data-mode=quick]').click();
+  await page.locator('[data-action=reflect-mode][data-mode=deep]').click();
+  const eventAfterSwitch = await page.locator('[data-form=reflect-deep] [name=event]').inputValue();
+  const checkedAfterSwitch = await page.locator('[data-form=reflect-deep] [name=remindTomorrow]').isChecked();
+  await page.locator('[data-form=reflect-deep] button[type=submit]').click();
+  await expect.poll(() => read(dir, 'reviews').find((r) => r.id === 'day-2026-12-18')?.experiment?.dueDate).toBe('2026-12-19');
+  await page.locator('[data-form=reflect-deep] [name=remindTomorrow]').uncheck();
+  await page.locator('[data-form=reflect-deep] button[type=submit]').click();
+  await expect.poll(() => read(dir, 'reviews').find((r) => r.id === 'day-2026-12-18')?.experiment ?? null).toBeNull();
+  await page.locator('[data-form=reflect-deep] [name=remindTomorrow]').check();
+  await page.locator('[data-form=reflect-deep] button[type=submit]').click();
+  await expect.poll(() => read(dir, 'reviews').find((r) => r.id === 'day-2026-12-18')?.experiment?.dueDate).toBe('2026-12-19');
+  return checkedAfterTip && checkedAfterSwitch && eventAfterSwitch === '评审讨论中对方很快打断了细节展示';
 };
 
 const writeDailyReflect = async (page, dir, { check, shot }) => {
@@ -59,13 +84,12 @@ const writeDailyReflect = async (page, dir, { check, shot }) => {
   await composeChinese(page.locator('[data-form=reflect-deep] [name=event]'), '评审讨论中对方很快打断了细节展示');
   await page.locator('[data-form=reflect-deep] [name=assumption]').fill('我以为方案越详细越能说服对方');
   await page.locator('[data-form=reflect-deep] [name=nextAction]').fill('下次有人让我二选一，我先问最想解决什么问题');
-  await cycleTip(page);
   await page.locator('[data-form=reflect-deep] [name=remindTomorrow]').check();
+  const survived = await verifyDraftSurvivalAndCancel(page, dir);
   await shot('reflect-daily', { fullPage: true });
-  await page.locator('[data-form=reflect-deep] button[type=submit]').click();
-  await expect.poll(() => read(dir, 'reviews').find((r) => r.id === 'day-2026-12-18')?.experiment?.dueDate).toBe('2026-12-19');
   const saved = read(dir, 'reviews').find((r) => r.id === 'day-2026-12-18');
-  check('IME Chinese daily reflection and experiment saved without canned tips', saved.deep.event === '评审讨论中对方很快打断了细节展示' && !JSON.stringify(saved).includes('黄金思维圈'));
+  check('IME Chinese daily reflection, draft/checkbox survival, and reminder cancel/restore verified (F4/F5)',
+    survived && saved.deep.event === '评审讨论中对方很快打断了细节展示' && !JSON.stringify(saved).includes('黄金思维圈'));
 };
 
 const verifyNextDayFollowup = async (page, dir, base, { check, shot }) => {

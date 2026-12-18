@@ -26,6 +26,7 @@ import { completionSheetView } from '../views/completion.js';
 import { dueExperimentFor, periodExperiments, previousPeriodMethod, weeklyLessonsInMonth } from '../lib/practice.js';
 import { gridTemplateFrom } from '../lib/reflect-grid.js';
 import { toKey } from '../lib/dates.js';
+import { dirtyOf, pendingCompletionIds } from '../lib/drafts.js';
 
 const localDateOf = (iso) => {
   const d = new Date(iso);
@@ -44,7 +45,6 @@ const dayContextTasks = (items, range, completedSummaries) => {
 const reflectExtras = (s, range, completedSummaries) => ({
   reflectMode: s.reflectMode ?? 'quick',
   dayTasks: range.kind === 'day' ? dayContextTasks(s.items, range, completedSummaries) : [],
-  linkedTaskId: s.reflectLinkedTask,
   dueExperiment: range.kind === 'day' ? dueExperimentFor(s.reviews, range.start) : null,
   tipState: s.reflectTip ?? { open: false, groupId: 'judge', index: 0 },
   gridTemplate: gridTemplateFrom(s.settings),
@@ -53,6 +53,7 @@ const reflectExtras = (s, range, completedSummaries) => ({
   previousMethod: range.kind !== 'day' ? previousPeriodMethod(s.reviews, range) : null,
   weeklyLinksList: range.kind === 'month' ? weeklyLessonsInMonth(s.reviews, range) : [],
   status: s.reflectStatus?.[range.id] ?? null,
+  drafts: s.drafts ?? {},
 });
 
 export const reviewModel = (s) => {
@@ -117,7 +118,12 @@ const mainView = (s) => {
 const renderCompletion = (s) => {
   const p = s.completionPrompt;
   const item = p ? s.items.find((i) => i.id === p.id) : null;
-  return item ? completionSheetView({ item, draft: p.draft, error: p.error, busy: p.busy }) : '';
+  if (!item) return '';
+  const draft = dirtyOf(s.drafts, `comp:${item.id}`) ?? p.draft;
+  const otherDrafts = pendingCompletionIds(s.drafts, item.id)
+    .map((id) => s.items.find((i) => i.id === id))
+    .filter(Boolean);
+  return completionSheetView({ item, draft, error: p.error, busy: p.busy, otherDrafts });
 };
 
 export const renderApp = (s) => ({

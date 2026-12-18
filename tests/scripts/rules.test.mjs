@@ -120,6 +120,26 @@ test('AST rules catch indirect I/O and impure imports in js/lib while ignoring h
   assert.deepEqual(checkFile({ path: 'js/lib/x.js', text: harmless }), []);
 });
 
+test('reflect-scoped-keep rejects bare data-keep and unkept checkboxes/radios in completion and Reflect views (C24/C25)', () => {
+  const oldComp = '<textarea id="comp-acc" name="accomplished" data-keep></textarea>';
+  const oldBox = '<input type="checkbox" name="remindTomorrow" value="1">';
+  const oldRadio = '<input type="radio" name="outcome" value="tried">';
+  assert.deepEqual(checkFile({ path: 'js/views/completion.js', text: oldComp }).map((x) => x.rule), ['reflect-scoped-keep']);
+  assert.deepEqual(checkFile({ path: 'js/views/reflect-deep.js', text: oldBox }).map((x) => x.rule), ['reflect-scoped-keep']);
+  assert.deepEqual(checkFile({ path: 'js/views/reflect-deep.js', text: oldRadio }).map((x) => x.rule), ['reflect-scoped-keep']);
+  const fixed = '<textarea id="comp-acc" data-keep="comp:t1:acc"></textarea>\n<input type="checkbox" data-keep="day-1:deep:remind">';
+  assert.deepEqual(checkFile({ path: 'js/views/reflect-deep.js', text: fixed }), []);
+});
+
+test('experiment-single-owner rejects direct createExperiment in js/app and ad-hoc experiment checks in Reflect views (C26)', () => {
+  const oldAction = "const exp = createExperiment({ text: 'First', sourceDate: range.start }, ts);";
+  const oldView = 'const remindOn = Boolean(review?.experiment && review.experiment.sourceDate === range.start);';
+  assert.deepEqual(checkFile({ path: 'js/app/reflect-actions.js', text: oldAction }).map((x) => x.rule), ['experiment-single-owner']);
+  assert.deepEqual(checkFile({ path: 'js/views/reflect-deep.js', text: oldView }).map((x) => x.rule), ['experiment-single-owner']);
+  const okAction = "const exp = resolveExperiment(existing?.experiment, { sourceMode: 'deep', sourceDate: range.start, text, remindTomorrow }, ts);";
+  assert.deepEqual(checkFile({ path: 'js/app/reflect-actions.js', text: okAction }), []);
+});
+
 test('AST rules catch provider aliases, concatenated endpoints and prototype imports (C06)', () => {
   const badProvider = [
     "const u = 'https://api.' + 'deepseek.com/v1';",

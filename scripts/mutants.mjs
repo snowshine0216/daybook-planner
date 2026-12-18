@@ -1,4 +1,6 @@
-// Targeted mutation catalog for Daybook (C09, D7): scheduling/time/recurrence and gate policy batches.
+// Targeted mutation catalog for Daybook (C09, D7): scheduling/time/recurrence, gate policy, and Reflect batches.
+import { REFLECT_MUTANTS } from './mutants-reflect.mjs';
+
 export const MUTANTS = [
   {
     witness: { file: 'tests/lib/schedule-reference.test.mjs', name: 'differential exact check: small feasible & infeasible cases agree with independent reference (C08)' },
@@ -105,69 +107,7 @@ export const MUTANTS = [
     replace: 'const bad = hits.filter((r) => r.status === \'failed\');',
     tests: ['tests/scripts/corrections.test.mjs'],
   },
-  {
-    witness: {"file": "tests/lib/reflect-shapes.test.mjs", "name": "R1/V7: private completion and reflection markers never leak into plan JSON, Markdown report, or AI contexts"},
-    id: 'reflect-export-private-completion', batch: 'reflect', file: 'js/lib/plan-io.js',
-    find: 'blocks: (s.items ?? []).filter((i) => i.pursuitId).map(stripPrivate)',
-    replace: 'blocks: (s.items ?? []).filter((i) => i.pursuitId)',
-    tests: ['tests/lib/reflect-shapes.test.mjs'],
-  },
-  {
-    witness: {"file": "tests/lib/reflect-core.test.mjs", "name": "R5: patchReviewSection preserves sibling sections and increments monotonic rev"},
-    id: 'reflect-drop-sibling-section', batch: 'reflect', file: 'js/lib/reviews.js',
-    find: '...(existing ?? {}),',
-    replace: '',
-    tests: ['tests/lib/reflect-core.test.mjs'],
-  },
-  {
-    witness: {"file": "tests/app/reflect-actions.test.mjs", "name": "R5: stale second tab gets visible conflict, preserves draft, and retry merges without clobbering sibling section"},
-    id: 'reflect-bypass-rev-increment', batch: 'reflect', file: 'js/lib/reviews.js',
-    find: 'rev: existing && Number.isInteger(existing.rev) ? existing.rev + 1 : 1,',
-    replace: 'rev: 1,',
-    tests: ['tests/app/reflect-actions.test.mjs'],
-  },
-  {
-    witness: {"file": "tests/lib/reflect-core.test.mjs", "name": "R6: next-day experiment appears only on exact next local date, snapshots wording, and never rolls over"},
-    id: 'reflect-shift-reminder-date', batch: 'reflect', file: 'js/lib/practice.js',
-    find: 'export const nextDayOf = (date) => addDays(date, 1);',
-    replace: 'export const nextDayOf = (date) => addDays(date, 2);',
-    tests: ['tests/lib/reflect-core.test.mjs'],
-  },
-  {
-    witness: {"file": "tests/lib/reflect-core.test.mjs", "name": "R9/R10: periodExperiments separates unanswered from not-tried; Recall finds user text without canned tips"},
-    id: 'reflect-unanswered-as-not-tried', batch: 'reflect', file: 'js/lib/practice.js',
-    find: 'outcome: fu ? fu.outcome : null,',
-    replace: 'outcome: fu ? fu.outcome : \'not-tried\',',
-    tests: ['tests/lib/reflect-core.test.mjs'],
-  },
-  {
-    witness: {"file": "tests/lib/reflect-models.test.mjs", "name": "V6: bounded Practice model (depth 6) enforces immutable response wording and catches mutable lookup bug"},
-    id: 'reflect-followup-mutable-text', batch: 'reflect', file: 'js/lib/practice.js',
-    find: 'const snapshotText = existingTarget?.followup?.sourceDate === dueItem.sourceDate\n    ? existingTarget.followup.actionText\n    : dueItem.text;',
-    replace: 'const snapshotText = dueItem.text;',
-    tests: ['tests/lib/reflect-models.test.mjs'],
-  },
-  {
-    witness: {"file": "tests/scripts/gate.test.mjs", "name": "empty or reduced REFLECT criterion registry blocks closure while legacy tasks remain intact (R0/V1)"},
-    id: 'gate-reflect-empty-registry', batch: 'gate', file: 'scripts/gate-policy.mjs',
-    find: 'requireProof(!missing.length, `Incomplete ${task} criterion registry: missing ${missing.join(\', \')}`);',
-    replace: 'requireProof(true, `Incomplete ${task} criterion registry`);',
-    tests: ['tests/scripts/gate.test.mjs'],
-  },
-  {
-    witness: {"file": "tests/scripts/gate.test.mjs", "name": "checkTaskTests rejects deleted, skipped, or duplicated Reflect deep checks (V1)"},
-    id: 'gate-omitted-deep-evidence', batch: 'reflect', file: 'scripts/gate-policy.mjs',
-    find: 'requireProof(hits.length > 0, `Missing required ${task} test: ${spec.file} :: ${spec.name}`);',
-    replace: 'requireProof(hits.length >= 0, `Missing required ${task} test: ${spec.file} :: ${spec.name}`);',
-    tests: ['tests/scripts/gate.test.mjs'],
-  },
-  {
-    witness: {"file": "tests/lib/completion.test.mjs", "name": "R3: duplicate and recurring materialization start without inherited completion text"},
-    id: 'reflect-inherited-completion', batch: 'reflect', file: 'js/lib/recurrence.js',
-    find: '  return newItem({\n    title: item.title,\n    date,\n    startMin,\n    durationMin: itemDurationMin(item),\n    category: item.category,\n    notes: item.notes ?? \'\',\n  }, now, id);',
-    replace: '  return { ...newItem({\n    title: item.title,\n    date,\n    startMin,\n    durationMin: itemDurationMin(item),\n    category: item.category,\n    notes: item.notes ?? \'\',\n  }, now, id), completion: item.completion ?? null };',
-    tests: ['tests/lib/completion.test.mjs'],
-  },
+  ...REFLECT_MUTANTS,
 ];
 
 export const applyMutant = (source, mutant) => {

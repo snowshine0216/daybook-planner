@@ -1,5 +1,181 @@
 # Handoff
 
+## Active work — repair five remaining findings
+
+**18 December 2026 · Repair handoff for the next agent.** The latest review found three P1 issues (F2, F4, F3) and two P2 issues (F6, F7). F1 and F5 passed their original reproductions. Keep their regression coverage. The earlier verification-only request below is historical. This section describes the work for the agent Snow assigns to fix it.
+
+| Priority | Finding | Owner and scope |
+|---|---|---|
+| P1 | F2 — retry overwrites another tab’s grid heading | Daybook · grid form and conflict retry |
+| P1 | F4 — discarding one conflict deletes unrelated drafts | Daybook · draft ownership and discard |
+| P1 | F3 — zero-test commands earn a local pass | Shared tools · evidence validation |
+| P2 | F6 — English and Chinese planning restrictions go unrecognized | Shared tools · intent routing |
+| P2 | F7 — a comment counts as enforcement and live client routing remains unproven | Shared tools · doctor and client verification |
+
+**Preserve the working trees.** Both contain uncommitted fixes that were tested. Checking out the base commits alone loses those changes. Review the status and untracked files before editing. Do not reset, clean, stage unrelated work, or overwrite existing evidence. No browser or temporary server was left running by the reviewer.
+
+- Daybook `snowshine0216/fangtooth` at `99b59a70165af3b381f652565942431d953b9094` plus local changes. See the [spec](docs/spec-reflect.md), [repair and verification requirements](tasks/plan-reflect.md), [criteria](tasks/plan.md) and [corrections C24–C27](verification/corrections.md).
+- Shared checkout `~/.agents` on `fix/trust-workflow-audit` at `20bf64711345d2b1563d76c2f8f68741671e3880` plus local changes. In particular, `scripts/trust-loop/routing.mjs` and `run-policy-checks.mjs` are untracked. Shared paths below are relative to `~/.agents`. Check the [global proposal](tasks/plan-reflect.md#global-enforcement-proposal) for G1–G5.
+
+## Evidence and decisions — latest recheck
+
+The [full offline run](verification/runs/20261218T070020Z/verdict.json) passed 800 tests, 29 mutation checks, 23 browser journeys and 27 registered corrections. The [shared suite](output/playwright/reflect-recheck/shared.log) passed 46 tests. The Daybook verdict records `dirty: true`. The older signed grade covers an earlier revision. Neither result closes these five gaps. The additional probes below ran outside the passing suites. Logs are local and may be absent in a fresh checkout, so the reproduction steps are included here.
+
+### F2 · P1 · Merge only the grid fields the user changed
+
+**Reproduce in two Chrome tabs** on the same day and 九宫格 cell `c1`. In A, type only `A wrote this answer`. In B, customize only the heading to `B custom heading` and save. Without refreshing A, save A, wait for HTTP 409 and choose 合并并重试. The retry returned 200 and retained A’s answer, but the saved heading reverted to 每日小记. [Exact browser steps and before/after records](output/playwright/reflect-recheck/grid-conflict.log).
+
+**Repair and prove.** [Grid submission](js/app/reflect-events.js#L73) sends the full cell, and [retryConflict](js/app/reflect-actions.js#L91) replays the stale patch. Use the cell’s dirty fields to build a partial patch, including deliberate clears. Merge against the latest stored cell. Assert after reload that both edits survive, including the reverse edit order and an untouched prompt. Retain visible conflict handling for competing edits to the same field. The earlier Deep form refresh case already passes. Extend [J20’s helpers](verification/journeys/reflect-e2e-checks.mjs) and the bounded two-tab tests to cover this distinct case.
+
+### F4 · P1 · Discard only the conflicting draft
+
+**Reproduce in two Chrome tabs** on the same date. In A, enter `Other Quick draft` in Quick → What went well? and switch to Deep without saving. Enter `First tab event` in A. In B, save `Second tab event` in Deep. Save A, wait for 409 and click 放弃草稿查看最新. Deep correctly shows B’s event. Switching back to Quick now shows an empty field. [Exact browser steps and result](output/playwright/reflect-recheck/discard-check.log).
+
+**Repair and prove.** [discardConflict](js/app/reflect-actions.js#L100) clears every draft with the period prefix. Derive the exact draft keys from the failed submission, including the cell ID and whether the shared grid reminder was edited. Discard only the intended draft. Verify unrelated Quick, Deep, follow-up and other grid-cell drafts remain recoverable. Keep the existing date-switch, tip, checkbox and template-switch tests. Add the browser regression and a focused test for the draft keys.
+
+### F3 · P1 · Require actual check results from dedicated runners
+
+**Reproduce in a disposable clean Git fixture.** Define `test`, `check`, `e2e`, `fuzz`, `model`, `mutate` and `replay` in package.json. Set every script to `node -e "process.exit(0)"`. Commit the fixture locally and pass the real SHA, a fresh run ID and an isolated artifact directory to `runPolicyChecks`. Use the prompt “Add calendar input with concurrent saves, a browser view and API replay”. All seven commands returned zero, executed no tests and earned `LOCAL_PASS`. [Probe result](output/playwright/reflect-recheck/policy-controls.log). The original fallback-command bug is fixed, as shown by the [failing command control](output/playwright/reflect-recheck/handoff-probe.log).
+
+**Repair and prove.** Inspect `scripts/trust-loop/run-policy-checks.mjs` lines 34–55. Direct runners derive proof from exit status and synthesize an assertion. Require actual, typed results tied to the expected checks and run. Empty, skipped, unrelated or missing results must never produce a pass. Preserve a positive fixture with real named assertions, the failing dedicated runners, omitted runners and combined-runner coverage. Add the zero-test control to `tests/trust-loop/enforcement.test.mjs`.
+
+### F6 · P2 · Recognize planning-only instructions at intake
+
+**Reproduce** with `deriveWorkflowPlan({ prompt })`, then `reassessPlan(plan, { corrections: ['you missed mobile'] })` in `scripts/trust-loop/routing.mjs`. [Recorded outcomes](output/playwright/reflect-recheck/policy-controls.log).
+
+| Prompt | Observed intent | Stop before code, initial → reassessed |
+|---|---|---|
+| Plan only for the UI. | plan-only | true → true |
+| Draft a plan, do not implement yet. | feature | false → false |
+| 只写计划，先不要改代码。 | feature | false → false |
+
+**Repair and prove.** Handle the last two prompts and equivalent explicit restrictions before feature or correction classification. All three must stay planning-only through corrections. Test that ordinary implementation requests still work and only explicit authorization lifts an existing stop. Keep the fixed reassessment behavior. Add the cases to `tests/trust-loop/routing.test.mjs`.
+
+### F7 · P2 · Distinguish references, execution and client behavior
+
+**Reproduce** in a disposable fixture with `scripts/gate-policy.mjs` and a `scripts/verify.mjs` containing only `// Unused example: gate-policy.mjs`. Inspect `diagnose({ repoDir }).policyWiring`. It reports `enforced: true` and lists the comment as a caller while runtime execution remains UNPROVEN. [Doctor result and client status](output/playwright/reflect-recheck/policy-controls.log). The [Daybook omission control](output/playwright/reflect-recheck/omission.log) already rejects a missing V6 two-tab test with and without `--task REFLECT`.
+
+**Repair and prove.** Replace substring matching in `scripts/trust-loop/doctor.mjs`, starting at `findPolicyCallers`. Test comments, unused strings, unrelated filenames, an actual native caller and a deliberately omitted required check. Configuration discovery alone cannot establish execution. Preserve Daybook’s native omission checks. Verify actual skill selection and command execution separately for Claude, Codex and Antigravity using the [six plain-language scenarios](tasks/plan-reflect.md#automatic-invocation-without-reminders). All three were statically configured. No fresh live client probes ran. Only run authorized probes within budget. Report each unavailable client or scenario as UNPROVEN even if the doctor fix passes.
+
+## Resume — repair and verify
+
+1. Start with `source ~/.nvm/nvm.sh`, `git status --short --branch` and `git -C ~/.agents status --short --branch`. Reproduce F2 and F4 with the [J20 fixture](verification/journeys/j20-reflect-grid-privacy.spec.mjs), an isolated temporary store, fixed local date, disabled briefs and offline replay. Use fresh evidence paths under `output/playwright/`. Never use the personal planner.
+2. Add failing controls first. Repair F2 and F4 in Daybook, then F3, F6 and F7 in the shared tools. Record each failure, passing control and regression in the owning project. Extend [Daybook’s executed correction bindings](verification/correction-checks.json) where applicable. Keep F1 task isolation and delayed-save protection, plus F5 reminder cancellation and cross-template preservation, covered by [J19](verification/runs/20261218T070020Z/J19/checks.json) and [J20](verification/runs/20261218T070020Z/J20/checks.json).
+3. Run `npm run check:fast` during iteration, then `E2E_LIVE=0 npm run verify -- --task REFLECT` with a new disposable `DAYBOOK_DATA_DIR`. Run `node --test tests/trust-loop/*.test.mjs` from `~/.agents`. Require the new negative controls to detect the old behavior. Review the real stored values after conflict resolution.
+4. For closure follow the repository’s clean-candidate procedure and `npm run gate -- REFLECT` under existing authority. Report exact revisions, evidence and remaining gaps per finding, separating quick, full, deep, replay, live, hosted and release. Do not reuse the old signature or claim a cross-client pass from static checks. No publication or release requested.
+
+---
+
+## Archive — initial verification request and original reproductions
+
+The verification-only limits and seven-open count below describe the previous assignment. Use the five-item repair list above for current work.
+
+## Active work — independent verification of Reflect and automatic checks
+
+**18 December 2026 · Verification only · Seven open findings.** Snow wants another agent to independently reproduce the issues below. Start with F1–F3. Record the observed behavior before proposing any repair. No fixes, new grade, publication or changes to global configuration are authorized by this handoff. Earlier coach work is archived below.
+
+- Daybook branch `snowshine0216/fangtooth` at `99b59a70165af3b381f652565942431d953b9094`. This is a grade-only commit over implementation `a30bed21b888d81356573ed4cff4af491f8de09f`. This handoff is a later documentation edit.
+- Shared tools in `~/.agents` on `fix/trust-workflow-audit` at `20bf64711345d2b1563d76c2f8f68741671e3880` **plus local changes**. Inspect the installed files in place. The two runner modules are untracked, so a checkout of that commit alone will miss them. Preserve unrelated edits, existing runs and the user's data. No verification worktree or test server is active from this review.
+- References include the [Reflect spec](docs/spec-reflect.md), [R0–R12 and V1–V10](tasks/plan-reflect.md), [global proposal G1–G5](tasks/plan-reflect.md#global-enforcement-proposal), [registered criteria](tasks/plan.md), [journey map](verification/feature-map.md) and [signed verdict](verification/verdicts/REFLECT.md). The draft wording at the end of the plan predates implementation.
+
+## Evidence and decisions — previous review
+
+| Check | Observed result | Limit |
+|---|---|---|
+| `npm run complete -- REFLECT 20261218T061807Z` | Existing signed grade validated before this handoff edit | Historical run only. The command checks for a clean tree. Preserve this edit and use a clean matching checkout if revalidating. |
+| `npm run check:fast` | Rules, type checks and 788 tests passed | Focused review, no new full gate |
+| `node --test tests/trust-loop/*.test.mjs` from `~/.agents` | 42 passed | Additional negative controls below exposed gaps |
+| `node ~/.agents/scripts/trust-loop/doctor.mjs --repo "$PWD"` from Daybook | Zero issues | Static discovery only |
+
+The historical run is local under `verification/runs/20261218T061807Z/`. [J19](verification/journeys/j19-reflect-daily.spec.mjs) and [J20](verification/journeys/j20-reflect-grid-privacy.spec.mjs) provide fixtures. Screenshots below are local, gitignored and secondary to the saved records. The earlier disposable store was removed. Reproduce with fresh synthetic data.
+
+### F1 · P1 · Completion text can be saved on the wrong task
+
+**Observed in Chrome.** Add Alpha and Bravo on Day. Mark Alpha done. Enter `Only for Alpha` in 做了什么 and leave the editor open. Mark Bravo done. The title changed to Bravo while Alpha's text remained. Save wrote the text into Bravo's `completion.accomplished`. Alpha had no summary. [Screenshot](output/playwright/reflect-review/wrong-task.png).
+
+**Verify** that Bravo never inherits Alpha's fields, Alpha's unsaved text remains recoverable and a delayed response for one task cannot dismiss the other editor. Compare both IDs in `items.json`. Inspect [completion editor](js/views/completion.js), [paintCompletion](js/app.js#L87) and [toggle and save](js/app/actions.js#L72). The editor reuses field IDs across tasks. J19 saves the first task before checking the second.
+
+### F2 · P1 · A refreshed stale tab can erase an acknowledged reflection
+
+**Observed in Chrome with two tabs.** In A, open the same day's Deep form and type only an event. In B, save an assumption and next action with tomorrow's reminder enabled. Confirm revision 1 on disk. Return to A and wait for the reviews GET. The original reproduction dispatched `document.dispatchEvent(new Event('visibilitychange'))` in the visible tab to exercise the refresh handler and confirmed HTTP 200. A still displayed stale empty fields. Save A. Revision 2 had the event, blank assumption and next action, and `experiment: null`. The UI said 已保存. [Screenshot](output/playwright/reflect-review/stale-save.png).
+
+**Verify** that B's saved fields survive or A sees a conflict with a recoverable draft. Test with and without refresh, same-field and disjoint edits. Inspect [refresh and repaint](js/app.js#L196), [draft restoration](js/io/preserve.js) and [saveDeep](js/app/reflect-actions.js#L32). The save uses the most recently loaded revision while the form retains older values. J20 covers Quick versus Deep. The [two-tab model](tests/lib/reflect-models.test.mjs) assigns different sections to each tab.
+
+### F3 · P1 · The shared runner can claim checks that never ran
+
+**Reproduced in a disposable project.** The probe below supplied intentionally failing fuzz, model and replay commands. All three were skipped. The runner credited `mutate` three times and `verify` twice, then returned `LOCAL_PASS` with no missing proof. This concerns the portable runner. It does not invalidate Daybook's separate historical signature.
+
+**Verify** exact command execution and named assertions. An omitted required check must be UNPROVEN or fail. A failing check must block success. A combined runner must demonstrate each check it claims. Inspect `~/.agents/scripts/trust-loop/verify-map.mjs` lines 5–20 and `run-policy-checks.mjs` lines 17–48. Repeat with real task and revision metadata to separate identity checks from runner selection.
+
+### F4 · P2 · Unsaved writing and reminder selections disappear
+
+**Observed in Chrome.** Enter a distinctive unsaved event in Daily Reflect. Check 明天提醒我试一次 and open the tip drawer. The checkbox reset. Switch to Quick and back to Reflect. The event disappeared without warning.
+
+**Verify** typed answers, checkboxes and selected outcomes survive repaints and mode changes or prompt before discard. Repeat on grid cell and date switches and confirm no cross-date leakage. Inspect [captureDrafts and restoreDrafts](js/io/preserve.js), [mode switching](js/app/reflect-events.js) and [paint](js/app.js#L96). The current snapshot covers matching mounted field IDs and values only.
+
+### F5 · P2 · Reminder cancellation and sharing across templates are inconsistent
+
+**Reproduced through the action functions.** Save Deep with action First and reminder enabled. Save action Second with the reminder unchecked. First remained scheduled. Separately save a grid action with a reminder. Open Deep with an empty next action and save using the default checked state. The grid experiment became null.
+
+**Verify in the browser** that deliberate cancellation removes the intended cue, editing unrelated fields preserves the other template's experiment and only an intentional replacement changes the shared action. Check the stored record and next-day Day cue with briefs off. Inspect [saveDeep and saveGridCell](js/app/reflect-actions.js#L32), [Deep checkbox](js/views/reflect-deep.js#L93) and [grid checkbox](js/views/reflect-grid.js#L46).
+
+### F6 · P2 · A correction can remove a planning-only restriction
+
+**Reproduced with the routing functions.** The probe below changed `stopBeforeCode` from true to false after a request to include mobile in a plan. This proves a routing error. No client was observed starting an implementation.
+
+**Verify** that clarifying or correcting a plan keeps the stop in effect until implementation is explicitly authorized. Inspect `~/.agents/scripts/trust-loop/routing.mjs` lines 129–154, especially the conjunction combining the two stop flags.
+
+### F7 · P2 · Automatic enforcement across clients remains unproven
+
+**Code inspection.** The shared router returns `autoSkills`. The portable runner derives a fresh plan from inputs, while Daybook's native gate has its own criterion checks. The review found no call to the shared runner from Daybook's scripts, package scripts, hooks or CI. `~/.agents/scripts/trust-loop/doctor.mjs` lines 117–132 treat the presence of `scripts/gate-policy.mjs` as policy detection. A green doctor result alone cannot establish execution.
+
+**Verify** by tracing the actual caller or equivalent native integration. In a disposable fixture omit one required check and show the native gate refuses closure. Separately verify skill selection and command execution for plain-language requests in Claude, Codex and Antigravity. Use the plan's six scenarios. Keep untested client/scenario pairs UNPROVEN. No live or paid probes without existing authority and budget. Preserve the explicit-only status of `correct`. An actual operator correction should route to `correction-guard`.
+
+## Resume — independent verifier
+
+1. From Daybook run `source ~/.nvm/nvm.sh`, `git status --short --branch` and `git rev-parse HEAD`. Also capture `git -C ~/.agents status --short --branch`. Record any revision drift. The SHA-256 fingerprints at handoff are `7308ad6a25479dbb70f4f3bbba9238f3d2f637a36d83cbd87d0f71583ea302c6` for `routing.mjs` and `b384f058d6c3fcd60dbcce33bb2f92cce17b3b7631556b062c772cf0a714c9f0` for `run-policy-checks.mjs`.
+2. Use the `playwright` and `verify-daybook` skills for F1, F2, F4 and F5. Follow J19's `startServer` setup with an OS-assigned port, temporary data directory, empty provider environment, disabled proactive briefs and a fixed local date. Never attach to the personal planner. Capture fresh evidence in a new subdirectory under `output/playwright/`. Compare saved records before and after each action. Close the disposable server and browser.
+3. Run this offline F3/F6 probe with Node 24. It writes only to a fresh temporary fixture and removes that fixture on exit. The zero commit is a synthetic control. Inspect the command list even if the overall result changes.
+
+```sh
+node --input-type=module <<'JS'
+import { mkdtempSync, writeFileSync, rmSync } from 'node:fs'
+import { homedir, tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { pathToFileURL } from 'node:url'
+const tool = file => import(pathToFileURL(join(homedir(), '.agents/scripts/trust-loop', file)))
+const { runPolicyChecks } = await tool('run-policy-checks.mjs')
+const { deriveWorkflowPlan, reassessPlan } = await tool('routing.mjs')
+const dir = mkdtempSync(join(tmpdir(), 'reflect-review-'))
+try {
+  const pass = 'node -e "process.exit(0)"'
+  const fail = 'node -e "process.exit(1)"'
+  const scripts = { test: pass, check: pass, mutate: pass, verify: pass,
+    fuzz: fail, model: fail, replay: fail }
+  writeFileSync(join(dir, 'package.json'), JSON.stringify({ scripts }))
+  const result = runPolicyChecks({
+    repoDir: dir, artifactRoot: join(dir, 'proof'), task: 'T1',
+    commit: '0'.repeat(40), runId: 'review',
+    prompt: 'Add calendar input with concurrent saves, a browser view and API replay'
+  })
+  console.log('F3', result.executed, result.report.overall, result.report.missingProof)
+} finally {
+  rmSync(dir, { recursive: true, force: true })
+}
+const plan = deriveWorkflowPlan({ prompt: 'Plan only for a new UI. Stop before coding.' })
+const revised = reassessPlan(plan, { corrections: ['You missed mobile in the plan'] })
+console.log('F6', plan.stopBeforeCode, revised.stopBeforeCode)
+JS
+```
+
+4. For F7, report what is enforced locally and what needs authorized runtime evidence. Return a row for every F1–F7 with **reproduced**, **could not reproduce** or **unproven**, the exact revision, steps, expected and actual results, and evidence paths. Distinguish fresh results from prior observations. A green baseline alone does not resolve a finding. Keep quick, full, deep, replay, live, hosted and release evidence separate. No new signing or release is requested.
+
+---
+
+## Historical handoff — earlier coach and scheduling work
+
+The remainder predates Reflect. Its branch, work queue and next actions are historical.
+
 ## Active work
 
 - Goal and accepted scope: turn Daybook into a local-first LLM planning coach. Spec `docs/SPEC.md` (APPROVED v2) and tasks `tasks/plan.md` T0–T17 (APPROVED v2). The whole backlog and local scoped commits are authorized. Checkpoints with Snow come after T3 (done: nothing to decide), T10 and T17.

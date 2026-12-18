@@ -274,5 +274,83 @@
       }
     ],
     "journeys": []
+  },
+  "C24": {
+    "rules": [
+      "reflect-scoped-keep"
+    ],
+    "unit": [
+      {
+        "file": "tests/app/completion-actions.test.mjs",
+        "name": "F1: switching tasks isolates completion drafts, keeps Alpha recoverable, and guards delayed save/toggle"
+      },
+      {
+        "file": "tests/io/preserve.test.mjs",
+        "name": "F1/F2/F4: preserve keeps only dirty controls, supports checkbox/radio, and isolates entity-scoped keys"
+      },
+      {
+        "file": "tests/scripts/rules.test.mjs",
+        "name": "reflect-scoped-keep rejects bare data-keep and unkept checkboxes/radios in completion and Reflect views (C24/C25)"
+      }
+    ],
+    "journeys": [
+      "J19"
+    ]
+  },
+  "C25": {
+    "rules": [
+      "reflect-scoped-keep"
+    ],
+    "unit": [
+      {
+        "file": "tests/app/reflect-actions.test.mjs",
+        "name": "F2: refreshed stale tab detects conflict against baseStamp and merges only dirty fields"
+      },
+      {
+        "file": "tests/lib/reflect-drafts.test.mjs",
+        "name": "F4: entity-keyed drafts keep baseStamp stable and isolate modes, grid cells, dates, and completion tasks"
+      },
+      {
+        "file": "tests/lib/reflect-models.test.mjs",
+        "name": "F2: bounded Refresh + Same-Section Disjoint Edit model catches latestRev overwrite and proves baseStamp CAS"
+      }
+    ],
+    "journeys": [
+      "J19",
+      "J20"
+    ]
+  },
+  "C26": {
+    "rules": [
+      "experiment-single-owner"
+    ],
+    "unit": [
+      {
+        "file": "tests/app/reflect-actions.test.mjs",
+        "name": "F5: reminder cancellation removes owned cue while unrelated edits preserve the other template cue"
+      },
+      {
+        "file": "tests/lib/reflect-drafts.test.mjs",
+        "name": "F5: resolveExperiment handles create, cancel, cross-template preservation, and deliberate replacement"
+      },
+      {
+        "file": "tests/scripts/rules.test.mjs",
+        "name": "experiment-single-owner rejects direct createExperiment in js/app and ad-hoc experiment checks in Reflect views (C26)"
+      }
+    ],
+    "journeys": [
+      "J19",
+      "J20"
+    ]
+  },
+  "C27": {
+    "rules": [],
+    "unit": [
+      {
+        "file": "tests/scripts/gate.test.mjs",
+        "name": "F7: checkRegisteredTaskTests and buildVerdict fail closed when a required REFLECT test is omitted without --task"
+      }
+    ],
+    "journeys": []
   }
 }

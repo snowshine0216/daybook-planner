@@ -50,3 +50,55 @@ test('R8: saveGridCell and saveGridDefault persist labels and preserve existing 
   assert.equal(h.getState().settings[0].id, 'reflect-grid-template');
   assert.equal(h.getState().settings[0].cells[0].title, '积极主动');
 });
+
+test('F2: refreshed stale tab detects conflict against baseStamp and merges only dirty fields', async () => {
+  const h = makeHarness();
+  const range = periodRange('day', '2026-12-18');
+  // Tab B saves assumption, nextAction and experiment -> rev 1
+  assert.equal(await h.api.saveDeep(range, { assumption: 'B assumption', nextAction: 'B action' }, { remindTomorrow: true }), true);
+  assert.equal(h.getServer()[0].rev, 1);
+  // Tab A started editing event against baseStamp='none', refreshed to rev=1, then saves only its dirty event
+  const ok = await h.api.saveDeep(range, { event: 'A event' }, { baseStamp: 'none', remindTouched: false });
+  assert.equal(ok, false);
+  assert.equal(h.getState().reflectStatus[range.id]?.conflict, true);
+  assert.equal(h.getServer()[0].deep.assumption, 'B assumption');
+  assert.equal(h.getServer()[0].experiment.text, 'B action');
+  assert.equal(await h.api.retryConflict(range), true);
+  const merged = h.getServer()[0];
+  assert.equal(merged.rev, 2);
+  assert.equal(merged.deep.event, 'A event');
+  assert.equal(merged.deep.assumption, 'B assumption');
+  assert.equal(merged.deep.nextAction, 'B action');
+  assert.equal(merged.experiment.text, 'B action');
+});
+
+test('F2: refreshed same-field conflict rejects silent overwrite and discard clears conflict state', async () => {
+  const h = makeHarness();
+  const range = periodRange('day', '2026-12-18');
+  assert.equal(await h.api.saveDeep(range, { event: 'B2' }, { remindTouched: false }), true);
+  assert.equal(await h.api.saveDeep(range, { event: 'A2' }, { baseStamp: 'none', remindTouched: false }), false);
+  assert.equal(h.getServer()[0].deep.event, 'B2');
+  assert.equal(h.getState().reflectStatus[range.id]?.conflict, true);
+  h.api.discardConflict(range);
+  assert.equal(h.getState().reflectStatus[range.id]?.conflict, false);
+});
+
+test('F5: reminder cancellation removes owned cue while unrelated edits preserve the other template cue', async () => {
+  const h = makeHarness();
+  const range = periodRange('day', '2026-12-18');
+  assert.equal(await h.api.saveDeep(range, { nextAction: 'First' }, { remindTomorrow: true }), true);
+  assert.equal(h.getServer()[0].experiment?.text, 'First');
+  // Deliberate cancel in Deep: uncheck remindTomorrow
+  assert.equal(await h.api.saveDeep(range, { nextAction: 'Second' }, { remindTomorrow: false }), true);
+  assert.equal(h.getServer()[0].experiment, null);
+  // Save Grid experiment -> then save Deep with empty nextAction: Grid experiment must survive!
+  assert.equal(await h.api.saveGridCell(range, 'c1', { title: '每日小记', prompt: '', text: '笔记', custom: false }, { remindTomorrow: true, nextAction: 'Grid cue' }), true);
+  assert.equal(h.getServer()[0].experiment?.sourceMode, 'grid');
+  assert.equal(await h.api.saveDeep(range, { event: 'Only event', nextAction: '' }, { remindTomorrow: true }), true);
+  assert.equal(h.getServer()[0].experiment?.text, 'Grid cue');
+  assert.equal(h.getServer()[0].experiment?.sourceMode, 'grid');
+  // Deliberate replacement from Deep with non-empty nextAction updates shared experiment
+  assert.equal(await h.api.saveDeep(range, { nextAction: 'Deep override' }, { remindTomorrow: true }), true);
+  assert.equal(h.getServer()[0].experiment?.text, 'Deep override');
+  assert.equal(h.getServer()[0].experiment?.sourceMode, 'deep');
+});

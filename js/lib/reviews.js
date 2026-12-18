@@ -24,7 +24,8 @@ export const upsertReview = (existing, range, patch, now) => ({
 /** @param {Record<string, any> | null | undefined} existing @param {ReviewRange} range @param {string} section @param {any} value @param {string} now */
 export const patchReviewSection = (existing, range, section, value, now) => {
   if (section === 'quick') {
-    const patch = { wins: String(value?.wins ?? ''), blockers: String(value?.blockers ?? ''), focus: String(value?.focus ?? '') };
+    const keys = ['wins', 'blockers', 'focus'].filter((k) => value && Object.hasOwn(value, k));
+    const patch = Object.fromEntries(keys.map((k) => [k, String(value[k] ?? '')]));
     return upsertReview(existing, range, patch, now);
   }
   if (section === 'summary') return upsertReview(existing, range, { summary: String(value ?? '') }, now);

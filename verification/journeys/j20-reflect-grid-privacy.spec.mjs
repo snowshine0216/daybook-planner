@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test, expect } from './evidence.mjs';
 import { startServer } from '../../server/main.mjs';
+import { composeChinese, checkGridDraftIsolationAndCue, checkRefreshedStaleTabConflict } from './reflect-e2e-checks.mjs';
 
 const MARKER = 'PRIVATE-J20-SECRET-7d4b';
 const REPLAY = join(import.meta.dirname, 'replay');
@@ -12,15 +13,6 @@ const read = (dir, name) => { const p = join(dir, `${name}.json`); return exists
 const tracesText = (dir) => {
   try { return readdirSync(join(dir, 'traces')).filter((f) => f.endsWith('.jsonl')).map((f) => readFileSync(join(dir, 'traces', f), 'utf8')).join(''); }
   catch { return ''; }
-};
-const composeChinese = async (locator, text) => {
-  await locator.focus();
-  await locator.evaluate((el, t) => {
-    el.dispatchEvent(new CompositionEvent('compositionstart', { bubbles: true, data: '' }));
-    el.value = t;
-    el.dispatchEvent(new CompositionEvent('compositionend', { bubbles: true, data: t }));
-    el.dispatchEvent(new Event('input', { bubbles: true }));
-  }, text);
 };
 
 const seedFixture = (dir) => {
@@ -178,22 +170,23 @@ const exerciseMobileGrid = async (page, dir, { check, shot }) => {
   await shot('reflect-grid-mobile', { fullPage: true });
 };
 
+const runJ20 = async (page, context, base, dir, evidence) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.clock.setFixedTime(new Date('2026-12-18T10:00:00+08:00'));
+  await page.goto(`${base}/#review`);
+  await exerciseGridAndRetro(page, dir, evidence);
+  await exerciseRecall(page, evidence);
+  await checkGridDraftIsolationAndCue(page, dir, read, evidence);
+  await checkRefreshedStaleTabConflict(context, base, dir, read, evidence);
+  await exerciseConflict(page, context, base, dir, evidence);
+  await exercisePrivacy(page, dir, evidence);
+  await exerciseMobileGrid(page, dir, evidence);
+};
+
 test('J20 Reflect grid, period retro, Recall, two-tab conflict and privacy invariants', async ({ page, context, evidence }) => {
   const dir = mkdtempSync(join(tmpdir(), 'daybook-j20-'));
   seedFixture(dir);
   const srv = await startServer({ port: 0, dataDir: dir, llm: { env: { DAYBOOK_LLM_REPLAY: REPLAY } } });
-  const base = `http://127.0.0.1:${srv.address().port}`;
-  try {
-    await page.setViewportSize({ width: 1440, height: 900 });
-    await page.clock.setFixedTime(new Date('2026-12-18T10:00:00+08:00'));
-    await page.goto(`${base}/#review`);
-    await exerciseGridAndRetro(page, dir, evidence);
-    await exerciseRecall(page, evidence);
-    await exerciseConflict(page, context, base, dir, evidence);
-    await exercisePrivacy(page, dir, evidence);
-    await exerciseMobileGrid(page, dir, evidence);
-  } finally {
-    await srv.close();
-    rmSync(dir, { recursive: true, force: true });
-  }
+  try { await runJ20(page, context, `http://127.0.0.1:${srv.address().port}`, dir, evidence); }
+  finally { await srv.close(); rmSync(dir, { recursive: true, force: true }); }
 });

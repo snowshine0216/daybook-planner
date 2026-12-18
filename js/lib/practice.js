@@ -17,6 +17,19 @@ export const createExperiment = ({ text = '', sourceDate, sourceMode = 'deep' },
   return { text: cleaned, sourceDate, dueDate: nextDayOf(sourceDate), sourceMode: mode, createdAt: now };
 };
 
+/** @param {Record<string, any> | null | undefined} experiment @param {string} sourceDate @param {'deep' | 'grid'} sourceMode */
+export const experimentOwnedBy = (experiment, sourceDate, sourceMode) => Boolean(
+  experiment && experiment.sourceDate === sourceDate && (experiment.sourceMode ?? 'deep') === sourceMode,
+);
+
+/** @param {Record<string, any> | null | undefined} existing @param {{ sourceMode: 'deep' | 'grid', sourceDate: string, text?: string, remindTomorrow: boolean }} opts @param {string} now */
+export const resolveExperiment = (existing, { sourceMode, sourceDate, text = '', remindTomorrow }, now) => {
+  const owns = experimentOwnedBy(existing, sourceDate, sourceMode);
+  const cleaned = String(text ?? '').trim();
+  if (remindTomorrow && cleaned) return createExperiment({ text: cleaned, sourceDate, sourceMode }, now);
+  return owns ? null : (existing ?? null);
+};
+
 /** @param {readonly Record<string, any>[]} reviews @param {string} targetDate */
 export const dueExperimentFor = (reviews, targetDate) => {
   if (!validDate(targetDate)) return null;

@@ -88,6 +88,15 @@ export const checkTaskTests = (task, unitResults = []) => {
   }
 };
 
+export const checkRegisteredTaskTests = (unitResults = [], task = null) => {
+  const tasks = task ? (REQUIRED_TASK_TESTS[task] ? [task] : []) : Object.keys(REQUIRED_TASK_TESTS);
+  const problems = [];
+  for (const t of tasks) {
+    try { checkTaskTests(t, unitResults); } catch (e) { problems.push(e.message); }
+  }
+  return { ok: problems.length === 0, tasks, problems };
+};
+
 const checkAcceptedInventory = (task, criteria) => {
   if (task === 'TRUST') { requireProof(criteria.length, 'Missing TRUST criterion registry'); return; }
   const required = ACCEPTED_CRITERIA[task];

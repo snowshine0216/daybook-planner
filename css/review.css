@@ -118,6 +118,7 @@
 .rf-choice { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border: 1px solid var(--line); border-radius: 999px; cursor: pointer; font-size: 14px; background: var(--bg); }
 .rf-choice input[type=radio], .rf-remind input[type=checkbox] { width: 18px; height: 18px; min-height: 0; margin: 0; flex: 0 0 auto; accent-color: var(--accent); }
 .rf-choice:has(input:checked) { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, var(--panel)); font-weight: 700; }
+.rf-cue-note { margin: 4px 0 0; font-size: 13px; }
 .rf-sub { font-weight: 400; color: var(--muted); font-size: 13px; display: block; margin-top: 2px; }
 .rf-picker { display: grid; gap: 6px; font-size: 14px; }
 .rf-ctx { background: var(--sunk); border-left: 3px solid var(--accent); border-radius: 7px; padding: 10px 12px; display: grid; gap: 4px; font-size: 13px; }

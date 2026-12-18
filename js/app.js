@@ -53,7 +53,7 @@ const initialState = () => ({
   store: { kind: 'connecting', note: 'Opening your planner…' },
   noteQuery: '', noteTag: '', noteKind: '', noteLink: '', recallQuery: '',
   ovQuery: '', ovStatus: 'open', ovGoal: '', ovWhen: '',
-  editingNote: null, completionPrompt: null, reflectMode: 'quick', reflectTip: { open: false, groupId: 'judge', index: 0 }, reflectGridCell: 'c1', reflectStatus: {}, ai: null, aiAvailable: false, readOnly: false,
+  editingNote: null, completionPrompt: null, drafts: {}, reflectMode: 'quick', reflectTip: { open: false, groupId: 'judge', index: 0 }, reflectGridCell: 'c1', reflectStatus: {}, ai: null, aiAvailable: false, readOnly: false,
 });
 
 const createToast = (el) => {
@@ -109,15 +109,13 @@ const createToast = (el) => {
     $('#cap-target').textContent = formatShort(target);
     $('.nav-dates').hidden = ['notebook', 'plan', 'goals', 'coach', 'traces', 'settings'].includes(state.view);
   };
-  const setState = (patch) => {
-    state = { ...state, ...(typeof patch === 'function' ? patch(state) : patch) };
-    paint();
-  };
+  const setStateSilent = (patch) => { state = { ...state, ...(typeof patch === 'function' ? patch(state) : patch) }; };
+  const setState = (patch) => { setStateSilent(patch); paint(); };
   // New tasks and thoughts go to the selected day in Day view, otherwise today.
   const targetDate = () => (state.view === 'day' ? state.cursor : state.today);
 
   const toast = createToast($('#toast'));
-  const actions = createActions({ getState, setState, getStore: () => store, toast, makeId, now });
+  const actions = createActions({ getState, setState, setStateSilent, getStore: () => store, toast, makeId, now });
   const dialogs = createDialogs({ getState, actions });
   const planDeps = { getState, setState, put: actions.put, putIf: actions.putIf, remove: actions.remove, toast, makeId, now, llm: createLlmClient(), clock: () => performance.now() };
   const week = createWeekEditActions(planDeps);
@@ -180,7 +178,7 @@ const createToast = (el) => {
     if (state.view === 'traces') plan.traces.load();
   };
 
-  bindEvents({ getState, setState, actions, dialogs, plan, ai: aiProxy, copyJson, targetDate, toast });
+  bindEvents({ getState, setState, setStateSilent, actions, dialogs, plan, ai: aiProxy, copyJson, targetDate, toast });
   // Proposal blocks (data-item="wp:<index>") are edits to the proposed week, not task items.
   // A proposal block only lands on a grid cell (T6 grade S1); any other zone (the Inbox, a day card) is ignored.
   const onDrop = (id, zone) => (id.startsWith('wp:') ? zone.kind === 'wp' && plan.week.move(Number(id.slice(3)), zone) : actions.drop(id, zone));

@@ -97,6 +97,7 @@ body.is-resizing, body.is-resizing * { cursor: ns-resize !important; user-select
 .comp-card textarea { width: 100%; font: inherit; font-size: 14px; padding: 7px 9px; border: 1px solid var(--line); border-radius: 7px; background: var(--bg); color: var(--ink); resize: vertical; }
 .comp-acts { display: flex; gap: 8px; align-items: center; }
 .comp-err { margin: 0; font-size: 13px; color: var(--accent); font-weight: 600; }
+.comp-drafts { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; font-size: 12px; }
 .ed-comp { display: grid; gap: 6px; border: 1px solid var(--line); border-radius: 8px; padding: 10px; margin: 4px 0; }
 .ed-comp legend { font-size: 13px; font-weight: 700; display: flex; gap: 8px; align-items: center; }
 @media (max-width: 520px) { .comp-sheet { left: 12px; right: 12px; bottom: 12px; width: auto; } }

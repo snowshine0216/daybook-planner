@@ -155,3 +155,38 @@ test('V6: real temporary Node FS store rejects stale same-tick delayed write, re
   assert.equal(final.deep.event, 'Tab1-merged');
   assert.equal(final.grid.cells[0].text, 'Tab2');
 });
+
+const refreshSteps = (s, tab, field, val, staleFormBug) => {
+  const cur = s[tab];
+  const out = [[`${tab}:refresh`, { ...s, [tab]: { ...cur, latestRev: s.srv.rev } }]];
+  if (!cur.draft) out.push([`${tab}:edit`, { ...s, [tab]: { ...cur, draft: { [field]: val }, form: { ...s.srv, [field]: val }, baseRev: cur.latestRev } }]);
+  if (cur.draft) {
+    const sentRev = staleFormBug ? cur.latestRev : cur.baseRev;
+    if (sentRev === s.srv.rev) {
+      const nextSrv = staleFormBug
+        ? { ...cur.form, rev: s.srv.rev + 1 }
+        : { ...s.srv, ...cur.draft, rev: s.srv.rev + 1 };
+      out.push([`${tab}:save-ok`, { ...s, srv: nextSrv, ack: { ...s.ack, ...cur.draft }, [tab]: { latestRev: nextSrv.rev, draft: null, form: null, baseRev: null } }]);
+    } else {
+      out.push([`${tab}:save-409`, { ...s, [tab]: { ...cur, latestRev: s.srv.rev, baseRev: s.srv.rev } }]);
+    }
+  }
+  return out;
+};
+
+test('F2: bounded Refresh + Same-Section Disjoint Edit model catches latestRev overwrite and proves baseStamp CAS', (t) => {
+  const empty = { rev: 0, event: '', assumption: '' };
+  const init = {
+    srv: empty, ack: { event: '', assumption: '' },
+    tab1: { latestRev: 0, draft: null, form: null, baseRev: null },
+    tab2: { latestRev: 0, draft: null, form: null, baseRev: null },
+  };
+  const next = (bug) => (s) => [...refreshSteps(s, 'tab1', 'event', 'E1', bug), ...refreshSteps(s, 'tab2', 'assumption', 'A1', bug)];
+  const inv = (s) => ((s.ack.event && s.srv.event !== s.ack.event) || (s.ack.assumption && s.srv.assumption !== s.ack.assumption) ? 'lost same-section update after refresh' : null);
+  const [good, bad] = [bfs(init, 7, next(false), inv), bfs(init, 7, next(true), inv)];
+  t.diagnostic(`F2-RefreshModel: states=${good.states} transitions=${good.transitions} conflicts=${good.conflicts} counterexample=${JSON.stringify(bad.counterexample)}`);
+  assert.equal(good.ok, true);
+  assert.ok(good.conflicts > 0);
+  assert.equal(bad.ok, false);
+  assert.match(bad.counterexample.reason, /lost same-section update/);
+});

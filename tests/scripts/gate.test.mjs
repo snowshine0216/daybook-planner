@@ -108,3 +108,17 @@ test('unsigned, edited and untrusted reports cannot pass signature verification'
   assert.throws(() => signedBody(signed.replace('GATE', 'OTHER'), publicKey));
   assert.throws(() => signedBody(signed, generateKeyPairSync('ed25519').publicKey));
 });
+
+test('F7: checkRegisteredTaskTests and buildVerdict fail closed when a required REFLECT test is omitted without --task', async () => {
+  const { checkRegisteredTaskTests, REQUIRED_TASK_TESTS } = await import('../../scripts/gate-policy.mjs');
+  const { buildVerdict } = await import('../../scripts/verdict.mjs');
+  const fullUnits = REQUIRED_TASK_TESTS.REFLECT.map((s) => ({ file: s.file, name: s.name, status: 'passed' }));
+  assert.equal(checkRegisteredTaskTests(fullUnits).ok, true);
+  const missingOne = checkRegisteredTaskTests(fullUnits.slice(1));
+  assert.equal(missingOne.ok, false);
+  assert.ok(missingOne.problems.some((p) => /Missing required REFLECT test/.test(p)));
+  const steps = ['rules', 'typecheck', 'unit', 'mutate', 'e2e'].map((name) => ({ name, ok: true }));
+  const v = buildVerdict(steps, { J0: [{ name: 'ok', ok: true }] }, { mode: 'full', taskTests: missingOne }, ['J0']);
+  assert.equal(v.verdict, 'FAIL');
+  assert.ok(v.failed.some((f) => f.startsWith('policy:')));
+});
