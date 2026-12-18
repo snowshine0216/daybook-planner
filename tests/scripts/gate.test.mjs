@@ -73,6 +73,16 @@ test('the hook inspects all published objects, excluding only deletion records',
   assert.throws(() => pushTargets('invalid'));
 });
 
+test('empty REFLECT criterion registry blocks closure while legacy tasks remain intact (R0/V1)', () => {
+  const reflectGrade = ['Verdict: PASS', 'Task: REFLECT', 'Run: ' + id, 'Commit: ' + commit, 'Independent: yes',
+    '', '| Criterion | Result | Evidence |', '|---|---|---|', '| J0 | MET | J0/checks.json |'].join('\n');
+  assert.throws(
+    () => gradeDetails({ files: ['verification/verdicts/REFLECT.md'], parents: [commit], grade: reflectGrade, ids: ['J0'], criteria: [] }),
+    /Missing REFLECT criterion registry/,
+  );
+  assert.deepEqual(gradeDetails({ files: [file], parents: [commit], grade, ids: ['J10b'], criteria: [] }), { task: 'GATE', id, commit });
+});
+
 test('unsigned, edited and untrusted reports cannot pass signature verification', async () => {
   const { generateKeyPairSync, sign } = await import('node:crypto');
   const { signedBody } = await import('../../scripts/gate-policy.mjs');

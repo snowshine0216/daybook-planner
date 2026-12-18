@@ -9,8 +9,9 @@ export { PLAN_SCHEMA, parsePlanFile };
 const STORE = { goals: 'goals', milestones: 'milestones', pursuits: 'pursuits', weekTargets: 'weekTargets', blocks: 'items' };
 const PREFIX = { goals: 'goal', milestones: 'ms', pursuits: 'pur', weekTargets: 'wt', blocks: 'item' };
 
+const stripPrivate = ({ completion: _completion, ...rest }) => rest;
 export const planOf = (s) => ({ goals: (s.goals ?? []).filter((g) => g.kind === 'outcome'), milestones: s.milestones ?? [], pursuits: s.pursuits ?? [],
-  weekTargets: s.weekTargets ?? [], blocks: (s.items ?? []).filter((i) => i.pursuitId) });
+  weekTargets: s.weekTargets ?? [], blocks: (s.items ?? []).filter((i) => i.pursuitId).map(stripPrivate) });
 
 export const planCtx = (s) => {
   const free = availabilityOf(s.availability ?? [], DEFAULT_TEMPLATE);

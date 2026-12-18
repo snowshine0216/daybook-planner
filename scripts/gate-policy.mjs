@@ -68,7 +68,7 @@ export const gradeDetails = ({ files, parents, grade, ids, criteria = [] }) => {
   requireProof(ids.length && ids.every(j => rows.some(row => paths(row).includes(j + '/checks.json'))), 'Missing journey evidence');
   checkCriteria(rows, criteria, ids);
   if (criteria.length) checkRows(rows, criteria, ids);
-  if (task === 'TRUST') requireProof(criteria.length, 'Missing TRUST criterion registry');
+  if (task === 'TRUST' || task === 'REFLECT') requireProof(criteria.length, `Missing ${task} criterion registry`);
   return { task, id, commit };
 };
 

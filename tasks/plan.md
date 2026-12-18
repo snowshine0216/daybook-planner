@@ -41,6 +41,7 @@ Checkpoints with Snow (pause only for a one-way door or a scope change, otherwis
 | VFY | Enforce verification and independent grading | Every feature-map journey has a skill recipe and real browser test. Full verification requires every mapped journey. Task closure requires an independent PASS for the same clean revision, task and run. | Map parity and negative gate tests, full verification logs, screenshots, checks and independent verdict | M |
 | GATE | Automate both skills before publication | One local command runs full replay verification and a fresh read-only grader, then checks completion. Reject ungraded pushes, changes after grading and mixed grade/code commits. Preserve the grade-only commit. CI reruns the suite, validates grade provenance and waits for owner approval. | Negative and positive gate tests, clean full run, fresh grade, installed hook and active main rules. Inspect hosted jobs and owner approval separately after publication. | M |
 | TRUST | Agent trust loop hardening (C01–C15) | Register acceptance criteria and executed correction checks; add fast non-closing checks; enable no-emit JSDoc type checking and AST boundary rules; expand scheduling fuzzing, exact reference and targeted mutations; enforce cross-process writer contract and recovery; strengthen mobile framing and persistence journeys. | Full isolated `npm run verify`, mutation check, signed `TRUST` verdict covering D1–D7 and all 21 journeys. | L |
+| REFLECT | Daybook Reflect & completion summaries (R0–R12, `docs/spec-reflect.md`) | Optional completion summary on manual done, daily Reflect + 深入想一想 + contextual Chinese tips, customizable 九宫格, next-day experiment follow-up, weekly/monthly 阶段回顾, Recall search, strict privacy exclusion, seeded fuzzing, bounded state models, targeted mutations, desktop/mobile J19 & J20. | Full isolated `npm run verify`, mutation check, signed `REFLECT` verdict covering V1–V10 and all 23 journeys (J0–J20). | L |
 
 ## Acceptance criteria registry
 
@@ -53,3 +54,13 @@ Checkpoints with Snow (pause only for a one-way door or a scope change, otherwis
 | TRUST | D5 | e2e | Real UI and storage journeys verify mobile calendar framing, title containment and restart persistence |
 | TRUST | D6 | typecheck+unit | Vanilla ESM no-emit checkJs and runtime boundary validation pass without build steps |
 | TRUST | D7 | unit+mutate | Correction ledger requires executed checks and targeted mutations are detected |
+| REFLECT | V1 | unit+gate | Accepted REFLECT criterion registry and check inventory match run and grade; empty or reduced registries are blocked |
+| REFLECT | V2 | rules+typecheck+unit | Pure reflect transitions accept explicit dates/inputs; rules, checkJs and storage shape validation pass while rejecting malformed shapes |
+| REFLECT | V3 | unit | Seeded fuzzing (400+ cases) over task completion, skip, edit, clear, reopen, copy, recur and delete matches independent per-occurrence reference |
+| REFLECT | V4 | unit | Seeded fuzzing (400+ cases) over reflection partial saves, switches, grid customization and Unicode/HTML/boundary text preserves sibling sections |
+| REFLECT | V5 | unit | Seeded calendar/date tests (400+ cases) across leap day, month end, ISO year end and DST match independent calendar reference with no rollover |
+| REFLECT | V6 | unit | Bounded state models for completion, two-tab reflection saves and practice follow-up exhaust finite bounds, catch planted counterexamples, and replay races on real store |
+| REFLECT | V7 | unit+e2e | Unique synthetic markers in every private field survive on disk and stay absent from plan JSON, Markdown export, AI prompts, briefs and traces (sharing off and on) |
+| REFLECT | V8 | e2e | Real desktop (1440px) and mobile (390px) journeys J19 and J20 cover completion through next-day check, 九宫格, period lessons, Recall, reload, keyboard focus and privacy without regressing J0–J18 |
+| REFLECT | V9 | unit+mutate | Targeted Reflect mutations fail their intended assertions while unmodified controls pass |
+| REFLECT | V10 | unit+gate | Full verification logs, exact checks, browser screenshots and signed independent grade agree on REFLECT candidate |

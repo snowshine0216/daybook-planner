@@ -17,6 +17,7 @@
     "js/lib/time.js",
     "js/lib/dates.js",
     "js/lib/dates-check.js",
+    "js/lib/reflect-shapes.js",
     "js/lib/availability.js",
     "js/lib/schedule-blocks.js",
     "js/lib/schedule-input.js",
