@@ -20,8 +20,9 @@ const map = readFileSync(join(ROOT, 'verification/feature-map.md'), 'utf8');
 const required = journeysForTask(map);
 const taskJourneys = task ? journeysForTask(map, task) : [];
 const unitResultsFile = join(runDir, 'unit-results.json');
+const ruleFile = join(runDir, 'rule-results.json');
 const STEPS = [
-  ['rules', 'node', ['scripts/check-rules.mjs']],
+  ['rules', 'node', ['scripts/check-rules.mjs'], { DAYBOOK_RULE_RESULTS: ruleFile }],
   ['typecheck', join(ROOT, 'node_modules/.bin/tsc'), ['--noEmit']],
   ['unit', 'node', [
     '--test', '--test-reporter=spec', '--test-reporter-destination=stdout',
@@ -52,6 +53,7 @@ const corrections = verifyCorrections({
   registry: JSON.parse(readFileSync(join(ROOT, 'verification/correction-checks.json'), 'utf8')),
   unitResults,
   verdict: prelim,
+  executedRules: existsSync(ruleFile) ? JSON.parse(readFileSync(ruleFile, 'utf8')) : [],
   rulesPassed: steps.some((s) => s.name === 'rules' && s.ok),
 });
 const verdict = buildVerdict(steps, journeyChecks, {

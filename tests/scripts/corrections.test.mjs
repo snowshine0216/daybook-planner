@@ -17,13 +17,13 @@ const goodVerdict = { journeys: { J15: { ok: true, checks: 10 } } };
 test('parseCorrectionIds reads every C-row from verification/corrections.md', () => {
   assert.deepEqual(parseCorrectionIds(sampleLedger), ['C1', 'C2']);
   const realIds = parseCorrectionIds(readFileSync('verification/corrections.md', 'utf8'));
-  assert.deepEqual(realIds, ['C1', 'C2', 'C3', 'C4', 'C5', 'C6', 'C7', 'C8']);
+  assert.deepEqual(realIds, Array.from({ length: 16 }, (_, i) => 'C' + (i + 1)));
 });
 
 test('verifyCorrections passes when every ledger row has executed passing checks (C02)', () => {
   const res = verifyCorrections({
     ledgerIds: ['C1', 'C2'], registry: sampleRegistry,
-    unitResults: goodUnits, verdict: goodVerdict, rulesPassed: true,
+    unitResults: goodUnits, verdict: goodVerdict, rulesPassed: true, executedRules: ['docs-placement'],
   });
   assert.equal(res.ok, true);
   assert.deepEqual(res.problems, []);
@@ -34,7 +34,7 @@ test('verifyCorrections rejects skipped or failed unit tests (C02)', () => {
   const skipped = verifyCorrections({
     ledgerIds: ['C1', 'C2'], registry: sampleRegistry,
     unitResults: [{ file: 'tests/a.test.mjs', name: 'check a', status: 'skipped' }, goodUnits[1]],
-    verdict: goodVerdict, rulesPassed: true,
+    verdict: goodVerdict, rulesPassed: true, executedRules: ['docs-placement'],
   });
   assert.equal(skipped.ok, false);
   assert.ok(skipped.problems.some((p) => p.includes('C1') && p.includes('skipped')));
@@ -43,7 +43,7 @@ test('verifyCorrections rejects skipped or failed unit tests (C02)', () => {
 test('verifyCorrections rejects unlinked ledger rows, failing rules and failed journeys (C02)', () => {
   const missing = verifyCorrections({
     ledgerIds: ['C1', 'C2', 'C3'], registry: sampleRegistry,
-    unitResults: goodUnits, verdict: goodVerdict, rulesPassed: true,
+    unitResults: goodUnits, verdict: goodVerdict, rulesPassed: true, executedRules: ['docs-placement'],
   });
   assert.equal(missing.ok, false);
   assert.ok(missing.problems.some((p) => p.includes('C3')));

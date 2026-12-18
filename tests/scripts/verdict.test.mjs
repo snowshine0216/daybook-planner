@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { buildVerdict } from '../../scripts/verdict.mjs';
 
 const meta = { runId: 'r1', commit: 'abc', dirty: false, task: 'T0' };
-const ok = [{ name: 'rules', ok: true }, { name: 'unit', ok: true }, { name: 'e2e', ok: true }];
+const ok = ['rules','typecheck','unit','mutate','e2e'].map(name => ({ name, ok: true }));
 
 test('PASS only when every step and every journey check passed', () => {
   const v = buildVerdict(ok, { J0: [{ name: 'a', ok: true }] }, meta);
@@ -12,7 +12,7 @@ test('PASS only when every step and every journey check passed', () => {
 });
 
 test('a failed step or check makes it FAIL and names what failed', () => {
-  const v = buildVerdict([...ok.slice(0, 2), { name: 'e2e', ok: false }], { J0: [{ name: 'a', ok: true }, { name: 'b', ok: false }] }, meta);
+  const v = buildVerdict([...ok.slice(0, -1), { name: 'e2e', ok: false }], { J0: [{ name: 'a', ok: true }, { name: 'b', ok: false }] }, meta);
   assert.equal(v.verdict, 'FAIL');
   assert.deepEqual(v.failed, ['step:e2e', 'J0:b']);
 });
@@ -32,7 +32,7 @@ test('a journey with zero checks is not proof (T0 grade D2)', () => {
 });
 
 test('every step must have run', () => {
-  assert.deepEqual(buildVerdict(ok.slice(0, 2), { J0: [{ name: 'a', ok: true }] }, meta).failed, ['step:e2e did not run']);
+  assert.deepEqual(buildVerdict(ok.slice(0, -1), { J0: [{ name: 'a', ok: true }] }, meta).failed, ['step:e2e did not run']);
 });
 
 test("the task's own journeys must be in the run, and a --grep run can't close a task", () => {
@@ -53,4 +53,14 @@ test('journeysForTask reads the Task column of verification/feature-map.md', asy
   const md = '| Id | Journey | Outcome | Task | Status |\n|---|---|---|---|---|\n| J0 | a | b | T0 | built |\n| J10 | c | d | T6 | planned |\n| J11 | e | f | T6 | planned |';
   assert.deepEqual(journeysForTask(md, 'T6'), ['J10', 'J11']);
   assert.deepEqual(journeysForTask(md, 'T2'), []);
+});
+
+test('full evidence requires one type check and one mutation run', () => {
+  const body = { J0: [{ name: 'test', ok: true }] };
+  for (const stage of ['typecheck', 'mutate']) {
+    const step = { name: stage, ok: true };
+    const without = ok.filter(s => s.name !== stage);
+    assert.equal(buildVerdict(without, body, { mode: 'full' }).verdict, 'FAIL');
+    assert.equal(buildVerdict([...ok, step], body, { mode: 'full' }).verdict, 'FAIL');
+  }
 });

@@ -10,7 +10,8 @@ export default async function* jsonTestReporter(source) {
   for await (const event of source) {
     if (event.type !== 'test:pass' && event.type !== 'test:fail') continue;
     if (event.data.details?.type === 'suite') continue;
-    results.push({ file: toRel(event.data.file), name: event.data.name, status: statusOf(event) });
+    results.push({ file: toRel(event.data.file), name: event.data.name, status: statusOf(event),
+      ...(event.type === 'test:fail' ? { assertion: event.data.details?.error?.cause?.code === 'ERR_ASSERTION' } : {}) });
   }
   yield `${JSON.stringify(results, null, 2)}\n`;
 }

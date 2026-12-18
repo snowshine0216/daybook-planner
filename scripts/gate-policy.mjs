@@ -1,36 +1,25 @@
+import { checkRows, citesType, paths, rowId } from './grade-citations.mjs';
 import { verify } from 'node:crypto';
 
 export const requireProof = (ok, message) => { if (!ok) throw new Error(message); };
 
-const EVIDENCE_RE = {
-  rules: /rules\.log/,
-  typecheck: /typecheck\.log/,
-  unit: /unit\.log|unit-results\.json/,
-  mutate: /mutate\.log/,
-  e2e: /checks\.json|e2e\.log|playwright\.json/,
-  gate: /verdict\.json|gate|complete/,
-};
 const STEP_TYPES = new Set(['rules', 'typecheck', 'unit', 'mutate', 'e2e']);
-const escapeRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-const cellAt = (row, idx) => (row.split('|')[idx] ?? '').trim();
-const matchesCriterion = (cell, id) => new RegExp(`(?:^|[\\s\\[(])${escapeRe(id)}(?=$|[\\s\\]):—–-])`).test(cell);
 const typeTokens = (item) => (typeof item === 'string' || !item?.evidenceType ? [] : item.evidenceType.split('+').map((t) => t.trim()).filter(Boolean));
 
-const checkEvidenceType = (row, cid, tokens) => {
-  const evidence = cellAt(row, 3);
+const checkEvidenceType = (row, cid, tokens, ids) => {
   for (const tok of tokens) {
-    const re = EVIDENCE_RE[tok];
-    if (re) requireProof(re.test(evidence), `Evidence for ${cid} must cite ${tok}`);
+    requireProof(citesType(row, tok, ids), `Evidence for ${cid} must cite ${tok}`);
   }
 };
 
-const checkCriteria = (rows, criteria) => {
+const checkCriteria = (rows, criteria, ids) => {
   for (const item of criteria) {
     const cid = typeof item === 'string' ? item : item.id;
-    const hits = rows.filter((row) => matchesCriterion(cellAt(row, 1), cid));
+    requireProof(typeof item === 'string' || typeTokens(item).length, 'Missing evidence types for ' + cid);
+    const hits = rows.filter((row) => rowId(row) === cid);
     requireProof(hits.length > 0, `Missing required criterion: ${cid}`);
     requireProof(hits.length === 1, `Duplicate criterion: ${cid}`);
-    checkEvidenceType(hits[0], cid, typeTokens(item));
+    checkEvidenceType(hits[0], cid, typeTokens(item), ids);
   }
 };
 
@@ -45,7 +34,7 @@ export const checkCriteriaSteps = (criteria, steps = []) => {
 };
 
 export const requiredStepLogs = (criteria) => [...new Set([
-  'rules', 'unit', 'e2e',
+  'rules', 'typecheck', 'unit', 'mutate', 'e2e',
   ...criteria.flatMap(typeTokens).filter((t) => STEP_TYPES.has(t)),
 ])];
 
@@ -65,8 +54,10 @@ export const gradeDetails = ({ files, parents, grade, ids, criteria = [] }) => {
   requireProof(parents.length === 1 && parents[0] === commit, 'Grade must follow its exact implementation commit');
   const rows = grade.split('\n').filter(line => line.startsWith('|')).slice(2);
   requireProof(rows.length && rows.every(row => /^\|[^|]+\| MET \|\s*[^\s|].*\|$/.test(row)), 'Unmet or missing criteria');
-  requireProof(ids.length && ids.every(j => rows.some(row => row.includes(j + '/checks.json'))), 'Missing journey evidence');
-  checkCriteria(rows, criteria);
+  requireProof(ids.length && ids.every(j => rows.some(row => paths(row).includes(j + '/checks.json'))), 'Missing journey evidence');
+  checkCriteria(rows, criteria, ids);
+  if (criteria.length) checkRows(rows, criteria, ids);
+  if (task === 'TRUST') requireProof(criteria.length, 'Missing TRUST criterion registry');
   return { task, id, commit };
 };
 

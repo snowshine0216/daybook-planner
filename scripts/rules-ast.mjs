@@ -1,17 +1,24 @@
 // Syntax-aware AST checks for Daybook boundaries (C06, D2). Uses TypeScript's parser (zero emit).
 import ts from 'typescript';
+import { resolveAlias, clockReference } from './rule-aliases.mjs';
 
 const PROVIDER_RE = /aliyuncs\.com|deepseek\.com|openai\.com|anthropic\.com|generativelanguage\.googleapis|DASHSCOPE_(API_KEY|BASE_URL)|DEEPSEEK_API_KEY/i;
 const IMPURE_GLOBALS = new Set(['console', 'fetch', 'document', 'window', 'localStorage', 'sessionStorage', 'XMLHttpRequest', 'WebSocket']);
 const IMPURE_IMPORT_RE = /^node:|(^|\/)(io|app|views|server)\//;
 const PROTO_IMPORT_RE = /(^|\/)prototype(\/|$)/;
 
-const foldString = (node) => {
+const foldString = (value, depth = 0) => {
+  if (depth > 12) return null;
+  const node = resolveAlias(value);
   if (!node) return null;
   if (ts.isStringLiteral(node) || ts.isNoSubstitutionTemplateLiteral(node)) return node.text;
-  if (ts.isTemplateExpression(node)) return [node.head.text, ...node.templateSpans.map((s) => s.literal.text)].join('');
+  if (ts.isTemplateExpression(node)) {
+    const parts = node.templateSpans.map(s => foldString(s.expression, depth + 1));
+    if (parts.includes(null)) return null;
+    return node.head.text + node.templateSpans.map((s, i) => parts[i] + s.literal.text).join('');
+  }
   if (ts.isBinaryExpression(node) && node.operatorToken.kind === ts.SyntaxKind.PlusToken) {
-    const [l, r] = [foldString(node.left), foldString(node.right)];
+    const [l, r] = [foldString(node.left, depth + 1), foldString(node.right, depth + 1)];
     return l !== null && r !== null ? l + r : null;
   }
   return null;
@@ -19,10 +26,10 @@ const foldString = (node) => {
 
 const importSpecifier = (node) => {
   if ((ts.isImportDeclaration(node) || ts.isExportDeclaration(node)) && node.moduleSpecifier) return foldString(node.moduleSpecifier);
-  if (ts.isCallExpression(node) && node.arguments.length === 1) {
+  if (ts.isCallExpression(node) && node.arguments.length >= 1) {
     const isDyn = node.expression.kind === ts.SyntaxKind.ImportKeyword;
     const isReq = ts.isIdentifier(node.expression) && node.expression.text === 'require';
-    if (isDyn || isReq) return foldString(node.arguments[0]);
+    if (isDyn || isReq) return foldString(node.arguments[0]) ?? '<unresolved>';
   }
   return null;
 };
@@ -38,6 +45,7 @@ const isBareRef = (node) => {
 };
 
 const isImpureNode = (node) => {
+  if (clockReference(node, foldString)) return true;
   if (ts.isIdentifier(node) && IMPURE_GLOBALS.has(node.text) && isBareRef(node)) return true;
   if (ts.isPropertyAccessExpression(node)) {
     const obj = ts.isIdentifier(node.expression) ? node.expression.text : '';
@@ -87,7 +95,7 @@ const visitSource = (sf, path, lines, opts, lineOffset = 0) => {
   const walk = (node) => {
     const spec = importSpecifier(node);
     if (spec && PROTO_IMPORT_RE.test(spec)) out.push(makeHit('prototype-import', path, lines, sf, node.getStart(sf), lineOffset));
-    if (opts.checkImpure && ((spec && IMPURE_IMPORT_RE.test(spec)) || isImpureNode(node))) {
+    if (opts.checkImpure && (spec === '<unresolved>' || (spec && IMPURE_IMPORT_RE.test(spec)) || isImpureNode(node))) {
       out.push(makeHit('impure-lib', path, lines, sf, node.getStart(sf), lineOffset));
     }
     if (opts.checkProvider && isProviderNode(node, opts)) {

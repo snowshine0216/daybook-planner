@@ -18,13 +18,17 @@ const checkCorrections = run => {
     registry: JSON.parse(read('verification/correction-checks.json')),
     unitResults: json('unit-results.json'),
     verdict: run,
+    executedRules: json('rule-results.json'),
     rulesPassed: run.steps?.some(s => s.name === 'rules' && s.ok),
   });
   requireProof(res.ok, 'Unverified corrections: ' + res.problems.join('; '));
 };
 
 const checkEvidence = (run, criteria) => {
-  requireProof(run.mode !== 'fast', 'Fast check cannot substitute for full verification');
+  requireProof(run.mode === 'full', 'Fast check cannot substitute for full verification');
+  const expected = requiredStepLogs(criteria);
+  requireProof(run.steps.length === expected.length && expected.every(name =>
+    run.steps.filter(s => s.name === name && s.ok === true).length === 1), 'Incomplete or duplicate steps');
   const checks = Object.fromEntries(ids.map(j => [j, json(j + '/checks.json')]));
   const proof = buildVerdict(run.steps, checks, { grep: run.grep, mode: run.mode }, ids);
   requireProof(proof.verdict === 'PASS', 'Missing or failing steps or checks');
