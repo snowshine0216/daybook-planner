@@ -55,18 +55,15 @@ test('R7/R8: prompts cover all 5 groups and 9-cell grid preserves historical lab
 test('R9/R10: periodExperiments separates unanswered from not-tried; Recall finds user text without canned tips', () => {
   const r1 = patchReviewSection(null, periodRange('day', '2026-12-14'), 'experiment', createExperiment({ text: '动作A', sourceDate: '2026-12-14' }, NOW), NOW);
   const r2 = patchReviewSection(null, periodRange('day', '2026-12-15'), 'experiment', createExperiment({ text: '动作B', sourceDate: '2026-12-15' }, NOW), NOW);
-  const r3 = recordFollowup(null, periodRange('day', '2026-12-16'), dueExperimentFor([r2], '2026-12-16'), { outcome: 'not-tried', note: '忙忘了' }, NOW);
+  const due16 = dueExperimentFor([r2], '2026-12-16');
+  assert.ok(due16);
+  const r3 = recordFollowup(null, periodRange('day', '2026-12-16'), due16, { outcome: 'not-tried', note: '忙忘了' }, NOW);
   const wk = periodRange('week', '2026-12-16');
   const list = periodExperiments([r1, r2, r3], wk);
-  assert.equal(list.length, 2);
-  assert.equal(list[0].outcome, null);
-  assert.equal(list[1].outcome, 'not-tried');
+  assert.deepEqual(list.map((e) => e.outcome), [null, 'not-tried']);
   const prevWk = patchReviewSection(null, periodRange('week', '2026-12-09'), 'retro', { nextMethod: '下周先写假设' }, NOW);
   assert.equal(previousPeriodMethod([prevWk], wk).nextMethod, '下周先写假设');
-
-  const gridDay = patchReviewSection(null, periodRange('day', '2026-12-18'), 'grid', {
-    cells: updateGridCell(null, DEFAULT_GRID_CELLS, 'c4', { text: '独一无二九宫格暗号' }),
-  }, NOW);
+  const gridDay = patchReviewSection(null, periodRange('day', '2026-12-18'), 'grid', { cells: updateGridCell(null, DEFAULT_GRID_CELLS, 'c4', { text: '独一无二九宫格暗号' }) }, NOW);
   const hits = recall('独一无二九宫格暗号', { items: [], notes: [], reviews: [gridDay] });
   assert.equal(hits.length, 1);
   assert.equal(hits[0].reflectMode, 'grid');

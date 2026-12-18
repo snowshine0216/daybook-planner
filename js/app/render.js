@@ -25,11 +25,11 @@ import { completedSummariesIn } from '../lib/completion.js';
 import { completionSheetView } from '../views/completion.js';
 import { dueExperimentFor, periodExperiments, previousPeriodMethod, weeklyLessonsInMonth } from '../lib/practice.js';
 import { gridTemplateFrom } from '../lib/reflect-grid.js';
-import { keyOf } from '../lib/dates.js';
+import { toKey } from '../lib/dates.js';
 
 const localDateOf = (iso) => {
   const d = new Date(iso);
-  return Number.isNaN(d.getTime()) ? null : keyOf(d);
+  return Number.isNaN(d.getTime()) ? null : toKey(d);
 };
 
 export const reviewRange = (s) => periodRange(s.reviewKind, s.cursor);

@@ -25,5 +25,7 @@ Start with [Launch and Doctor](../SKILL.md). Use a fresh call per row. Each reci
 | [Schedule recurring work in free time](free-time.md) | `.claude/skills/verify-daybook/journey.sh J16` | V2-2, V2-3, C7 |
 | [Browse the month](month.md) | `.claude/skills/verify-daybook/journey.sh J17` | VFY |
 | [Reflect and recall](review.md) | `.claude/skills/verify-daybook/journey.sh J18` | VFY |
+| [Daily completion summary and Reflect](reflect-daily.md) | `.claude/skills/verify-daybook/journey.sh J19` | REFLECT |
+| [Nine-cell grid, period review, conflict and privacy](reflect-grid-retro.md) | `.claude/skills/verify-daybook/journey.sh J20` | REFLECT |
 
 Maintain these recipes alongside [the full journey matrix](../../../../verification/feature-map.md), which maps task IDs to required checks and covers other paths such as Coach, roadmap generation, recurring schedules and Settings. Record the journey, entry point, command, evidence path and any untested paths in the report.

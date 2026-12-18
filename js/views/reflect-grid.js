@@ -14,7 +14,7 @@ const gridTile = (cell, idx, selectedId) => `<button type="button" class="jg-til
   <span class="jg-ex">${esc(excerpt(cell.text))}</span>
 </button>`;
 
-const standardEditor = (range, cell) => `<details class="rf-deeper jg-std">
+const standardEditor = (range, cell) => `<details class="rf-deeper jg-std"${cell.custom ? ' open' : ''}>
   <summary>对标 · 自定义这一格的标准</summary>
   <div class="jg-starters">${STANDARD_STARTERS.map((st) => `<button type="button" class="chip-btn" data-action="grid-starter" data-cell="${esc(cell.id)}" data-title="${esc(st.title)}" data-prompt="${esc(st.prompt)}">${esc(st.title)}</button>`).join('')}</div>
   <label for="jg-title-${esc(range.id)}-${esc(cell.id)}">格子标题</label>

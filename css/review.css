@@ -93,6 +93,8 @@
 
 /* Reflect templates, 九宫格, 阶段回顾, completion summaries and Day practice cue */
 .cap-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.cap-head .link { white-space: nowrap; flex-shrink: 0; }
+.sched-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
 .practice-cue {
   display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap;
   background: var(--panel); border: 1px solid var(--line); border-left: 3px solid var(--accent);
@@ -114,6 +116,7 @@
 .rf-q { margin: 0; font-weight: 700; font-size: 14px; }
 .rf-outcomes { display: flex; flex-wrap: wrap; gap: 8px; }
 .rf-choice { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border: 1px solid var(--line); border-radius: 999px; cursor: pointer; font-size: 14px; background: var(--bg); }
+.rf-choice input[type=radio], .rf-remind input[type=checkbox] { width: 18px; height: 18px; min-height: 0; margin: 0; flex: 0 0 auto; accent-color: var(--accent); }
 .rf-choice:has(input:checked) { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, var(--panel)); font-weight: 700; }
 .rf-sub { font-weight: 400; color: var(--muted); font-size: 13px; display: block; margin-top: 2px; }
 .rf-picker { display: grid; gap: 6px; font-size: 14px; }
@@ -121,7 +124,7 @@
 .rf-ctx p { margin: 0; overflow-wrap: anywhere; }
 .rf-promise, .rf-deeper { border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; background: var(--bg); display: grid; gap: 10px; }
 .rf-promise summary, .rf-deeper summary { cursor: pointer; font-weight: 700; font-size: 14px; }
-.rf-remind { display: flex; align-items: flex-start; gap: 8px; font-size: 14px; cursor: pointer; }
+.rf-remind { display: inline-flex; align-items: center; gap: 8px; font-size: 14px; cursor: pointer; width: fit-content; }
 .rf-tip-box { border: 1px dashed var(--accent); border-radius: 8px; padding: 12px; background: color-mix(in srgb, var(--accent) 5%, var(--panel)); display: grid; gap: 10px; }
 .rf-tip-groups { display: flex; flex-wrap: wrap; gap: 6px; }
 .rf-tip-groups .chip-btn.active { background: var(--ink); color: var(--bg); border-color: var(--ink); }
