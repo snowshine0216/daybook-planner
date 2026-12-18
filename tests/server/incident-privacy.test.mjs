@@ -56,3 +56,41 @@ test('promotion cannot reach protected fixture directories through a directory l
     assert.deepEqual(fs.readdirSync(gold), []);
   } finally { fs.rmSync(dir, { recursive: true, force: true }); }
 });
+
+const runTraceCli = async (cases) => {
+  const { mkdtempSync, mkdirSync, writeFileSync, existsSync, rmSync } = await import('node:fs');
+  const { join } = await import('node:path');
+  const { tmpdir } = await import('node:os');
+  const { spawnSync } = await import('node:child_process');
+  const dir = mkdtempSync(join(tmpdir(), 'daybook-cli-safe-'));
+  const [traces, out] = [join(dir, 'traces'), join(dir, 'out')];
+  mkdirSync(traces);
+  try {
+    for (const [id, line, code] of cases) {
+      writeFileSync(join(traces, 'synthetic.jsonl'), `${line}\n`);
+      const r = spawnSync(process.execPath, ['scripts/trace-to-test.mjs', id, '--trace-dir', traces, '--out-dir', out], { encoding: 'utf8', env: { PATH: process.env.PATH, DAYBOOK_INCIDENT_CAPTURE: '1' } });
+      assert.notEqual(r.status, 0, id);
+      assert.equal(r.stdout.includes(marker) || r.stderr.includes(marker), false, id);
+      assert.match(r.stderr, code, id);
+    }
+    assert.equal(existsSync(out), false);
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+};
+
+test('trace-to-test CLI redacts malformed JSONL, request and response inputs with safe reason codes', async () => {
+  const base = { type: 'trace', id: 'bad', job: 'schedule.propose', request: { messages: [{ role: 'user', content: '{}' }] }, response: { text: marker }, outcome: { validator: { ok: false, codes: ['shape'] } } };
+  await runTraceCli([
+    ['bad', JSON.stringify(base), /invalid_response_json/],
+    ['bad-req', JSON.stringify({ ...base, id: 'bad-req', request: { messages: [{ role: 'user', content: marker }] }, response: { text: '{"blocks":[]}' } }), /invalid_request_json/],
+    ['torn', `{"request":"${marker}",`, /corrupt_trace_jsonl/],
+  ]);
+});
+
+test('incident fixture envelope rejects extra sibling wrapper fields', async () => {
+  const { incidentFixtureId, parseIncidentEnvelope } = await import('../../scripts/incident-trace.mjs');
+  const cleanInput = { ...input, availability: { weekday: [[9, 12]], weekend: [] } };
+  const incident = sanitizeScheduleIncident({ input: cleanInput, proposal, expectedViolation: 'recurring_duplicate' });
+  const id = incidentFixtureId(incident);
+  assert.deepEqual(parseIncidentEnvelope({ id, incident }), { id, incident });
+  assert.throws(() => parseIncidentEnvelope({ id, incident, rawTranscript: marker }), /envelope/i);
+});

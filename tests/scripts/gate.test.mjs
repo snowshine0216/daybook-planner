@@ -46,6 +46,13 @@ test('criteriaForTask reads registered criterion IDs and evidence types from pla
   assert.deepEqual(criteriaForTask(md, 'GATE'), []);
 });
 
+test('criteriaForTask rejects malformed or truncated registry rows instead of silently dropping criteria', () => {
+  const truncated = ['## Acceptance criteria registry', '| Task | Criterion ID | Evidence type | Observable outcome |', '|---|---|---|---|', '| TRUST | D1 | unit+gate | Bound criteria |', '| TRUST | D2 | rules+unit | Missing trailing pipe'].join('\n');
+  assert.throws(() => criteriaForTask(truncated, 'TRUST'), /Malformed acceptance criteria row/);
+  const duplicate = ['## Acceptance criteria registry', '| Task | Criterion ID | Evidence type | Observable outcome |', '|---|---|---|---|', '| TRUST | D1 | unit | First |', '| TRUST | D1 | unit | Second |'].join('\n');
+  assert.throws(() => criteriaForTask(duplicate, 'TRUST'), /Duplicate acceptance criterion/);
+});
+
 test('registered evidence types must be cited in criterion rows and backed by passing steps (D1/D7)', () => {
   const criteria = [{ id: 'D7', evidenceType: 'unit+mutate' }];
   const make = (ev) => ['Verdict: PASS', 'Task: TRUST', 'Run: ' + id, 'Commit: ' + commit, 'Independent: yes',

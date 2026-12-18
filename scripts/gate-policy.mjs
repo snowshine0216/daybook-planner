@@ -38,12 +38,23 @@ export const requiredStepLogs = (criteria) => [...new Set([
   ...criteria.flatMap(typeTokens).filter((t) => STEP_TYPES.has(t)),
 ])];
 
+const parseCriterionRow = (line) => {
+  requireProof(/^\|[^|]+\|[^|]+\|[^|]+\|[^|]+\|\s*$/.test(line), `Malformed acceptance criteria row: ${line}`);
+  const cells = line.trim().slice(1, -1).split('|').map((c) => c.trim());
+  requireProof(cells.length === 4 && cells.every(Boolean) && /^[A-Za-z0-9._-]+$/.test(cells[1]), `Malformed acceptance criteria row: ${line}`);
+  return { task: cells[0], id: cells[1], evidenceType: cells[2], outcome: cells[3] };
+};
+
 export const criteriaForTask = (markdown, task) => {
   const section = markdown.split(/^## Acceptance criteria registry\s*$/m)[1] ?? '';
   const body = section.split(/^## /m)[0] ?? '';
-  return body.split('\n').map((l) => l.split('|').map((c) => c.trim()))
-    .filter((c) => c.length >= 6 && c[1] === task && /^[A-Za-z0-9._-]+$/.test(c[2]))
-    .map((c) => ({ id: c[2], evidenceType: c[3], outcome: c[4] }));
+  const lines = body.split('\n').map((l) => l.trim()).filter(Boolean);
+  if (!lines.length) return [];
+  requireProof(lines.length >= 2 && /^\|[-:\s|]+\|$/.test(lines[1]), 'Malformed acceptance criteria table header');
+  const rows = lines.slice(2).map(parseCriterionRow).filter((r) => r.task === task)
+    .map(({ id, evidenceType, outcome }) => ({ id, evidenceType, outcome }));
+  requireProof(new Set(rows.map((r) => r.id)).size === rows.length, `Duplicate acceptance criterion for ${task}`);
+  return rows;
 };
 
 export const gradeDetails = ({ files, parents, grade, ids, criteria = [] }) => {

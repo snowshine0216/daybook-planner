@@ -64,3 +64,15 @@ test('full evidence requires one type check and one mutation run', () => {
     assert.equal(buildVerdict([...ok, step], body, { mode: 'full' }).verdict, 'FAIL');
   }
 });
+
+test('journey checks require literal boolean true and unique nonempty names (D7)', async () => {
+  const { verifyCorrections } = await import('../../scripts/corrections.mjs');
+  for (const bad of [[{ name: 'a', ok: 'false' }], [{ name: 'a', ok: 'skipped' }], [{ name: 'a', ok: 1 }], [{ name: ' ', ok: true }], [{ ok: true }], [{ name: 'a', ok: true }, { name: 'a', ok: true }]]) {
+    const v = buildVerdict(ok, { J13: bad }, { ...meta, mode: 'full' }, ['J13']);
+    assert.equal(v.verdict, 'FAIL', JSON.stringify(bad));
+    assert.equal(v.journeys.J13.ok, false, JSON.stringify(bad));
+    assert.equal(verifyCorrections({ ledgerIds: ['C20'], registry: { C20: { journeys: ['J13'] } }, verdict: v }).ok, false);
+  }
+  const forged = { journeys: { J13: { ok: 'false', checks: 1 } } };
+  assert.equal(verifyCorrections({ ledgerIds: ['C20'], registry: { C20: { journeys: ['J13'] } }, verdict: forged }).ok, false);
+});

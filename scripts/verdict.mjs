@@ -1,11 +1,20 @@
 // Pure verdict for a verify run (Rule 1: done = proven). Nothing proven, a partial run or a missing journey → FAIL.
 const STEPS = ['rules', 'typecheck', 'unit', 'mutate', 'e2e'];
 
-const journeySummary = (checks) => ({
-  ok: checks.length > 0 && checks.every((c) => c.ok),
-  checks: checks.length,
-  failed: checks.length ? checks.filter((c) => !c.ok).map((c) => c.name) : ['no checks recorded'],
-});
+const validName = (c) => typeof c?.name === 'string' && c.name.trim().length > 0;
+
+const journeySummary = (checks) => {
+  if (!Array.isArray(checks) || !checks.length) return { ok: false, checks: 0, failed: ['no checks recorded'] };
+  const names = checks.filter(validName).map((c) => c.name);
+  const dupes = names.filter((n, i) => names.indexOf(n) !== i);
+  const bad = checks.flatMap((c, i) => {
+    if (!validName(c)) return [`unnamed check #${i}`];
+    if (c.ok !== true) return [c.name];
+    return [];
+  });
+  const failed = [...bad, ...[...new Set(dupes)].map((n) => `duplicate check ${n}`)];
+  return { ok: failed.length === 0, checks: checks.length, failed };
+};
 
 const stepFailures = (steps) => [
   ...STEPS.filter((n) => !steps.some((s) => s.name === n)).map((n) => `step:${n} did not run`),

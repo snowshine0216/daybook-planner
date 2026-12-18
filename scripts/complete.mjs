@@ -34,13 +34,13 @@ const checkEvidence = (run, criteria) => {
   requireProof(proof.verdict === 'PASS', 'Missing or failing steps or checks');
   checkCriteriaSteps(criteria, run.steps);
   for (const j of ids) {
-    requireProof(run.journeys[j]?.ok && run.journeys[j].checks === checks[j].length, 'Inconsistent ' + j);
+    requireProof(run.journeys[j]?.ok === true && run.journeys[j].checks === checks[j].length, 'Inconsistent ' + j);
     requireProof(readdirSync(root + '/' + j).some(name => name.endsWith('.png')), 'Missing screenshots for ' + j);
   }
   const stats = json('playwright.json').stats;
   requireProof(stats.expected === ids.length && !stats.skipped && !stats.flaky && !stats.unexpected, 'Incomplete browser run');
   for (const step of requiredStepLogs(criteria)) requireProof(existsSync(root + '/' + step + '.log') && read(root + '/' + step + '.log').trim(), 'Missing log ' + step);
-  checkCorrections(run);
+  checkCorrections({ ...run, journeys: proof.journeys });
 };
 
 const complete = () => {

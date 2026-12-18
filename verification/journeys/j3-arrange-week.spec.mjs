@@ -33,6 +33,7 @@ const arrangeWeek = async (page, { shot, check }, label) => {
 
 // The second accept is a double click: it must still write the plan once (T5 grade B2).
 const acceptIt = async (page, { check }, n, dbl = false) => {
+  const tag = dbl ? 'second accept: ' : '';
   const button = page.getByRole('button', { name: /^Add \d+ blocks? to my week$/ });
   await (dbl ? button.dblclick() : button.click());
   await expect.poll(async () => (await planned(page)).length).toBe(n);
@@ -40,14 +41,14 @@ const acceptIt = async (page, { check }, n, dbl = false) => {
   const blocks = items.map(({ pursuitId, date, slot, hours }) => ({ pursuitId, date, slot, hours }));
   const placed = (id) => blocks.filter((b) => b.pursuitId === id).reduce((a, b) => a + b.hours, 0);
   const unscheduled = input.pursuits.map((p) => ({ pursuitId: p.id, hours: p.effortHours - placed(p.id) }));
-  check('accepted blocks are linked items (pursuitId, one planId)', items.every((i) => PURSUITS.some((p) => p.id === i.pursuitId)) && new Set(items.map((i) => i.planId)).size === 1, items);
+  check(`${tag}accepted blocks are linked items (pursuitId, one planId)`, items.every((i) => PURSUITS.some((p) => p.id === i.pursuitId)) && new Set(items.map((i) => i.planId)).size === 1, items);
   const own = llmViolations(validateSchedule(input, { blocks, unscheduled }));
-  check('the stored blocks pass every hard rule (no overlap with dinner, cap, free time, deadlines, sessions, no giving up)', own.length === 0, own);
-  check('nothing placed earlier today than the next hour', blocks.filter((b) => b.date === TODAY).every((b) => b.slot > NOW_HOUR), blocks);
+  check(`${tag}the stored blocks pass every hard rule (no overlap with dinner, cap, free time, deadlines, sessions, no giving up)`, own.length === 0, own);
+  check(`${tag}nothing placed earlier today than the next hour`, blocks.filter((b) => b.date === TODAY).every((b) => b.slot > NOW_HOUR), blocks);
   const on18 = blocks.filter((b) => b.date === '2026-12-18').reduce((a, b) => a + b.hours, 0);
-  check('the block planned earlier on 12-18 counts toward the cap', on18 + 2 <= CAP, { on18, earlier: 2, cap: CAP });
+  check(`${tag}the block planned earlier on 12-18 counts toward the cap`, on18 + 2 <= CAP, { on18, earlier: 2, cap: CAP });
   await page.waitForTimeout(300);
-  check('one plan written, once', (await planned(page)).length === n && new Set((await planned(page)).map((i) => i.planId)).size === 1, (await planned(page)).length);
+  check(`${tag}one plan written, once`, (await planned(page)).length === n && new Set((await planned(page)).map((i) => i.planId)).size === 1, (await planned(page)).length);
   return items;
 };
 
