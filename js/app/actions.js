@@ -1,5 +1,6 @@
 // Turns user intents into store writes. The store is the only side effect here.
 import { newItem, moveItem, toggleDone, deferItem, editItem, placementFor } from '../lib/model.js';
+import { setCompletion, clearCompletion as clearItemCompletion } from '../lib/completion.js';
 import { itemStartMin, formatDuration } from '../lib/time.js';
 import { newNote, editNote } from '../lib/notes.js';
 import { newGoal, toggleGoal } from '../lib/goals.js';
@@ -68,6 +69,40 @@ export const createActions = ({ getState, setState, getStore, toast, makeId, now
 
   const rec = createRecurrenceActions({ getState, put, remove, toast, makeId, now });
 
+  const toggle = async (id) => {
+    const i = find('items', id);
+    if (!i) return false;
+    const next = toggleDone(i, now());
+    const ok = await put('items', next);
+    if (!ok) return false;
+    if (next.status === 'done') setState({ completionPrompt: { id: next.id, draft: null, error: null, busy: false } });
+    else if (getState().completionPrompt?.id === next.id) setState({ completionPrompt: null });
+    return true;
+  };
+
+  const saveCompletion = async (id, fields) => {
+    const i = find('items', id);
+    if (!i) return false;
+    setState({ completionPrompt: { id, draft: fields, error: null, busy: true } });
+    const ok = await put('items', setCompletion(i, fields, now()));
+    if (!ok) {
+      setState({ completionPrompt: { id, draft: fields, error: '保存失败，已保留内容，请重试。', busy: false } });
+      return false;
+    }
+    setState({ completionPrompt: null });
+    toast('Completion summary saved.');
+    return true;
+  };
+
+  const clearCompletion = async (id) => {
+    const i = find('items', id);
+    if (!i) return false;
+    const ok = await put('items', clearItemCompletion(i, now()));
+    if (ok && getState().completionPrompt?.id === id) setState({ completionPrompt: null });
+    if (ok) toast('Completion summary cleared.');
+    return ok;
+  };
+
   return {
     put,
     putIf,
@@ -82,7 +117,10 @@ export const createActions = ({ getState, setState, getStore, toast, makeId, now
     materializeRecurrences: rec.materialize,
     saveTaskWithRepeat: rec.saveWithRepeat,
     deleteTaskWithScope: rec.deleteWithScope,
-    toggle: (id) => { const i = find('items', id); if (i) put('items', toggleDone(i, now())); },
+    toggle,
+    saveCompletion,
+    clearCompletion,
+    skipCompletion: () => setState({ completionPrompt: null }),
     saveItem: (id, patch) => { const i = find('items', id); if (i) put('items', editItem(i, patch, now())); },
     deleteItem: (id) => {
       const i = find('items', id);

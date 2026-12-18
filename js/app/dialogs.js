@@ -1,5 +1,6 @@
 // Edit and defer dialogs (static markup in index.html, filled here).
 import { CATEGORIES, DEFER_REASONS, deferTargets } from '../lib/model.js';
+import { hasCompletion } from '../lib/completion.js';
 import { DAY_MINUTES, MAX_DURATION, parseClock, formatMin, formatDuration, clampDurationMin, itemStartMin, itemDurationMin } from '../lib/time.js';
 import { formatShort } from '../lib/format.js';
 import { esc } from '../lib/html.js';
@@ -54,6 +55,20 @@ const readRepeat = () => {
 };
 const editScope = () => ($('#ed-scope-wrap').hidden || $('#ed-scope-one').checked ? 'one' : 'future');
 
+const fillCompletion = (it) => {
+  const showComp = it.status === 'done' || hasCompletion(it);
+  $('#ed-comp-wrap').hidden = !showComp;
+  $('#ed-comp-acc').value = it.completion?.accomplished ?? '';
+  $('#ed-comp-unf').value = it.completion?.unfinished ?? '';
+};
+
+const readCompletion = () => {
+  if ($('#ed-comp-wrap').hidden) return undefined;
+  const acc = $('#ed-comp-acc').value.trim();
+  const unf = $('#ed-comp-unf').value.trim();
+  return acc || unf ? { accomplished: acc, unfinished: unf, updatedAt: new Date().toISOString() } : null;
+};
+
 const armButton = (btn, label) => {
   if (btn.dataset.armed === '1') return true;
   btn.dataset.armed = '1';
@@ -81,6 +96,7 @@ export const createDialogs = ({ getState, actions }) => {
     syncDuration();
     $('#ed-cat').value = it.category;
     $('#ed-notes').value = it.notes ?? '';
+    fillCompletion(it);
     fillRepeat(seriesOf(it));
     $('#ed-history').innerHTML = historyHtml(it);
     $('#ed-defer').hidden = it.status === 'done';
@@ -113,10 +129,13 @@ export const createDialogs = ({ getState, actions }) => {
     const date = $('#ed-date').value || null;
     const startMin = date ? parseClock($('#ed-slot').value) : null;
     const durationMin = clampDurationMin(Number($('#ed-dur').value), startMin);
-    const patch = { title, date, startMin, durationMin, category: $('#ed-cat').value, notes: $('#ed-notes').value };
+    const comp = readCompletion();
+    const patch = { title, date, startMin, durationMin, category: $('#ed-cat').value, notes: $('#ed-notes').value, ...(comp !== undefined ? { completion: comp } : {}) };
     actions.saveTaskWithRepeat(editingId, patch, readRepeat(), editScope());
     $('#edit-dialog').close();
   };
+
+  $('#ed-comp-clear').addEventListener('click', () => { $('#ed-comp-acc').value = ''; $('#ed-comp-unf').value = ''; });
 
   $('#edit-form').addEventListener('submit', submitEdit);
   $('#ed-slot').addEventListener('input', syncDuration);

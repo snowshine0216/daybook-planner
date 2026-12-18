@@ -61,6 +61,8 @@ export const bindEvents = ({ getState, setState, actions, dialogs, plan, ai, cop
 
   const handlers = {
     toggle: (d) => actions.toggle(d.id),
+    'comp-skip': () => actions.skipCompletion(),
+    'comp-clear': (d) => actions.clearCompletion(d.id),
     edit: (d) => dialogs.openEdit(d.id),
     defer: (d) => dialogs.openDefer(d.id),
     duplicate: (d) => actions.duplicateItem(d.id),
@@ -110,6 +112,7 @@ export const bindEvents = ({ getState, setState, actions, dialogs, plan, ai, cop
       actions.quickAdd(input.value, value(f, 'target') === 'inbox' ? null : targetDate());
       input.value = '';
     },
+    'completion-form': (f) => actions.saveCompletion(f.dataset.id, { accomplished: value(f, 'accomplished'), unfinished: value(f, 'unfinished') }),
     capture: (f) => {
       const input = f.elements.namedItem('text');
       const mood = Number(value(f, 'mood')) || null;

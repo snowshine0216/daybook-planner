@@ -80,3 +80,23 @@ body.is-dragging, body.is-dragging * { cursor: grabbing !important; user-select:
 .card:hover .resize::before, .resizing .resize::before { opacity: 1; }
 @media (hover: none) { .resize::before { opacity: .7; } }
 body.is-resizing, body.is-resizing * { cursor: ns-resize !important; user-select: none; -webkit-user-select: none; }
+
+/* Non-blocking task completion summary sheet (R2) */
+.comp-sheet {
+  position: fixed; right: 16px; bottom: 16px; z-index: 900; width: min(420px, calc(100vw - 24px));
+  background: var(--panel); border: 1px solid var(--ink); border-top: 3px solid var(--accent);
+  border-radius: var(--radius); box-shadow: 0 12px 32px rgb(0 0 0 / .16); padding: 14px;
+}
+.comp-sheet[hidden] { display: none; }
+.comp-card { display: grid; gap: 8px; }
+.comp-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
+.comp-kicker { margin: 0; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: var(--accent); }
+.comp-title { margin: 2px 0 0; font-size: 15px; font-weight: 700; overflow-wrap: anywhere; }
+.comp-hint { margin: 0; font-size: 12px; color: var(--muted); }
+.comp-card label { font-size: 13px; font-weight: 600; }
+.comp-card textarea { width: 100%; font: inherit; font-size: 14px; padding: 7px 9px; border: 1px solid var(--line); border-radius: 7px; background: var(--bg); color: var(--ink); resize: vertical; }
+.comp-acts { display: flex; gap: 8px; align-items: center; }
+.comp-err { margin: 0; font-size: 13px; color: var(--accent); font-weight: 600; }
+.ed-comp { display: grid; gap: 6px; border: 1px solid var(--line); border-radius: 8px; padding: 10px; margin: 4px 0; }
+.ed-comp legend { font-size: 13px; font-weight: 700; display: flex; gap: 8px; align-items: center; }
+@media (max-width: 520px) { .comp-sheet { left: 12px; right: 12px; bottom: 12px; width: auto; } }

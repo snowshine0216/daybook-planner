@@ -1,7 +1,7 @@
 // Review view: summary of a day/week/month, reflection, Claude's read, recall.
 import { esc } from '../lib/html.js';
 import { formatShort, formatTime, capitalize } from '../lib/format.js';
-import { figures, seriesChart, categoryBars, listBlock, deferBlock } from './review-parts.js';
+import { figures, seriesChart, categoryBars, listBlock, deferBlock, completionListBlock } from './review-parts.js';
 import { noteList } from './thoughts.js';
 
 const periodSwitch = (kind) => `<div class="seg" role="group" aria-label="Review period">${['day', 'week', 'month']
@@ -66,6 +66,7 @@ export const reviewView = (m) => `<div class="rv">
     ${deferBlock(m.stats)}
     ${listBlock('Still open', m.stats.openItems, 'Nothing left open.')}
   </div>
+  ${completionListBlock(m.completedSummaries ?? [])}
   <div class="rv-two">
     ${reflectForm(m.range, m.review)}
     ${m.aiAvailable ? aiBlock(m.ai, m.range, m.review) : ''}

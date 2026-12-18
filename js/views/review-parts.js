@@ -53,6 +53,16 @@ const taskLine = (i) => `<li><button type="button" class="link" data-action="edi
 export const listBlock = (title, list, empty) => `<section class="rv-list"><h2>${title} <span class="count">${list.length}</span></h2>
   ${list.length ? `<ul>${list.slice(0, 30).map(taskLine).join('')}</ul>` : `<p class="empty">${empty}</p>`}</section>`;
 
+const compEntry = ({ item, completedDate, fallback }) => `<li class="rv-comp-row">
+  <div class="rv-comp-top"><button type="button" class="link" data-action="edit" data-id="${esc(item.id)}">${esc(item.title)}</button>
+  <span class="when">${esc(formatShort(completedDate))}${fallback ? ' · 按计划日期' : ''}</span></div>
+  ${item.completion?.accomplished ? `<p class="rv-comp-line"><b>做了什么：</b>${esc(item.completion.accomplished)}</p>` : ''}
+  ${item.completion?.unfinished ? `<p class="rv-comp-line unf"><b>还没完成：</b>${esc(item.completion.unfinished)}</p>` : ''}
+</li>`;
+
+export const completionListBlock = (entries) => `<section class="rv-list rv-comp"><h2>完成记录 <span class="count">${entries.length}</span></h2>
+  ${entries.length ? `<ul>${entries.slice(0, 30).map(compEntry).join('')}</ul>` : '<p class="empty">这一阶段还没有写完成记录。</p>'}</section>`;
+
 export const deferBlock = (s) => {
   const max = Math.max(1, ...s.reasons.map((r) => r.count));
   const reasons = s.reasons.map((r) => `<div class="reason"><span class="rl">${esc(r.reason)}</span><span class="rtrack"><span style="width:${pct(r.count, max)}%"></span></span><span class="rcount">${r.count}</span></div>`).join('');

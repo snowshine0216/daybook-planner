@@ -52,7 +52,7 @@ const initialState = () => ({
   store: { kind: 'connecting', note: 'Opening your planner…' },
   noteQuery: '', noteTag: '', noteKind: '', noteLink: '', recallQuery: '',
   ovQuery: '', ovStatus: 'open', ovGoal: '', ovWhen: '',
-  editingNote: null, ai: null, aiAvailable: false, readOnly: false,
+  editingNote: null, completionPrompt: null, ai: null, aiAvailable: false, readOnly: false,
 });
 
 const createToast = (el) => {
@@ -83,11 +83,21 @@ const createToast = (el) => {
     sel.value = [...sel.options].some((o) => o.value === keep) ? keep : '';
   };
 
+  const paintCompletion = (html) => {
+    const el = $('#completion-sheet');
+    if (!el) return;
+    const cd = captureDrafts(el);
+    el.innerHTML = html;
+    el.hidden = !html;
+    if (html) restoreDrafts(el, cd);
+  };
+
   const paint = () => {
     const out = renderApp(state);
     const drafts = captureDrafts(viewEl);
     replaceView(viewEl, out.view);
     restoreDrafts(viewEl, drafts);
+    paintCompletion(out.completion);
     $('#side-lists').innerHTML = out.side;
     $('#foot').innerHTML = out.foot;
     fillCapLink(out.capLinks);

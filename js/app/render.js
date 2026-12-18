@@ -21,6 +21,14 @@ import { briefsFor } from '../lib/briefs.js';
 import { currentChat } from './coach-actions.js';
 import { roadmapCtx } from './roadmap-actions.js';
 import { sideLists, footView, loadingView } from '../views/chrome.js';
+import { completedSummariesIn } from '../lib/completion.js';
+import { completionSheetView } from '../views/completion.js';
+import { keyOf } from '../lib/dates.js';
+
+const localDateOf = (iso) => {
+  const d = new Date(iso);
+  return Number.isNaN(d.getTime()) ? null : keyOf(d);
+};
 
 export const reviewRange = (s) => periodRange(s.reviewKind, s.cursor);
 
@@ -30,6 +38,7 @@ export const reviewModel = (s) => {
     range,
     today: s.today,
     stats: periodStats(s.items, range),
+    completedSummaries: completedSummariesIn(s.items, range, localDateOf),
     series: dailySeries(s.items, range),
     notes: notesBetween(s.notes, range),
     review: s.reviews.find((r) => r.id === range.id) ?? null,
@@ -87,9 +96,16 @@ const mainView = (s) => {
   return renderDay(s, common);
 };
 
+const renderCompletion = (s) => {
+  const p = s.completionPrompt;
+  const item = p ? s.items.find((i) => i.id === p.id) : null;
+  return item ? completionSheetView({ item, draft: p.draft, error: p.error, busy: p.busy }) : '';
+};
+
 export const renderApp = (s) => ({
   label: periodLabel(s),
   view: mainView(s),
+  completion: renderCompletion(s),
   side: s.store.kind === 'connecting' ? '' : sideLists({ overdue: overdueItems(s.items, s.today), inbox: inboxItems(s.items) }),
   // New notes go to the selected day in Day view, otherwise today (same rule as app.js targetDate).
   capLinks: linkOptions(noteCtx(s).targets(s.view === 'day' ? s.cursor : s.today), ''),

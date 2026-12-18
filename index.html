@@ -94,6 +94,8 @@
   <footer id="foot" class="foot band"></footer>
 </div>
 
+<aside id="completion-sheet" class="comp-sheet" hidden aria-label="Task completion summary"></aside>
+
 <div id="toast" class="toast" role="status" hidden><span class="toast-msg"></span><button type="button" class="toast-undo" hidden>Undo</button></div>
 
 <dialog id="edit-dialog" aria-labelledby="ed-heading">
@@ -124,6 +126,13 @@
     </fieldset>
     <label for="ed-notes">Notes</label>
     <textarea id="ed-notes" rows="3" maxlength="4000"></textarea>
+    <fieldset id="ed-comp-wrap" class="ed-comp" hidden>
+      <legend>Completion summary · 完成记录 <button type="button" class="link small" id="ed-comp-clear">Clear</button></legend>
+      <label for="ed-comp-acc">做了什么？</label>
+      <textarea id="ed-comp-acc" rows="2" maxlength="10000"></textarea>
+      <label for="ed-comp-unf">还有什么没完成？</label>
+      <textarea id="ed-comp-unf" rows="2" maxlength="10000"></textarea>
+    </fieldset>
     <p class="hint">Clear the date to move the task to the inbox.</p>
     <div id="ed-history" class="history"></div>
     <div class="dlg-actions">
