@@ -352,5 +352,37 @@
       }
     ],
     "journeys": []
+  },
+  "C28": {
+    "rules": [],
+    "unit": [
+      {
+        "file": "tests/app/reflect-conflicts.test.mjs",
+        "name": "F2: bounded grid form conflict retries preserve disjoint fields, clears and untouched prompts"
+      },
+      {
+        "file": "tests/app/reflect-conflicts.test.mjs",
+        "name": "F2: grid answer submission does not claim custom labels and same-field writes require visible conflict"
+      }
+    ],
+    "journeys": [
+      "J20"
+    ]
+  },
+  "C29": {
+    "rules": [],
+    "unit": [
+      {
+        "file": "tests/app/reflect-conflicts.test.mjs",
+        "name": "F4: discarding a conflict clears only its exact submitted draft keys"
+      },
+      {
+        "file": "tests/app/reflect-conflicts.test.mjs",
+        "name": "F4: discard without a failed submission preserves every draft"
+      }
+    ],
+    "journeys": [
+      "J20"
+    ]
   }
 }

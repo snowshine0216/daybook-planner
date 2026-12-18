@@ -98,4 +98,32 @@ export const REFLECT_MUTANTS = [
     replace: 'const tasks = task ? (REQUIRED_TASK_TESTS[task] ? [task] : []) : [];',
     tests: ['tests/scripts/gate.test.mjs'],
   },
+  {
+    "witness": {
+      "file": "tests/app/reflect-conflicts.test.mjs",
+      "name": "F2: bounded grid form conflict retries preserve disjoint fields, clears and untouched prompts"
+    },
+    "id": "reflect-grid-full-stale-patch",
+    "batch": "reflect",
+    "file": "js/app/reflect-events.js",
+    "find": "gridPatch(f, cellDraft)",
+    "replace": "{ title: val(f, 'cellTitle'), prompt: val(f, 'cellPrompt'), text: val(f, 'text'), custom: true }",
+    "tests": [
+      "tests/app/reflect-conflicts.test.mjs"
+    ]
+  },
+  {
+    "witness": {
+      "file": "tests/app/reflect-conflicts.test.mjs",
+      "name": "F4: discarding a conflict clears only its exact submitted draft keys"
+    },
+    "id": "reflect-discard-unrelated-drafts",
+    "batch": "reflect",
+    "file": "js/app/reflect-actions.js",
+    "find": "(s.reflectStatus?.[range.id]?.clearKeys ?? []).reduce((drafts, key) => clearDraft(drafts, key), s.drafts ?? {})",
+    "replace": "Object.fromEntries(Object.entries(s.drafts ?? {}).filter(([key]) => !key.startsWith(`${range.id}:`)))",
+    "tests": [
+      "tests/app/reflect-conflicts.test.mjs"
+    ]
+  },
 ];

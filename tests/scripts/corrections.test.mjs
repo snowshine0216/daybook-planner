@@ -17,7 +17,7 @@ const goodVerdict = { journeys: { J15: { ok: true, checks: 10 } } };
 test('parseCorrectionIds reads every C-row from verification/corrections.md', () => {
   assert.deepEqual(parseCorrectionIds(sampleLedger), ['C1', 'C2']);
   const realIds = parseCorrectionIds(readFileSync('verification/corrections.md', 'utf8'));
-  assert.deepEqual(realIds, Array.from({ length: 27 }, (_, i) => 'C' + (i + 1)));
+  assert.deepEqual(realIds, Array.from({ length: 29 }, (_, i) => 'C' + (i + 1)));
 });
 
 test('verifyCorrections passes when every ledger row has executed passing checks (C02)', () => {

@@ -177,3 +177,17 @@ Keep the historical checks. For any newly reproduced gap, capture the failing ca
 ## Review handoff
 
 Planning only at `7ec921b`. The two draft files are the entire proposed change. Bootstrap dry-run, doctor, static pointer inspection, installer dry-run, two disposable symlink probes and twelve existing offline shared-tool tests ran during planning. No Reflect behavior, new enforcement, commits, live client probes, hosted runs or releases were executed. Review the Reflect plan and the separate global default. After approval begin R0 for Daybook and G1 for the shared policy in their respective checkouts.
+
+## Five-finding repair execution · 2026-12-18
+
+Authorized by Snow's request to repair all five remaining findings in HANDOFF.md. Preserve the initial dirty Daybook and shared checkouts and the F1/F5 protections. Root owns Daybook form/action logic, unit/model tests, mutation witnesses and correction bindings; a bounded browser worker owns J20 helpers; a shared-tools worker owns F3/F6/F7 in `~/.agents`. An independent read-only reviewer assesses the resulting candidate. No publication is authorized.
+
+Reuse the seven-stage policy above: quick, full, deep and replay required; live provider work excluded; hosted and release pending authority. Client runtime selection and execution are separate evidence and remain UNPROVEN unless actually observed under existing authority/budget.
+
+- F2: submit only dirty cell fields (including empty prompt/answer values); retry against latest record; both edit orders, refresh/no refresh, unchanged prompt and same-field conflict controls.
+- F4: clear only the failed submission's section/cell keys and grid reminder key when submitted; preserve all unrelated drafts, dates and completion fields.
+- F3: reject zero-test/missing/skipped/unrelated typed runner results; retain real named positive assertions and failing/omitted/combined controls.
+- F6: English/Chinese planning restrictions win at intake and persist through corrections until explicit implementation authorization.
+- F7: distinguish inert references, native executable wiring and observed execution; preserve native omission controls and report the six-scenario client matrix separately.
+
+Evidence: fresh `output/playwright/five-findings/` (initial state backup and red/green logs), J20 browser artifacts, canonical correction bindings, targeted mutation catalog, clean candidate full gate and independent review. F2/F4 regression seam is the real form adapter → conditional write → conflict/retry/discard transition, with a bounded field/order/refresh/clear matrix and browser persistence checks.

@@ -6,6 +6,7 @@ import { join } from 'node:path';
 import { test, expect } from './evidence.mjs';
 import { startServer } from '../../server/main.mjs';
 import { composeChinese, checkGridDraftIsolationAndCue, checkRefreshedStaleTabConflict } from './reflect-e2e-checks.mjs';
+import { checkGridFieldConflicts, checkDiscardDraftOwnership, checkDiscardGridOwnership } from './reflect-conflict-checks.mjs';
 
 const MARKER = 'PRIVATE-J20-SECRET-7d4b';
 const REPLAY = join(import.meta.dirname, 'replay');
@@ -31,6 +32,8 @@ const seedFixture = (dir) => {
   writeFileSync(join(dir, 'reviews.json'), JSON.stringify([{
     id: 'day-2026-12-17', kind: 'day', start: '2026-12-17', end: '2026-12-17', wins: '', blockers: '', focus: '', summary: '', rev: 1,
     experiment: { text: `${MARKER}-prev-exp`, sourceDate: '2026-12-17', dueDate: '2026-12-18', sourceMode: 'deep' },
+  }, { id: 'day-2026-12-27', kind: 'day', start: '2026-12-27', end: '2026-12-27', rev: 1,
+    experiment: { text: 'Discard ownership prior action', sourceDate: '2026-12-27', dueDate: '2026-12-28', sourceMode: 'deep' },
   }]));
 };
 
@@ -178,6 +181,9 @@ const runJ20 = async (page, context, base, dir, evidence) => {
   await exerciseRecall(page, evidence);
   await checkGridDraftIsolationAndCue(page, dir, read, evidence);
   await checkRefreshedStaleTabConflict(context, base, dir, read, evidence);
+  await checkGridFieldConflicts(context, base, dir, read, evidence);
+  await checkDiscardDraftOwnership(context, base, dir, read, evidence);
+  await checkDiscardGridOwnership(context, base, dir, read, evidence);
   await exerciseConflict(page, context, base, dir, evidence);
   await exercisePrivacy(page, dir, evidence);
   await exerciseMobileGrid(page, dir, evidence);
