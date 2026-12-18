@@ -12,7 +12,8 @@ export const fields = (schema, required = []) => (v, strict) => {
   if (!object(v)) return fail('invalid incident object');
   if (strict && Object.keys(v).some((k) => !Object.hasOwn(schema, k))) return fail('unknown incident field');
   if (required.some((k) => !Object.hasOwn(v, k))) return fail('missing incident field');
-  return Object.fromEntries(Object.entries(schema).filter(([k]) => Object.hasOwn(v, k)).map(([k, read]) => [k, read(v[k], strict)]));
+  const present = ([k]) => Object.hasOwn(v, k) && (strict || v[k] !== undefined || required.includes(k));
+  return Object.fromEntries(Object.entries(schema).filter(present).map(([k, read]) => [k, read(v[k], strict)]));
 };
 const keyed = (keyOk, read) => (v, strict) => {
   if (!object(v) || Object.keys(v).some((k) => !keyOk(k))) return fail('invalid incident map key');

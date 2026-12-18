@@ -195,5 +195,43 @@
       }
     ],
     "journeys": []
+  },
+  "C17": {
+    "rules": [],
+    "unit": [
+      {
+        "file": "tests/scripts/pure-boundary.test.mjs",
+        "name": "pure core rejects bare and prefixed Node builtins including literal import aliases"
+      },
+      {
+        "file": "tests/scripts/pure-boundary.test.mjs",
+        "name": "pure core rejects Date calls with any arguments while permitting explicit Date construction"
+      }
+    ],
+    "journeys": []
+  },
+  "C18": {
+    "rules": [],
+    "unit": [
+      {
+        "file": "tests/lib/schedule-reference.test.mjs",
+        "name": "independent reference rejects generated pair overlap with correct minutes and spare capacity"
+      }
+    ],
+    "journeys": []
+  },
+  "C19": {
+    "rules": [],
+    "unit": [
+      {
+        "file": "tests/server/incident-minutes.test.mjs",
+        "name": "real offline CLI promotes minutes-only unscheduled trace and replays the captured violation"
+      },
+      {
+        "file": "tests/server/incident-minutes.test.mjs",
+        "name": "incident optional-field normalization preserves strict artifact and numeric validation"
+      }
+    ],
+    "journeys": []
   }
 }

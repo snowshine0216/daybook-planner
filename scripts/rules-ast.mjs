@@ -1,5 +1,6 @@
 // Syntax-aware AST checks for Daybook boundaries (C06, D2). Uses TypeScript's parser (zero emit).
 import ts from 'typescript';
+import { isBuiltin } from 'node:module';
 import { resolveAlias, clockReference } from './rule-aliases.mjs';
 
 const PROVIDER_RE = /aliyuncs\.com|deepseek\.com|openai\.com|anthropic\.com|generativelanguage\.googleapis|DASHSCOPE_(API_KEY|BASE_URL)|DEEPSEEK_API_KEY/i;
@@ -46,6 +47,7 @@ const isBareRef = (node) => {
 
 const isImpureNode = (node) => {
   if (clockReference(node, foldString)) return true;
+  if (ts.isCallExpression(node) && resolveAlias(node.expression)?.text === 'Date') return true;
   if (ts.isIdentifier(node) && IMPURE_GLOBALS.has(node.text) && isBareRef(node)) return true;
   if (ts.isPropertyAccessExpression(node)) {
     const obj = ts.isIdentifier(node.expression) ? node.expression.text : '';
@@ -95,7 +97,7 @@ const visitSource = (sf, path, lines, opts, lineOffset = 0) => {
   const walk = (node) => {
     const spec = importSpecifier(node);
     if (spec && PROTO_IMPORT_RE.test(spec)) out.push(makeHit('prototype-import', path, lines, sf, node.getStart(sf), lineOffset));
-    if (opts.checkImpure && (spec === '<unresolved>' || (spec && IMPURE_IMPORT_RE.test(spec)) || isImpureNode(node))) {
+    if (opts.checkImpure && (spec === '<unresolved>' || (spec && (isBuiltin(spec) || IMPURE_IMPORT_RE.test(spec))) || isImpureNode(node))) {
       out.push(makeHit('impure-lib', path, lines, sf, node.getStart(sf), lineOffset));
     }
     if (opts.checkProvider && isProviderNode(node, opts)) {

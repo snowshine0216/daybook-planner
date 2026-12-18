@@ -1,6 +1,13 @@
 // Targeted mutation catalog for Daybook (C09, D7): scheduling/time/recurrence and gate policy batches.
 export const MUTANTS = [
   {
+    witness: { file: 'tests/lib/schedule-reference.test.mjs', name: 'differential exact check: small feasible & infeasible cases agree with independent reference (C08)' },
+    id: 'greedy-generated-overlap', batch: 'scheduling', file: 'js/lib/greedy.js',
+    find: "return { blocks, unscheduled: best.unscheduled, notes: 'Placed by the rule-based scheduler.' };",
+    replace: "return { blocks: blocks.map(b => ({ ...b, slot: 9, startMin: 540, start: '09:00' })), unscheduled: best.unscheduled, notes: 'Mutant collapses sessions to 09:00.' };",
+    tests: ['tests/lib/schedule-reference.test.mjs'],
+  },
+  {
     witness: {"file": "tests/lib/time.test.mjs", "name": "parseClock parses HH:MM and H:MM and rejects invalid clocks"},
     id: 'time-midnight-parse', batch: 'scheduling', file: 'js/lib/time.js',
     find: 'if (h === 24 && min === 0) return /** @type {MinuteOfDay} */ (DAY_MINUTES);',
