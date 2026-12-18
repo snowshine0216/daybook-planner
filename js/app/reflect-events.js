@@ -18,6 +18,15 @@ const pickFields = (f, draft, names) => {
   return Object.fromEntries(touched.map((n) => [n, n === 'linkedTaskId' ? (val(f, n) || null) : val(f, n)]));
 };
 
+const gridPatch = (form, draft) => {
+  const fields = pickFields(form, draft ?? { dirty: {} }, ['cellTitle', 'cellPrompt', 'text']);
+  return {
+    ...(Object.hasOwn(fields, 'cellTitle') ? { title: fields.cellTitle, custom: true } : {}),
+    ...(Object.hasOwn(fields, 'cellPrompt') ? { prompt: fields.cellPrompt, custom: true } : {}),
+    ...(Object.hasOwn(fields, 'text') ? { text: fields.text } : {}),
+  };
+};
+
 const draftKeyForEl = (rangeId, form, el) => {
   const kind = form.dataset.form;
   if (kind === 'reflect-deep') return `${rangeId}:deep`;
@@ -77,9 +86,7 @@ export const reflectForms = ({ getState, reflect }) => ({
     const expDraft = getDraft(s.drafts, `${range.id}:grid-exp`);
     const remindTouched = !expDraft?.dirty ? !cellDraft?.dirty : (Object.hasOwn(expDraft.dirty, 'remindTomorrow') || Object.hasOwn(expDraft.dirty, 'nextAction'));
     const baseStamp = cellDraft?.baseStamp ?? expDraft?.baseStamp ?? null;
-    return reflect.saveGridCell(range, f.dataset.cell, {
-      title: val(f, 'cellTitle'), prompt: val(f, 'cellPrompt'), text: val(f, 'text'), custom: true,
-    }, { remindTomorrow: Boolean(f.elements.namedItem('remindTomorrow')?.checked), remindTouched, nextAction: val(f, 'nextAction'), baseStamp });
+    return reflect.saveGridCell(range, f.dataset.cell, gridPatch(f, cellDraft), { remindTomorrow: Boolean(f.elements.namedItem('remindTomorrow')?.checked), remindTouched, nextAction: val(f, 'nextAction'), baseStamp });
   },
   'reflect-retro': (f) => {
     const s = getState();
