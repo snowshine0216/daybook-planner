@@ -40,6 +40,8 @@ const applyV3Mutation = (op, r, items, ref, id, cur, now, idx, clip) => {
   } else if (op === 'clear') {
     items.set(id, clearCompletion(cur, now));
     ref.set(id, { ...ref.get(id), acc: '', unf: '' });
+  } else if (op === 'copy') {
+    clip.item = JSON.parse(JSON.stringify(cur));
   } else if (op === 'dup' || op === 'paste') {
     const src = op === 'paste' && clip.item ? clip.item : cur;
     const cid = `${op}-${idx}`;
@@ -49,11 +51,10 @@ const applyV3Mutation = (op, r, items, ref, id, cur, now, idx, clip) => {
 };
 
 const stepV3 = (r, items, ref, ops, idx, clip) => {
-  const op = pick(r, ['done', 'skip', 'edit', 'clear', 'dup', 'paste', 'recur', 'del']);
+  const op = pick(r, ['done', 'skip', 'edit', 'clear', 'copy', 'dup', 'paste', 'recur', 'del']);
   ops.add(op);
   const [id, now] = [pick(r, [...items.keys()]), `2026-12-18T10:00:${String(idx % 60).padStart(2, '0')}Z`];
   const [cur, prevRef] = [items.get(id), ref.get(id)];
-  clip.item = cur;
   if (op === 'done' || op === 'skip') {
     const nextStatus = prevRef.status === 'done' ? 'open' : 'done';
     items.set(id, toggleDone(cur, now));
@@ -80,18 +81,18 @@ const assertV3Ref = (items, ref) => {
   assert.equal(periodStats([...items.values()], { start: '2026-12-18', end: '2026-12-18' }).done, expectedDone);
 };
 
-test('V3: seeded completion fuzzing (420 cases, 8 ops incl. skip & paste) matches independent reference', () => {
+test('V3: seeded completion fuzzing (420 cases, 9 ops incl. independent copy/paste & skip) matches reference', () => {
   const [r, ops] = [rng(SEED), new Set()];
   for (let c = 0; c < 420; c += 1) {
     const a = newItem({ title: 'A', date: '2026-12-18', slot: 9, hours: 1 }, '2026-12-18T00:00:00Z', 'a');
     const b = newItem({ title: 'B', date: '2026-12-18', slot: 10, hours: 1 }, '2026-12-18T00:00:00Z', 'b');
     const items = new Map([['a', a], ['b', b]]);
     const ref = new Map([['a', { status: 'open', acc: '', unf: '', date: '2026-12-18' }], ['b', { status: 'open', acc: '', unf: '', date: '2026-12-18' }]]);
-    const clip = { item: a };
+    const clip = { item: null };
     const steps = 1 + Math.floor(r() * 20);
     for (let s = 0; s < steps; s += 1) { stepV3(r, items, ref, ops, c * 30 + s, clip); assertV3Ref(items, ref); }
   }
-  assert.equal(ops.size, 8);
+  assert.equal(ops.size, 9);
 });
 
 const stepV4 = (r, state, ops, idx) => {

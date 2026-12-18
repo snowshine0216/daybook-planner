@@ -36,16 +36,23 @@ const seedFixture = (dir) => {
     category: 'growth', completion: { accomplished: `${MARKER}-comp`, unfinished: `${MARKER}-unf`, updatedAt: '2026-12-18T10:01:00Z' },
   }]));
   writeFileSync(join(dir, 'notes.json'), JSON.stringify([{ id: 'n1', date: '2026-12-18', kind: 'thought', text: 'PUBLIC-OPTIN-NOTE-J20' }]));
+  writeFileSync(join(dir, 'reviews.json'), JSON.stringify([{
+    id: 'day-2026-12-17', kind: 'day', start: '2026-12-17', end: '2026-12-17', wins: '', blockers: '', focus: '', summary: '', rev: 1,
+    experiment: { text: `${MARKER}-prev-exp`, sourceDate: '2026-12-17', dueDate: '2026-12-18', sourceMode: 'deep' },
+  }]));
 };
 
 const saveWeekRetro = async (page, dir, { shot }) => {
   await page.locator('[data-action=review-kind][data-kind=week]').click();
   await page.locator('[data-action=reflect-mode][data-mode=retro]').click();
-  await page.locator('[data-form=reflect-retro] [name=goalVsActual]').fill(`周回顾目标达成 ${MARKER}-retro`);
-  await page.locator('[data-form=reflect-retro] [name=nextMethod]').fill('下周先列核心假设');
+  await page.locator('[data-form=reflect-retro] [name=goalVsActual]').fill(`周回顾目标达成 ${MARKER}-retro-goal`);
+  await page.locator('[data-form=reflect-retro] [name=attribution]').fill(`${MARKER}-retro-attr`);
+  await page.locator('[data-form=reflect-retro] [name=validAssumptions]').fill(`${MARKER}-retro-valid`);
+  await page.locator('[data-form=reflect-retro] [name=falsifiedAssumptions]').fill(`${MARKER}-retro-falsified`);
+  await page.locator('[data-form=reflect-retro] [name=nextMethod]').fill(`下周先列核心假设 ${MARKER}-retro-next`);
   await shot('reflect-retro', { fullPage: true });
   await page.locator('[data-form=reflect-retro] button[type=submit]').click();
-  await expect.poll(() => read(dir, 'reviews').find((r) => r.kind === 'week')?.retro?.nextMethod).toBe('下周先列核心假设');
+  await expect.poll(() => read(dir, 'reviews').find((r) => r.kind === 'week')?.retro?.nextMethod).toContain(`${MARKER}-retro-next`);
 };
 
 const exerciseGridAndRetro = async (page, dir, ev) => {
@@ -76,6 +83,28 @@ const exerciseRecall = async (page, { check }) => {
   check('Recall opens matching grid section and excludes canned tips', true);
 };
 
+const fillAllDeepFields = async (tab) => {
+  await tab.locator('.rf-promise summary').click();
+  await tab.locator('[data-form=reflect-deep] [name=promiseCheck]').fill(`${MARKER}-deep-promise`);
+  await tab.locator('[data-form=reflect-deep] [name=event]').fill(`Tab2 深度冲突测试 ${MARKER}-deep-event`);
+  await tab.locator('[data-form=reflect-deep] [name=assumption]').fill(`${MARKER}-deep-assumption`);
+  await tab.locator('[data-form=reflect-deep] [name=nextAction]').fill(`${MARKER}-deep-next`);
+  await tab.locator('.rf-deeper summary').click();
+  await tab.locator('[data-form=reflect-deep] [name=facts]').fill(`${MARKER}-deep-facts`);
+  await tab.locator('[data-form=reflect-deep] [name=feelings]').fill(`${MARKER}-deep-feelings`);
+  await tab.locator('[data-form=reflect-deep] [name=gap]').fill(`${MARKER}-deep-gap`);
+  await tab.locator('[data-form=reflect-deep] [name=revisedAssumption]').fill(`${MARKER}-deep-revised`);
+  await tab.locator('[data-form=reflect-deep] [name=remindTomorrow]').check();
+};
+
+const saveFollowupInTab = async (tab, dir) => {
+  await tab.locator('[data-form=reflect-followup] input[value=tried]').check();
+  await tab.locator('[data-form=reflect-followup] [name=note]').fill(`${MARKER}-fu-note`);
+  await tab.locator('[data-form=reflect-followup] button[type=submit]').click();
+  await expect.poll(() => read(dir, 'reviews').find((r) => r.id === 'day-2026-12-18')?.followup?.note).toBe(`${MARKER}-fu-note`);
+  await tab.close();
+};
+
 const exerciseConflict = async (page, context, base, dir, { check, shot }) => {
   const staleTab = await context.newPage();
   await staleTab.clock.setFixedTime(new Date('2026-12-18T10:00:00+08:00'));
@@ -86,14 +115,14 @@ const exerciseConflict = async (page, context, base, dir, { check, shot }) => {
   await page.locator('.rv-reflect [name=wins]').fill('Tab1 Quick Win');
   await page.getByRole('button', { name: 'Save reflection' }).click();
   await expect.poll(() => read(dir, 'reviews').find((r) => r.id === 'day-2026-12-18')?.wins).toBe('Tab1 Quick Win');
-  await staleTab.locator('[data-form=reflect-deep] [name=event]').fill(`Tab2 深度冲突测试 ${MARKER}-deep`);
+  await fillAllDeepFields(staleTab);
   await staleTab.locator('[data-form=reflect-deep] button[type=submit]').click();
   await expect(staleTab.locator('.rf-alert')).toBeVisible();
   await staleTab.locator('[data-action=reflect-retry]').click();
   await expect(staleTab.locator('.rf-alert')).toBeHidden();
-  await staleTab.close();
+  await saveFollowupInTab(staleTab, dir);
   const doc = read(dir, 'reviews').find((r) => r.id === 'day-2026-12-18');
-  check('two-tab conflict preserved draft and merged both Quick and Deep', doc.wins === 'Tab1 Quick Win' && doc.deep.event.includes(`${MARKER}-deep`));
+  check('two-tab conflict preserved draft and merged Quick, all Deep fields, experiment and followup', doc.wins === 'Tab1 Quick Win' && doc.deep.event.includes(`${MARKER}-deep-event`) && doc.experiment.text === `${MARKER}-deep-next`);
   await shot('reflect-after-merge');
 };
 
@@ -110,6 +139,12 @@ const askCoachBothStates = async (page) => {
   }
 };
 
+const ALL_PRIV_SUFFIXES = [
+  '-comp', '-unf', '-grid', '-std-title', '-std-prompt', '-prev-exp', '-fu-note',
+  '-deep-promise', '-deep-event', '-deep-assumption', '-deep-next', '-deep-facts', '-deep-feelings', '-deep-gap', '-deep-revised',
+  '-retro-goal', '-retro-attr', '-retro-valid', '-retro-falsified', '-retro-next',
+];
+
 const exercisePrivacy = async (page, dir, { check }) => {
   await page.locator('[data-view=goals]').click();
   const [jsonDl] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Export plan (JSON)' }).click()]);
@@ -118,9 +153,8 @@ const exercisePrivacy = async (page, dir, { check }) => {
   await askCoachBothStates(page);
   const traceDump = tracesText(dir);
   const diskDump = ['items', 'reviews', 'settings'].map((n) => readFileSync(join(dir, `${n}.json`), 'utf8')).join('\n');
-  const allMarkers = ['-comp', '-unf', '-grid', '-std-title', '-std-prompt', '-retro', '-deep'].map((s) => `${MARKER}${s}`);
-  const allOnDisk = allMarkers.every((m) => diskDump.includes(m));
-  check('all 7 distinct private markers exist on disk and stay absent from exports and both Coach trace states',
+  const allOnDisk = ALL_PRIV_SUFFIXES.every((s) => diskDump.includes(`${MARKER}${s}`));
+  check('all 20 distinct private field markers exist on disk and stay absent from exports and both Coach trace states',
     allOnDisk && jsonText.includes('Read paper') && mdText.includes('Thesis') && traceDump.includes('PUBLIC-OPTIN-NOTE-J20')
     && !jsonText.includes(MARKER) && !mdText.includes(MARKER) && !traceDump.includes(MARKER));
 };

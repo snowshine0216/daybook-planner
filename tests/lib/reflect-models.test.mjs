@@ -12,21 +12,22 @@ import { createExperiment, dueExperimentFor, recordFollowup } from '../../js/lib
 const bfs = (init, maxDepth, nextStates, check) => {
   const visited = new Set([JSON.stringify(init)]);
   const queue = [{ state: init, depth: 0, trace: [] }];
-  let transitions = 0;
+  let [transitions, conflicts] = [0, 0];
   for (let i = 0; i < queue.length; i += 1) {
     const { state, depth, trace } = queue[i];
     const bad = check(state);
-    if (bad) return { ok: false, states: visited.size, transitions, counterexample: { reason: bad, trace } };
+    if (bad) return { ok: false, states: visited.size, transitions, depth, conflicts, counterexample: { reason: bad, trace } };
     if (depth >= maxDepth) continue;
     for (const [label, next] of nextStates(state)) {
       transitions += 1;
+      if (label.includes('409')) conflicts += 1;
       const key = JSON.stringify(next);
       if (visited.has(key)) continue;
       visited.add(key);
       queue.push({ state: next, depth: depth + 1, trace: [...trace, label] });
     }
   }
-  return { ok: true, states: visited.size, transitions, counterexample: null };
+  return { ok: true, states: visited.size, transitions, depth: maxDepth, conflicts, counterexample: null };
 };
 
 const completionNext = (s, bugSeriesKey = false) => {
@@ -42,13 +43,14 @@ const completionNext = (s, bugSeriesKey = false) => {
   return out;
 };
 
-test('V6: bounded Completion model (depth 6) verifies per-occurrence isolation and catches series-keyed counterexample', () => {
+test('V6: bounded Completion model (depth 6) verifies per-occurrence isolation and catches series-keyed counterexample', (t) => {
   const init = { t1: { done: false, text: '' }, t2: { done: false, text: '' }, expect: { t1: '', t2: '' } };
   const inv = (s) => (s.t1.text !== s.expect.t1 || s.t2.text !== s.expect.t2 ? 'cross-occurrence contamination' : null);
   const good = bfs(init, 6, (s) => completionNext(s, false), inv);
+  const bad = bfs(init, 6, (s) => completionNext(s, true), inv);
+  t.diagnostic(`V6-Completion: states=${good.states} transitions=${good.transitions} depth=${good.depth} assumptions=2-occurrences-3-texts shortestCounterexample=${JSON.stringify(bad.counterexample)}`);
   assert.equal(good.ok, true);
   assert.ok(good.states > 20 && good.transitions > 100);
-  const bad = bfs(init, 6, (s) => completionNext(s, true), inv);
   assert.equal(bad.ok, false);
   assert.match(bad.counterexample.reason, /contamination/);
 });
@@ -80,7 +82,7 @@ const twoTabNext = (s, blindLww = false) => {
   return out;
 };
 
-test('V6: bounded Two-Tab Reflection model (depth 8, delayed ack & failed write) proves CAS and catches blind LWW', () => {
+test('V6: bounded Two-Tab Reflection model (depth 8, delayed ack & failed write) proves CAS and catches blind LWW', (t) => {
   const emptySrv = { rev: 0, deep: '', grid: '' };
   const init = {
     srv: emptySrv, ack: { deep: '', grid: '' },
@@ -93,9 +95,10 @@ test('V6: bounded Two-Tab Reflection model (depth 8, delayed ack & failed write)
     return null;
   };
   const good = bfs(init, 8, (s) => twoTabNext(s, false), inv);
-  assert.equal(good.ok, true);
-  assert.ok(good.states > 60 && good.transitions > 200);
   const bad = bfs(init, 8, (s) => twoTabNext(s, true), inv);
+  t.diagnostic(`V6-TwoTab: states=${good.states} transitions=${good.transitions} depth=${good.depth} conflicts=${good.conflicts} assumptions=2-tabs-2-sections-delayed-ack shortestCounterexample=${JSON.stringify(bad.counterexample)}`);
+  assert.equal(good.ok, true);
+  assert.ok(good.states > 60 && good.transitions > 200 && good.conflicts > 0);
   assert.equal(bad.ok, false);
   assert.match(bad.counterexample.reason, /lost acknowledged update/);
 });
@@ -118,7 +121,7 @@ const practiceNext = (s, bugMutable = false) => {
   return out;
 };
 
-test('V6: bounded Practice model (depth 6) enforces immutable response wording and catches mutable lookup bug', () => {
+test('V6: bounded Practice model (depth 6) enforces immutable response wording and catches mutable lookup bug', (t) => {
   const init = { r0: null, r1: null, snap: null };
   const inv = (s) => {
     if (dueExperimentFor([s.r0, s.r1].filter(Boolean), '2026-12-20')) return 'unexpected rollover to day+2';
@@ -126,9 +129,10 @@ test('V6: bounded Practice model (depth 6) enforces immutable response wording a
     return null;
   };
   const good = bfs(init, 6, (s) => practiceNext(s, false), inv);
+  const bad = bfs(init, 6, (s) => practiceNext(s, true), inv);
+  t.diagnostic(`V6-Practice: states=${good.states} transitions=${good.transitions} depth=${good.depth} assumptions=3-dates-2-wordings-4-states shortestCounterexample=${JSON.stringify(bad.counterexample)}`);
   assert.equal(good.ok, true);
   assert.ok(good.states >= 8);
-  const bad = bfs(init, 6, (s) => practiceNext(s, true), inv);
   assert.equal(bad.ok, false);
   assert.match(bad.counterexample.reason, /mutated/);
 });
