@@ -23,12 +23,21 @@ export const resolveAlias = (node, seen = new Set()) => {
   return binding ? resolveAlias(binding, new Set([...seen, node])) : node;
 };
 
-const forbidden = (target, key) => target === 'Date' && key === 'now' || target === 'Math' && key === 'random';
+const forbidden = (target, key) => {
+  if (target === 'globalThis') return ['Date','Math','fetch','document','window','localStorage','sessionStorage'].includes(key);
+  if (target === 'Date') return !key || key === 'now';
+  return target === 'Math' && (!key || key === 'random');
+};
+
+const keyOf = (name, fold) => ts.isComputedPropertyName(name) ? fold(name.expression) : name.text;
 
 export const clockReference = (node, fold) => {
-  if (ts.isVariableDeclaration(node) && ts.isObjectBindingPattern(node.name)) {
+  if (ts.isVariableDeclaration(node)) {
     const target = resolveAlias(node.initializer)?.text;
-    return node.name.elements.some(e => forbidden(target, (e.propertyName ?? e.name).text));
+    if (ts.isObjectBindingPattern(node.name)) {
+      return node.name.elements.some(e => forbidden(target, keyOf(e.propertyName ?? e.name, fold)));
+    }
+    if (['Date', 'Math', 'globalThis'].includes(target) && ts.isIdentifier(node.initializer)) return true;
   }
   if (!ts.isPropertyAccessExpression(node) && !ts.isElementAccessExpression(node)) return false;
   const key = node.name?.text ?? fold(node.argumentExpression);

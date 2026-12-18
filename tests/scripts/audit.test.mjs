@@ -39,3 +39,10 @@ test('computed clock calls and nonliteral import paths cannot bypass the core bo
   assert.ok(rule("const p = '../prototype/spike/a.js'; import(p)").includes('prototype-import'));
   assert.deepEqual(rule("const note = \"Date['now']()\"; const {now} = settings;"), []);
 });
+
+test('computed destructuring and mutable aliases cannot hide a clock', () => {
+  for (const text of ["const {['now']: n} = Date; n()", "const k='now'; const {[k]:n}=Date;n()",
+    'let clock = Date; clock.now()', 'const {Date: clock}=globalThis;clock.now()', "globalThis['Date']['now']()"]) {
+    assert.ok(checkFile({ path: 'js/lib/alias.js', text }).some(x => x.rule === 'impure-lib'), text);
+  }
+});

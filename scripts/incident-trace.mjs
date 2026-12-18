@@ -1,7 +1,7 @@
 // Privacy-safe Daybook incident sanitizer, deduplicated fixture promoter and replay check (F03, F04, F05).
 import { createHash } from 'node:crypto';
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { join, resolve } from 'node:path';
+import { existsSync, realpathSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { dirname, join, resolve, relative } from 'node:path';
 import { validateSchedule } from '../js/lib/schedule.js';
 
 import { readInput, readProposal, readIncident, VIOLATIONS } from './incident-schema.mjs';
@@ -51,12 +51,21 @@ export const incidentFixtureId = (raw) => {
   return `daybook-${inc.scenario}-${hash}`;
 };
 
-export const promoteDaybookIncident = (raw, outDir) => {
-  const inc = parseScheduleIncident(raw);
+const safeDestination = outDir => {
   const abs = resolve(outDir);
-  if (/(^|\/)(evals\/gold|gold\.lock)(\/|$)/i.test(abs.replaceAll('\\', '/'))) {
+  let parent = abs;
+  while (!existsSync(parent)) parent = dirname(parent);
+  const destination = resolve(realpathSync(parent), relative(parent, abs));
+  const forbidden = /(^|\/)(evals\/gold|gold\.lock)(\/|$)/i;
+  if ([abs, destination].some(p => forbidden.test(p.replaceAll('\\', '/')))) {
     throw new Error('incident fixture promotion cannot write into evals/gold');
   }
+  return destination;
+};
+
+export const promoteDaybookIncident = (raw, outDir) => {
+  const inc = parseScheduleIncident(raw);
+  const abs = safeDestination(outDir);
   const id = incidentFixtureId(inc);
   const filePath = join(abs, `${id}.json`);
   const serialized = `${JSON.stringify({ id, incident: inc }, null, 2)}\n`;

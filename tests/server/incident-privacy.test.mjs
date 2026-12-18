@@ -40,3 +40,19 @@ test('production trace requires validator outcome and rejects arbitrary strings 
  assert.throws(()=>sanitizeScheduleIncident(trace),/folded validator outcome/);
  assert.throws(()=>sanitizeScheduleIncident({input:{...input,days:marker},proposal,expectedViolation:'recurring_duplicate'}),/invalid/);
 });
+
+test('promotion cannot reach protected fixture directories through a directory link', async () => {
+  const fs = await import('node:fs');
+  const { join } = await import('node:path');
+  const { tmpdir } = await import('node:os');
+  const { promoteDaybookIncident } = await import('../../scripts/incident-trace.mjs');
+  const dir = fs.mkdtempSync(join(tmpdir(), 'synthetic-link-'));
+  try {
+    const gold = join(dir, 'evals', 'gold');
+    fs.mkdirSync(gold, { recursive: true });
+    fs.symlinkSync(gold, join(dir, 'alias'), 'dir');
+    const fixture = sanitizeScheduleIncident({ input, proposal, expectedViolation: 'recurring_duplicate' });
+    assert.throws(() => promoteDaybookIncident(fixture, join(dir, 'alias', 'subdir')), /gold/);
+    assert.deepEqual(fs.readdirSync(gold), []);
+  } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+});

@@ -140,6 +140,10 @@
       {
         "file": "tests/server/document-shapes.test.mjs",
         "name": "nested stored shapes reject every malformed field (D6)"
+      },
+      {
+        "file": "tests/scripts/audit.test.mjs",
+        "name": "computed destructuring and mutable aliases cannot hide a clock"
       }
     ],
     "journeys": []
@@ -184,6 +188,10 @@
       {
         "file": "tests/server/incident-privacy.test.mjs",
         "name": "folded production trace promotes with no arbitrary marker in any serialized field"
+      },
+      {
+        "file": "tests/server/incident-privacy.test.mjs",
+        "name": "promotion cannot reach protected fixture directories through a directory link"
       }
     ],
     "journeys": []
