@@ -63,4 +63,4 @@ Checkpoints with Snow (pause only for a one-way door or a scope change, otherwis
 | REFLECT | V7 | unit+e2e | Unique synthetic markers in every private field survive on disk and stay absent from plan JSON, Markdown export, AI prompts, briefs and traces (sharing off and on) |
 | REFLECT | V8 | e2e | Real desktop (1440px) and mobile (390px) journeys J19 and J20 cover completion through next-day check, 九宫格, period lessons, Recall, reload, keyboard focus and privacy without regressing J0–J18 |
 | REFLECT | V9 | unit+mutate | Targeted Reflect mutations fail their intended assertions while unmodified controls pass |
-| REFLECT | V10 | unit+gate | Full verification logs, exact checks, browser screenshots and signed independent grade agree on REFLECT candidate |
+| REFLECT | V10 | unit+gate | Full verification logs, exact checks, browser screenshots and clean candidate identity agree on REFLECT and pass gate completion validation |
