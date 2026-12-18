@@ -28,7 +28,7 @@ const checkEntry = (id, entry, { unitResults, verdict, rulesPassed, executedRule
     ...rules.filter(rule => executedRules.filter(r => r === rule).length !== 1).map(rule => id + ': unexecuted rule ' + rule),
     ...(!rulesPassed ? rules.map((r) => `${id}: rule check did not pass (${r})`) : []),
     ...units.flatMap((u) => checkUnit(id, u, unitResults)),
-    ...journeys.filter((j) => !(verdict?.journeys?.[j]?.ok && verdict.journeys[j].checks > 0))
+    ...journeys.filter((j) => !(verdict?.journeys?.[j]?.ok === true && Number.isInteger(verdict.journeys[j].checks) && verdict.journeys[j].checks > 0))
       .map((j) => `${id}: missing or failed journey ${j}`),
   ];
 };

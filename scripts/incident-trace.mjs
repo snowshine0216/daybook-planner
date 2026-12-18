@@ -24,15 +24,20 @@ const remap = (input, proposal) => {
   };
 };
 
+const parseJson = (text, code) => {
+  if (typeof text !== 'string') throw new Error(code);
+  try { return JSON.parse(text); } catch { throw new Error(code); }
+};
+
 const scheduleData = (trace) => {
   if (trace.type !== 'trace') return trace;
   if (!['schedule.propose','schedule.repair'].includes(trace.job)) throw new Error('not a schedule trace');
   const message = trace.request?.messages?.find((m) => m.role === 'user');
   const expectedViolation = trace.outcome?.validator?.codes?.find((code) => VIOLATIONS.includes(code));
   if (!expectedViolation) throw new Error('trace requires a folded validator outcome');
-  const proposal = parseProposal(JSON.parse(trace.response?.text));
+  const proposal = parseProposal(parseJson(trace.response?.text, 'invalid_response_json'));
   if (!proposal) throw new Error('trace has no replayable schedule proposal');
-  return { input: JSON.parse(message?.content), proposal, expectedViolation };
+  return { input: parseJson(message?.content, 'invalid_request_json'), proposal, expectedViolation };
 };
 
 export const sanitizeScheduleIncident = (rawTrace, { enabled = true } = {}) => {
@@ -44,6 +49,17 @@ export const sanitizeScheduleIncident = (rawTrace, { enabled = true } = {}) => {
 };
 
 export const parseScheduleIncident = (raw) => readIncident(raw, true);
+
+export const parseIncidentEnvelope = (raw) => {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) throw new Error('invalid incident envelope');
+  const keys = Object.keys(raw);
+  if (keys.length !== 2 || !Object.hasOwn(raw, 'id') || !Object.hasOwn(raw, 'incident')) {
+    throw new Error('unexpected incident envelope fields');
+  }
+  const incident = parseScheduleIncident(raw.incident);
+  if (typeof raw.id !== 'string' || raw.id !== incidentFixtureId(incident)) throw new Error('incident envelope id mismatch');
+  return { id: raw.id, incident };
+};
 
 export const incidentFixtureId = (raw) => {
   const inc = parseScheduleIncident(raw);

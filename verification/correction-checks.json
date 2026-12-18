@@ -240,5 +240,39 @@
     "journeys": [
       "J13"
     ]
+  },
+  "C21": {
+    "rules": [],
+    "unit": [
+      {
+        "file": "tests/server/incident-privacy.test.mjs",
+        "name": "trace-to-test CLI redacts malformed JSONL, request and response inputs with safe reason codes"
+      },
+      {
+        "file": "tests/server/incident-privacy.test.mjs",
+        "name": "incident fixture envelope rejects extra sibling wrapper fields"
+      }
+    ],
+    "journeys": []
+  },
+  "C22": {
+    "rules": [],
+    "unit": [
+      {
+        "file": "tests/scripts/gate.test.mjs",
+        "name": "criteriaForTask rejects malformed or truncated registry rows instead of silently dropping criteria"
+      }
+    ],
+    "journeys": []
+  },
+  "C23": {
+    "rules": [],
+    "unit": [
+      {
+        "file": "tests/scripts/verdict.test.mjs",
+        "name": "journey checks require literal boolean true and unique nonempty names (D7)"
+      }
+    ],
+    "journeys": []
   }
 }
