@@ -53,18 +53,36 @@ export const onThisDay = (notes, today) => [
   .filter((g) => g.notes.length > 0);
 
 const matcher = (q) => (...texts) => texts.some((t) => String(t ?? '').toLowerCase().includes(q));
+const snippet = (list, q) => list.find((t) => String(t ?? '').toLowerCase().includes(q)) ?? list.find(Boolean) ?? '';
+
+const taskRecallHit = (i, q, hit) => {
+  const comp = [i.completion?.accomplished, i.completion?.unfinished];
+  if (!hit(i.title, i.notes, ...comp, ...(i.defers ?? []).map((d) => d.reason))) return null;
+  const compHit = hit(...comp);
+  const text = compHit ? `${i.title}: ${snippet(comp, q)}` : i.title;
+  return { kind: 'task', id: i.id, date: i.date ?? i.doneAt?.slice(0, 10) ?? null, text, status: i.status };
+};
+
+const reviewRecallHits = (r, q, hit) => {
+  const out = [];
+  const quick = [r.wins, r.blockers, r.focus, r.summary];
+  if (hit(...quick)) out.push({ kind: 'review', id: r.id, date: r.start, reviewKind: r.kind, reflectMode: 'quick', text: [r.wins, r.blockers, r.focus].filter(Boolean).join(' / ') || r.summary });
+  const deepVals = [...Object.entries(r.deep ?? {}).filter(([k]) => k !== 'linkedTaskId').map(([, v]) => v), r.experiment?.text, r.followup?.actionText, r.followup?.note];
+  if (hit(...deepVals)) out.push({ kind: 'review', id: r.id, date: r.start, reviewKind: r.kind, reflectMode: 'deep', text: snippet(deepVals, q) });
+  const gridTexts = (r.grid?.cells ?? []).map((c) => c.text).filter(Boolean);
+  if (hit(...gridTexts)) out.push({ kind: 'review', id: r.id, date: r.start, reviewKind: r.kind, reflectMode: 'grid', text: snippet(gridTexts, q) });
+  const retroVals = Object.values(r.retro ?? {});
+  if (hit(...retroVals)) out.push({ kind: 'review', id: r.id, date: r.start, reviewKind: r.kind, reflectMode: 'retro', text: snippet(retroVals, q) });
+  return out;
+};
 
 export const recall = (query, { items, notes, reviews }) => {
   const q = String(query ?? '').trim().toLowerCase();
   if (q.length < 2) return [];
   const hit = matcher(q);
-  const tasks = items
-    .filter((i) => hit(i.title, i.notes, ...(i.defers ?? []).map((d) => d.reason)))
-    .map((i) => ({ kind: 'task', id: i.id, date: i.date, text: i.title, status: i.status }));
+  const tasks = items.map((i) => taskRecallHit(i, q, hit)).filter(Boolean);
   const thoughts = notes.filter((n) => hit(n.text)).map((n) => ({ kind: kindOf(n), id: n.id, date: n.date, text: n.text }));
-  const refl = reviews
-    .filter((r) => hit(r.wins, r.blockers, r.focus, r.summary))
-    .map((r) => ({ kind: 'review', id: r.id, date: r.start, text: [r.wins, r.blockers, r.focus].filter(Boolean).join(' / ') || r.summary }));
+  const refl = reviews.flatMap((r) => reviewRecallHits(r, q, hit));
   return [...tasks, ...thoughts, ...refl]
     .sort((a, b) => String(b.date ?? '').localeCompare(String(a.date ?? '')))
     .slice(0, 40);

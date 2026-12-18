@@ -20,6 +20,7 @@ import { downloadText, planApi } from './io/plan-file.js';
 import { createTracesActions } from './app/traces-actions.js';
 import { createCoachActions } from './app/coach-actions.js';
 import { createBriefActions } from './app/brief-actions.js';
+import { createReflectActions } from './app/reflect-actions.js';
 import { tracesApi } from './io/traces-api.js';
 import { enableGridKeys } from './io/grid-keys.js';
 import { bindEvents } from './app/events.js';
@@ -52,7 +53,7 @@ const initialState = () => ({
   store: { kind: 'connecting', note: 'Opening your planner…' },
   noteQuery: '', noteTag: '', noteKind: '', noteLink: '', recallQuery: '',
   ovQuery: '', ovStatus: 'open', ovGoal: '', ovWhen: '',
-  editingNote: null, completionPrompt: null, ai: null, aiAvailable: false, readOnly: false,
+  editingNote: null, completionPrompt: null, reflectMode: 'quick', reflectTip: { open: false, groupId: 'judge', index: 0 }, reflectGridCell: 'c1', reflectStatus: {}, ai: null, aiAvailable: false, readOnly: false,
 });
 
 const createToast = (el) => {
@@ -134,7 +135,7 @@ const createToast = (el) => {
     settings: createSettingsActions({ ...planDeps, api: settingsApi, reload: reloadAfterWipe }),
     roadmap: createRoadmapActions({ ...planDeps, afterAccept: afterRoadmap }),
     io: createPlanIoActions({ ...planDeps, download: downloadText, planApi, refresh: (names) => store?.refresh?.(names) }),
-    traces: createTracesActions({ getState, setState, toast, api: tracesApi }), coach: createCoachActions({ ...planDeps, withProposalLock: createCoachLock(navigator.locks) }), briefs: createBriefActions(planDeps) };
+    traces: createTracesActions({ getState, setState, toast, api: tracesApi }), coach: createCoachActions({ ...planDeps, withProposalLock: createCoachLock(navigator.locks) }), briefs: createBriefActions(planDeps), reflect: createReflectActions(planDeps) };
   const copyJson = async () => {
     const data = Object.fromEntries(COLLECTIONS.map((c) => [c, state[c]]));
     try {
@@ -192,6 +193,6 @@ const createToast = (el) => {
     if (t !== state.today || h !== state.nowHour) { setState({ today: t, nowHour: h }); plan.briefs.runDue(); }
   }, 60000);
   // Another tab (or the CLI) may have written a brief this tab only saw pending: re-read briefs when the tab comes back.
-  document.addEventListener('visibilitychange', () => { if (!document.hidden) store?.refresh?.(['briefs', 'settings']); });
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) store?.refresh?.(['briefs', 'settings', 'reviews']); });
   boot();
 }

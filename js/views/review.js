@@ -2,10 +2,22 @@
 import { esc } from '../lib/html.js';
 import { formatShort, formatTime, capitalize } from '../lib/format.js';
 import { figures, seriesChart, categoryBars, listBlock, deferBlock, completionListBlock } from './review-parts.js';
+import { reflectDeepView } from './reflect-deep.js';
+import { reflectGridView } from './reflect-grid.js';
+import { reflectRetroView } from './reflect-retro.js';
 import { noteList } from './thoughts.js';
 
 const periodSwitch = (kind) => `<div class="seg" role="group" aria-label="Review period">${['day', 'week', 'month']
   .map((k) => `<button type="button" data-action="review-kind" data-kind="${k}" aria-pressed="${kind === k}">${capitalize(k)}</button>`).join('')}</div>`;
+
+const DAY_MODES = [['quick', 'Quick'], ['deep', 'Reflect · 每日反思'], ['grid', '九宫格']];
+const PERIOD_MODES = [['quick', 'Quick'], ['retro', '阶段回顾']];
+const effectiveMode = (kind, mode) => {
+  const list = kind === 'day' ? DAY_MODES : PERIOD_MODES;
+  return list.some(([id]) => id === mode) ? mode : 'quick';
+};
+const modeSwitch = (kind, mode) => `<div class="seg" role="group" aria-label="Writing template">${(kind === 'day' ? DAY_MODES : PERIOD_MODES)
+  .map(([id, lbl]) => `<button type="button" data-action="reflect-mode" data-mode="${id}" aria-pressed="${mode === id}">${lbl}</button>`).join('')}</div>`;
 
 const field = (range, name, label, value) => `<div class="rf">
   <label for="rv-${name}-${esc(range.id)}">${label}</label>
@@ -42,9 +54,15 @@ const aiBlock = (ai, range, review) => {
 </section>`;
 };
 
-const recallHit = (r) => `<li><button type="button" class="hit" data-action="open-day" data-date="${esc(r.date ?? '')}"${r.date ? '' : ' disabled'}>
+const recallHit = (r) => {
+  const isReflect = r.kind === 'review' && r.reflectMode && r.reflectMode !== 'quick';
+  const act = isReflect
+    ? `data-action="open-reflect-hit" data-date="${esc(r.date ?? '')}" data-kind="${esc(r.reviewKind ?? 'day')}" data-mode="${esc(r.reflectMode)}"`
+    : `data-action="open-day" data-date="${esc(r.date ?? '')}"`;
+  return `<li><button type="button" class="hit" ${act}${r.date ? '' : ' disabled'}>
   <span class="kind k-${r.kind}">${capitalize(r.kind)}</span><span class="txt">${esc(r.text.length > 140 ? `${r.text.slice(0, 140)}…` : r.text)}</span><span class="when">${r.date ? esc(formatShort(r.date)) : 'Inbox'}</span>
 </button></li>`;
+};
 
 const recallBlock = (query, results, past, ctx) => `<section class="rv-recall">
   <h2>Recall</h2>
@@ -54,23 +72,23 @@ const recallBlock = (query, results, past, ctx) => `<section class="rv-recall">
   ${past.length ? `<div class="otd">${past.map((g) => `<div class="otd-g"><h3>${g.label} <span>${esc(formatShort(g.key))}</span></h3>${noteList(g.notes, null, '', ctx)}</div>`).join('')}</div>` : ''}
 </section>`;
 
-export const reviewView = (m) => `<div class="rv">
-  <div class="rv-top">${periodSwitch(m.range.kind)}</div>
-  <div class="rv-hero">
-    ${figures(m.stats, m.notes.length)}
-    <section class="rv-catbox"><h2>By area</h2>${categoryBars(m.stats.byCategory)}</section>
-  </div>
+const writingSection = (m, mode) => {
+  if (mode === 'deep') return reflectDeepView(m);
+  if (mode === 'grid') return reflectGridView(m);
+  if (mode === 'retro') return reflectRetroView(m);
+  return reflectForm(m.range, m.review);
+};
+
+export const reviewView = (m) => {
+  const mode = effectiveMode(m.range.kind, m.reflectMode);
+  return `<div class="rv">
+  <div class="rv-top">${periodSwitch(m.range.kind)}${modeSwitch(m.range.kind, mode)}</div>
+  <div class="rv-hero">${figures(m.stats, m.notes.length)}<section class="rv-catbox"><h2>By area</h2>${categoryBars(m.stats.byCategory)}</section></div>
   ${m.range.kind !== 'day' ? seriesChart(m.series, m.today) : ''}
-  <div class="rv-cols">
-    ${listBlock('Done', m.stats.doneItems, 'Nothing checked off yet.')}
-    ${deferBlock(m.stats)}
-    ${listBlock('Still open', m.stats.openItems, 'Nothing left open.')}
-  </div>
+  <div class="rv-cols">${listBlock('Done', m.stats.doneItems, 'Nothing checked off yet.')}${deferBlock(m.stats)}${listBlock('Still open', m.stats.openItems, 'Nothing left open.')}</div>
   ${completionListBlock(m.completedSummaries ?? [])}
-  <div class="rv-two">
-    ${reflectForm(m.range, m.review)}
-    ${m.aiAvailable ? aiBlock(m.ai, m.range, m.review) : ''}
-  </div>
+  <div class="rv-two${mode !== 'quick' ? ' rv-wide' : ''}">${writingSection(m, mode)}${m.aiAvailable && mode === 'quick' ? aiBlock(m.ai, m.range, m.review) : ''}</div>
   <section class="rv-thoughts"><h2>Notes this ${m.range.kind} <span class="count">${m.notes.length}</span></h2>${noteList(m.notes, m.editingNote, 'No notes captured in this period.', m.noteCtx)}</section>
   ${recallBlock(m.recallQuery, m.recallResults, m.past, m.noteCtx)}
 </div>`;
+};

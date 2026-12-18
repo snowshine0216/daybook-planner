@@ -4,6 +4,7 @@ import { isTimedItem } from '../lib/time.js';
 import { layoutDay, gridColumns } from '../lib/timeline.js';
 import { notesOn } from '../lib/notes.js';
 import { hourLabel } from '../lib/dates.js';
+import { esc } from '../lib/html.js';
 import { itemCard, cards } from './card.js';
 import { noteList } from './thoughts.js';
 
@@ -52,18 +53,24 @@ export const emptyCallout = () => `<section class="callout">
   <button class="btn accent" type="button" data-action="load-examples">Load example week</button>
 </section>`;
 
-const daySummary = (list) => {
+const daySummary = (list, key) => {
   const done = list.filter((i) => i.status === 'done').length;
-  return list.length ? `<p class="day-sum"><b>${done}</b> of ${list.length} done</p>` : '<p class="day-sum">Nothing planned yet</p>';
+  const text = list.length ? `<p class="day-sum"><b>${done}</b> of ${list.length} done</p>` : '<p class="day-sum">Nothing planned yet</p>';
+  return `${text}<button type="button" class="btn small" data-action="open-reflect" data-date="${key}">Reflect · 反思</button>`;
 };
 
-export const dayView = ({ key, items, notes, today, nowHour, isEmpty, editingNote, ctx, displayHours }) => {
+const practiceCue = (due, key) => (due ? `<aside class="practice-cue" aria-label="Yesterday experiment cue">
+  <span><b>今日试一次：</b>${esc(due.text)}${due.followup ? '（已记录）' : ''}</span>
+  <button type="button" class="link small" data-action="open-reflect" data-date="${key}">${due.followup ? '查看反思' : '去记录结果'}</button>
+</aside>` : '');
+
+export const dayView = ({ key, items, notes, today, nowHour, isEmpty, editingNote, ctx, displayHours, dueExperiment }) => {
   const list = itemsOn(items, key);
   const anytime = list.filter((i) => !isTimedItem(i));
-  return `${isEmpty ? emptyCallout() : ''}
+  return `${isEmpty ? emptyCallout() : ''}${key === today ? practiceCue(dueExperiment, key) : ''}
 <div class="day-grid">
   <section class="schedule" aria-label="Schedule">
-    <div class="sched-head">${daySummary(list)}</div>
+    <div class="sched-head">${daySummary(list, key)}</div>
     <div class="slot anytime" data-drop="slot" data-date="${key}" data-slot="" data-min="">
       <div class="hour any">Any time</div><div class="slot-items">${cards(anytime)}</div>
     </div>

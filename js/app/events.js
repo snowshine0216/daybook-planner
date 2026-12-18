@@ -6,6 +6,7 @@ import { goalsHandlers, goalsChange, planFileChange } from './goals-events.js';
 import { parseLink } from '../lib/notebook.js';
 import { coachHandlers, coachForms, coachChange, briefHandlers } from './coach-events.js';
 import { readFreeForm, freeTimeHandlers, freeTimeChange } from './free-time-events.js';
+import { reflectHandlers, reflectForms, reflectChange } from './reflect-events.js';
 
 const VIEW_UNIT = { day: 'day', week: 'week', month: 'month' };
 
@@ -79,7 +80,8 @@ export const bindEvents = ({ getState, setState, actions, dialogs, plan, ai, cop
     'note-cancel': () => setState({ editingNote: null }),
     'ai-run': () => ai.run(),
     'ai-stop': () => ai.stop(),
-    'ai-save': () => { const s = getState(); if (s.ai?.text) actions.saveReview(reviewRange(s), { summary: s.ai.text }); },
+    'ai-save': () => { const s = getState(); if (s.ai?.text) (plan.reflect ? plan.reflect.saveSummary(reviewRange(s), s.ai.text) : actions.saveReview(reviewRange(s), { summary: s.ai.text })); },
+    ...reflectHandlers({ getState, setState, go, reflect: plan.reflect, targetDate }),
     'load-examples': () => actions.loadExamples(),
     'clear-examples': () => actions.clearExamples(),
     'copy-json': () => copyJson(),
@@ -127,9 +129,12 @@ export const bindEvents = ({ getState, setState, actions, dialogs, plan, ai, cop
       actions.addGoal(f.dataset.period, f.dataset.key, input.value);
       input.value = '';
     },
-    reflect: (f) => actions.saveReview(reviewRange(getState()), {
-      wins: value(f, 'wins'), blockers: value(f, 'blockers'), focus: value(f, 'focus'),
-    }),
+    reflect: (f) => {
+      const fields = { wins: value(f, 'wins'), blockers: value(f, 'blockers'), focus: value(f, 'focus') };
+      if (plan.reflect) plan.reflect.saveQuick(reviewRange(getState()), fields);
+      else actions.saveReview(reviewRange(getState()), fields);
+    },
+    ...reflectForms({ getState, reflect: plan.reflect }),
     'note-edit': (f) => { actions.saveNote(f.dataset.id, value(f, 'text'), { kind: value(f, 'kind'), link: parseLink(value(f, 'link')) }); setState({ editingNote: null }); },
     ...planForms({ getState, plan }),
     ...coachForms(plan.coach),
@@ -151,10 +156,11 @@ export const bindEvents = ({ getState, setState, actions, dialogs, plan, ai, cop
   const onPlanCap = planChange(plan);
   const onCoachChat = coachChange(plan.coach);
   const onFreeChange = freeTimeChange({ getState, setState });
+  const onReflectChange = reflectChange({ setState });
   document.addEventListener('change', (e) => {
     const el = e.target;
     if (!(el instanceof HTMLElement)) return;
-    if (onFreeChange(el)) return;
+    if (onFreeChange(el) || onReflectChange(el)) return;
     if (el.dataset.setting) { plan.settings.change(el.dataset.setting, el.type === 'checkbox' ? el.checked : el.value); return; }
     if (el.dataset.traceFilter) { plan.traces.filter(el.dataset.traceFilter, el.value); return; }
     if (!onCoachChat(el) && !onPlanCap(el) && !onPlanFile(el)) onTreeChange(el);
