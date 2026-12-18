@@ -74,3 +74,39 @@ test('F2: grid answer submission does not claim custom labels and same-field wri
   assert.equal(h.server().grid.cells[0].custom, false);
 });
 
+const unrelatedDrafts = () => {
+  const keys = ['quick', 'deep', 'followup', 'retro', 'grid:c1', 'grid:c2', 'grid-exp'];
+  const drafts = Object.fromEntries(keys.map((k) => [`${range.id}:${k}`, draft({ text: `unsaved ${k}` })]));
+  drafts['day-2026-12-19:deep'] = draft({ event: 'another day' });
+  drafts['comp:t1'] = draft({ accomplished: 'task' });
+  return drafts;
+};
+const submissions = [
+    ['quick', (api) => api.saveQuick(range, { wins: 'A' }, { baseStamp: 'none' })],
+    ['deep', (api) => api.saveDeep(range, { event: 'A' }, { baseStamp: 'none' })],
+    ['followup', (api) => api.saveFollowup(range, { sourceDate: '2026-12-17', text: 'cue' }, { outcome: 'tried' }, { baseStamp: 'none' })],
+    ['retro', (api) => api.saveRetro(range, { nextMethod: 'A' }, { baseStamp: 'none' })],
+    ['grid:c1', (api) => api.saveGridCell(range, 'c1', { text: 'A' }, { baseStamp: 'none', remindTouched: false })],
+    ['grid:c1,grid-exp', (api) => api.saveGridCell(range, 'c1', { text: 'A' }, { baseStamp: 'none', remindTouched: true })],
+  ];
+
+test('F4: discarding a conflict clears only its exact submitted draft keys', async () => {
+  const drafts = unrelatedDrafts();
+  for (const [removed, submit] of submissions) {
+    const h = harness(drafts);
+    assert.equal(await submit(h.api), false);
+    h.api.discardConflict(range);
+    const removedKeys = removed.split(',').map((k) => `${range.id}:${k}`);
+    const expected = Object.fromEntries(Object.entries(drafts).filter(([k]) => !removedKeys.includes(k)));
+    assert.deepEqual(h.getState().drafts, expected, `F4 unrelated drafts lost discarding ${removed}`);
+    assert.equal(h.getState().reflectStatus[range.id].conflict, false);
+    assert.deepEqual(drafts['comp:t1'], draft({ accomplished: 'task' }));
+  }
+});
+
+test('F4: discard without a failed submission preserves every draft', () => {
+  const drafts = { [cellKey]: draft({ text: 'unsaved' }) };
+  const h = harness(drafts);
+  h.api.discardConflict(range);
+  assert.deepEqual(h.getState().drafts, drafts);
+});

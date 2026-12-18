@@ -2,7 +2,7 @@
 import { patchReviewSection, stampOfReview } from '../lib/reviews.js';
 import { resolveExperiment, recordFollowup } from '../lib/practice.js';
 import { gridTemplateFrom, updateGridCell, buildGridTemplateDoc } from '../lib/reflect-grid.js';
-import { clearDraft, clearDraftPrefix } from '../lib/drafts.js';
+import { clearDraft } from '../lib/drafts.js';
 
 const reviewById = (deps, id) => (deps.getState().reviews ?? []).find((r) => r.id === id) ?? null;
 
@@ -21,6 +21,7 @@ const commitDoc = async (deps, range, next, expectedStamp, draft, clearKeys = []
     conflict: true,
     error: '这条反思在另一处已更新或保存失败。已保留你的内容，可合并重试或放弃草稿。',
     draft,
+    clearKeys,
   });
   return false;
 };
@@ -98,7 +99,7 @@ const retryConflict = (deps, api) => async (range) => {
 };
 
 const discardConflict = (deps) => (range) => deps.setState((s) => ({
-  drafts: clearDraftPrefix(s.drafts ?? {}, `${range.id}:`),
+  drafts: (s.reflectStatus?.[range.id]?.clearKeys ?? []).reduce((drafts, key) => clearDraft(drafts, key), s.drafts ?? {}),
   reflectStatus: { ...(s.reflectStatus ?? {}), [range.id]: { conflict: false, error: null, draft: null } },
 }));
 
