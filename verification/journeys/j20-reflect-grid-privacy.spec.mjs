@@ -190,6 +190,7 @@ const runJ20 = async (page, context, base, dir, evidence) => {
 };
 
 test('J20 Reflect grid, period retro, Recall, two-tab conflict and privacy invariants', async ({ page, context, evidence }) => {
+  test.setTimeout(180_000); // Multiple two-tab scenarios plus mobile and privacy checks in hosted Chrome.
   const dir = mkdtempSync(join(tmpdir(), 'daybook-j20-'));
   seedFixture(dir);
   const srv = await startServer({ port: 0, dataDir: dir, llm: { env: { DAYBOOK_LLM_REPLAY: REPLAY } } });
