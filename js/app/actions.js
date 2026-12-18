@@ -1,5 +1,5 @@
 // Turns user intents into store writes. The store is the only side effect here.
-import { newItem, moveItem, toggleDone, deferItem, editItem, placementFor } from '../lib/model.js';
+import { newItem, moveItem, deferItem, editItem, placementFor } from '../lib/model.js';
 import { itemStartMin, formatDuration } from '../lib/time.js';
 import { newNote, editNote } from '../lib/notes.js';
 import { newGoal, toggleGoal } from '../lib/goals.js';
@@ -7,8 +7,9 @@ import { upsertReview } from '../lib/reviews.js';
 import { parseQuickAdd } from '../lib/quickadd.js';
 import { exampleData } from '../lib/samples.js';
 import { createRecurrenceActions } from './recurrence-actions.js';
+import { createCompletionActions } from './completion-actions.js';
 
-export const createActions = ({ getState, setState, getStore, toast, makeId, now }) => {
+export const createActions = ({ getState, setState, setStateSilent, getStore, toast, makeId, now }) => {
   const find = (name, id) => getState()[name].find((d) => d.id === id);
 
   const onWriteError = (e) => {
@@ -67,6 +68,7 @@ export const createActions = ({ getState, setState, getStore, toast, makeId, now
   };
 
   const rec = createRecurrenceActions({ getState, put, remove, toast, makeId, now });
+  const comp = createCompletionActions({ getState, setState, setStateSilent, find, put, toast, now });
 
   return {
     put,
@@ -82,7 +84,7 @@ export const createActions = ({ getState, setState, getStore, toast, makeId, now
     materializeRecurrences: rec.materialize,
     saveTaskWithRepeat: rec.saveWithRepeat,
     deleteTaskWithScope: rec.deleteWithScope,
-    toggle: (id) => { const i = find('items', id); if (i) put('items', toggleDone(i, now())); },
+    ...comp,
     saveItem: (id, patch) => { const i = find('items', id); if (i) put('items', editItem(i, patch, now())); },
     deleteItem: (id) => {
       const i = find('items', id);

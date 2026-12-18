@@ -20,6 +20,7 @@ import { downloadText, planApi } from './io/plan-file.js';
 import { createTracesActions } from './app/traces-actions.js';
 import { createCoachActions } from './app/coach-actions.js';
 import { createBriefActions } from './app/brief-actions.js';
+import { createReflectActions } from './app/reflect-actions.js';
 import { tracesApi } from './io/traces-api.js';
 import { enableGridKeys } from './io/grid-keys.js';
 import { bindEvents } from './app/events.js';
@@ -52,7 +53,7 @@ const initialState = () => ({
   store: { kind: 'connecting', note: 'Opening your planner…' },
   noteQuery: '', noteTag: '', noteKind: '', noteLink: '', recallQuery: '',
   ovQuery: '', ovStatus: 'open', ovGoal: '', ovWhen: '',
-  editingNote: null, ai: null, aiAvailable: false, readOnly: false,
+  editingNote: null, completionPrompt: null, drafts: {}, reflectMode: 'quick', reflectTip: { open: false, groupId: 'judge', index: 0 }, reflectGridCell: 'c1', reflectStatus: {}, ai: null, aiAvailable: false, readOnly: false,
 });
 
 const createToast = (el) => {
@@ -83,11 +84,21 @@ const createToast = (el) => {
     sel.value = [...sel.options].some((o) => o.value === keep) ? keep : '';
   };
 
+  const paintCompletion = (html) => {
+    const el = $('#completion-sheet');
+    if (!el) return;
+    const cd = captureDrafts(el);
+    el.innerHTML = html;
+    el.hidden = !html;
+    if (html) restoreDrafts(el, cd);
+  };
+
   const paint = () => {
     const out = renderApp(state);
     const drafts = captureDrafts(viewEl);
     replaceView(viewEl, out.view);
     restoreDrafts(viewEl, drafts);
+    paintCompletion(out.completion);
     $('#side-lists').innerHTML = out.side;
     $('#foot').innerHTML = out.foot;
     fillCapLink(out.capLinks);
@@ -98,15 +109,13 @@ const createToast = (el) => {
     $('#cap-target').textContent = formatShort(target);
     $('.nav-dates').hidden = ['notebook', 'plan', 'goals', 'coach', 'traces', 'settings'].includes(state.view);
   };
-  const setState = (patch) => {
-    state = { ...state, ...(typeof patch === 'function' ? patch(state) : patch) };
-    paint();
-  };
+  const setStateSilent = (patch) => { state = { ...state, ...(typeof patch === 'function' ? patch(state) : patch) }; };
+  const setState = (patch) => { setStateSilent(patch); paint(); };
   // New tasks and thoughts go to the selected day in Day view, otherwise today.
   const targetDate = () => (state.view === 'day' ? state.cursor : state.today);
 
   const toast = createToast($('#toast'));
-  const actions = createActions({ getState, setState, getStore: () => store, toast, makeId, now });
+  const actions = createActions({ getState, setState, setStateSilent, getStore: () => store, toast, makeId, now });
   const dialogs = createDialogs({ getState, actions });
   const planDeps = { getState, setState, put: actions.put, putIf: actions.putIf, remove: actions.remove, toast, makeId, now, llm: createLlmClient(), clock: () => performance.now() };
   const week = createWeekEditActions(planDeps);
@@ -124,7 +133,7 @@ const createToast = (el) => {
     settings: createSettingsActions({ ...planDeps, api: settingsApi, reload: reloadAfterWipe }),
     roadmap: createRoadmapActions({ ...planDeps, afterAccept: afterRoadmap }),
     io: createPlanIoActions({ ...planDeps, download: downloadText, planApi, refresh: (names) => store?.refresh?.(names) }),
-    traces: createTracesActions({ getState, setState, toast, api: tracesApi }), coach: createCoachActions({ ...planDeps, withProposalLock: createCoachLock(navigator.locks) }), briefs: createBriefActions(planDeps) };
+    traces: createTracesActions({ getState, setState, toast, api: tracesApi }), coach: createCoachActions({ ...planDeps, withProposalLock: createCoachLock(navigator.locks) }), briefs: createBriefActions(planDeps), reflect: { ...createReflectActions(planDeps), refresh: () => store?.refresh?.(['reviews']) } };
   const copyJson = async () => {
     const data = Object.fromEntries(COLLECTIONS.map((c) => [c, state[c]]));
     try {
@@ -169,7 +178,7 @@ const createToast = (el) => {
     if (state.view === 'traces') plan.traces.load();
   };
 
-  bindEvents({ getState, setState, actions, dialogs, plan, ai: aiProxy, copyJson, targetDate, toast });
+  bindEvents({ getState, setState, setStateSilent, actions, dialogs, plan, ai: aiProxy, copyJson, targetDate, toast });
   // Proposal blocks (data-item="wp:<index>") are edits to the proposed week, not task items.
   // A proposal block only lands on a grid cell (T6 grade S1); any other zone (the Inbox, a day card) is ignored.
   const onDrop = (id, zone) => (id.startsWith('wp:') ? zone.kind === 'wp' && plan.week.move(Number(id.slice(3)), zone) : actions.drop(id, zone));
@@ -182,6 +191,6 @@ const createToast = (el) => {
     if (t !== state.today || h !== state.nowHour) { setState({ today: t, nowHour: h }); plan.briefs.runDue(); }
   }, 60000);
   // Another tab (or the CLI) may have written a brief this tab only saw pending: re-read briefs when the tab comes back.
-  document.addEventListener('visibilitychange', () => { if (!document.hidden) store?.refresh?.(['briefs', 'settings']); });
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) store?.refresh?.(['briefs', 'settings', 'reviews']); });
   boot();
 }

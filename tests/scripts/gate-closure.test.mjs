@@ -48,7 +48,8 @@ const writeRun = (dir, commit, { mode = 'full', skipC1 = false, runCommit = comm
   const stepNames = omitMutate ? ['rules', 'typecheck', 'unit', 'e2e'] : ['rules', 'typecheck', 'unit', 'mutate', 'e2e'];
   mkdirSync(runDir, { recursive: true });
   writeJourneys(runDir, ids, stepNames);
-  writeFileSync(join(runDir, 'rule-results.json'), JSON.stringify(['docs-placement', 'agents-pointer']));
+  const rules = [...new Set(Object.values(reg).flatMap((e) => e.rules ?? []))];
+  writeFileSync(join(runDir, 'rule-results.json'), JSON.stringify(rules));
   writeFileSync(join(runDir, 'unit-results.json'), JSON.stringify(units));
   const journeys = Object.fromEntries(ids.map((j) => [j, { ok: true, checks: 1, failed: [] }]));
   writeFileSync(join(runDir, 'verdict.json'), JSON.stringify({

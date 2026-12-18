@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { gradeDetails, pushTargets, criteriaForTask, checkCriteriaSteps } from '../../scripts/gate-policy.mjs';
+import { gradeDetails, pushTargets, criteriaForTask, checkCriteriaSteps, checkTaskTests, REQUIRED_TASK_TESTS } from '../../scripts/gate-policy.mjs';
 
 const commit = 'a'.repeat(40);
 const id = '20261217T120000Z';
@@ -54,9 +54,10 @@ test('criteriaForTask rejects malformed or truncated registry rows instead of si
 });
 
 test('registered evidence types must be cited in criterion rows and backed by passing steps (D1/D7)', () => {
-  const criteria = [{ id: 'D7', evidenceType: 'unit+mutate' }];
+  const criteria = ['D1', 'D2', 'D3', 'D4', 'D5', 'D6'].map((cid) => ({ id: cid, evidenceType: 'unit' })).concat([{ id: 'D7', evidenceType: 'unit+mutate' }]);
+  const baseRows = criteria.slice(0, 6).map((c) => `| ${c.id} | MET | unit.log |`);
   const make = (ev) => ['Verdict: PASS', 'Task: TRUST', 'Run: ' + id, 'Commit: ' + commit, 'Independent: yes',
-    '', '| Criterion | Result | Evidence |', '|---|---|---|',
+    '', '| Criterion | Result | Evidence |', '|---|---|---|', ...baseRows,
     `| D7 | MET | ${ev} |`, '| J0 | MET | J0/checks.json |'].join('\n');
   const inspect = (ev) => gradeDetails({ files: ['verification/verdicts/TRUST.md'], parents: [commit], grade: make(ev), ids: ['J0'], criteria });
   assert.deepEqual(inspect('unit.log and mutate.log both pass'), { task: 'TRUST', id, commit });
@@ -73,6 +74,29 @@ test('the hook inspects all published objects, excluding only deletion records',
   assert.throws(() => pushTargets('invalid'));
 });
 
+test('empty or reduced REFLECT criterion registry blocks closure while legacy tasks remain intact (R0/V1)', () => {
+  const reflectGrade = ['Verdict: PASS', 'Task: REFLECT', 'Run: ' + id, 'Commit: ' + commit, 'Independent: yes',
+    '', '| Criterion | Result | Evidence |', '|---|---|---|', '| V1 | MET | unit.log |', '| J0 | MET | J0/checks.json |'].join('\n');
+  assert.throws(
+    () => gradeDetails({ files: ['verification/verdicts/REFLECT.md'], parents: [commit], grade: reflectGrade, ids: ['J0'], criteria: [] }),
+    /Missing REFLECT criterion registry/,
+  );
+  const reduced = ['V1', 'V2', 'V3', 'V4', 'V5'].map((cid) => ({ id: cid, evidenceType: 'unit' }));
+  assert.throws(
+    () => gradeDetails({ files: ['verification/verdicts/REFLECT.md'], parents: [commit], grade: reflectGrade, ids: ['J0'], criteria: reduced }),
+    /Incomplete REFLECT criterion registry: missing V6, V7, V8, V9, V10/,
+  );
+  assert.deepEqual(gradeDetails({ files: [file], parents: [commit], grade, ids: ['J10b'], criteria: [] }), { task: 'GATE', id, commit });
+});
+
+test('checkTaskTests rejects deleted, skipped, or duplicated Reflect deep checks (V1)', () => {
+  const all = REQUIRED_TASK_TESTS.REFLECT.map((t) => ({ file: t.file, name: t.name, status: 'passed' }));
+  assert.doesNotThrow(() => checkTaskTests('REFLECT', all));
+  assert.throws(() => checkTaskTests('REFLECT', all.slice(1)), /Missing required REFLECT test/);
+  assert.throws(() => checkTaskTests('REFLECT', [{ ...all[0], status: 'skipped' }, ...all.slice(1)]), /did not pass/);
+  assert.throws(() => checkTaskTests('REFLECT', [all[0], ...all]), /Duplicate required REFLECT test/);
+});
+
 test('unsigned, edited and untrusted reports cannot pass signature verification', async () => {
   const { generateKeyPairSync, sign } = await import('node:crypto');
   const { signedBody } = await import('../../scripts/gate-policy.mjs');
@@ -83,4 +107,18 @@ test('unsigned, edited and untrusted reports cannot pass signature verification'
   assert.throws(() => signedBody(grade, publicKey));
   assert.throws(() => signedBody(signed.replace('GATE', 'OTHER'), publicKey));
   assert.throws(() => signedBody(signed, generateKeyPairSync('ed25519').publicKey));
+});
+
+test('F7: checkRegisteredTaskTests and buildVerdict fail closed when a required REFLECT test is omitted without --task', async () => {
+  const { checkRegisteredTaskTests, REQUIRED_TASK_TESTS } = await import('../../scripts/gate-policy.mjs');
+  const { buildVerdict } = await import('../../scripts/verdict.mjs');
+  const fullUnits = REQUIRED_TASK_TESTS.REFLECT.map((s) => ({ file: s.file, name: s.name, status: 'passed' }));
+  assert.equal(checkRegisteredTaskTests(fullUnits).ok, true);
+  const missingOne = checkRegisteredTaskTests(fullUnits.slice(1));
+  assert.equal(missingOne.ok, false);
+  assert.ok(missingOne.problems.some((p) => /Missing required REFLECT test/.test(p)));
+  const steps = ['rules', 'typecheck', 'unit', 'mutate', 'e2e'].map((name) => ({ name, ok: true }));
+  const v = buildVerdict(steps, { J0: [{ name: 'ok', ok: true }] }, { mode: 'full', taskTests: missingOne }, ['J0']);
+  assert.equal(v.verdict, 'FAIL');
+  assert.ok(v.failed.some((f) => f.startsWith('policy:')));
 });

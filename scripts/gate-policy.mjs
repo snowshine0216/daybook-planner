@@ -57,6 +57,56 @@ export const criteriaForTask = (markdown, task) => {
   return rows;
 };
 
+const ACCEPTED_CRITERIA = Object.freeze({
+  REFLECT: ['V1', 'V2', 'V3', 'V4', 'V5', 'V6', 'V7', 'V8', 'V9', 'V10'],
+});
+
+export const REQUIRED_TASK_TESTS = Object.freeze({
+  REFLECT: [
+    { file: 'tests/lib/reflect-fuzz.test.mjs', name: 'V3: seeded completion fuzzing (420 cases, 9 ops incl. independent copy/paste & skip) matches reference' },
+    { file: 'tests/lib/reflect-fuzz.test.mjs', name: 'V4: seeded multi-date reflect fuzzing (420 cases, grid customization & reload) preserves siblings & snapshots' },
+    { file: 'tests/lib/reflect-fuzz.test.mjs', name: 'V5: seeded calendar, ISO-week & multi-timezone (UTC, Singapore, NY DST) tests match independent reference' },
+    { file: 'tests/lib/reflect-models.test.mjs', name: 'V6: bounded Completion model (depth 6) verifies per-occurrence isolation and catches series-keyed counterexample' },
+    { file: 'tests/lib/reflect-models.test.mjs', name: 'V6: bounded Two-Tab Reflection model (depth 8, delayed ack & failed write) proves CAS and catches blind LWW' },
+    { file: 'tests/lib/reflect-models.test.mjs', name: 'V6: bounded Practice model (depth 6) enforces immutable response wording and catches mutable lookup bug' },
+    { file: 'tests/lib/reflect-models.test.mjs', name: 'V6: real temporary Node FS store rejects stale same-tick delayed write, recovers from failed save and restart' },
+    { file: 'tests/lib/reflect-shapes.test.mjs', name: 'R1/V7: private completion and reflection markers never leak into plan JSON, Markdown report, or AI contexts' },
+    { file: 'tests/lib/reflect-shapes.test.mjs', name: 'R1/V7: scheduler, repair, and all three brief payloads receive public controls and zero private markers' },
+  ],
+});
+
+const normPath = (p) => String(p ?? '').replaceAll('\\', '/').replace(/^\.\//, '');
+
+export const checkTaskTests = (task, unitResults = []) => {
+  const required = REQUIRED_TASK_TESTS[task];
+  if (!required) return;
+  for (const spec of required) {
+    const hits = unitResults.filter((r) => normPath(r.file) === spec.file && r.name === spec.name);
+    requireProof(hits.length > 0, `Missing required ${task} test: ${spec.file} :: ${spec.name}`);
+    requireProof(hits.length === 1, `Duplicate required ${task} test: ${spec.name}`);
+    requireProof(hits[0].status === 'passed', `Required ${task} test did not pass (${hits[0].status}): ${spec.name}`);
+  }
+};
+
+export const checkRegisteredTaskTests = (unitResults = [], task = null) => {
+  const tasks = task ? (REQUIRED_TASK_TESTS[task] ? [task] : []) : Object.keys(REQUIRED_TASK_TESTS);
+  const problems = [];
+  for (const t of tasks) {
+    try { checkTaskTests(t, unitResults); } catch (e) { problems.push(e.message); }
+  }
+  return { ok: problems.length === 0, tasks, problems };
+};
+
+const checkAcceptedInventory = (task, criteria) => {
+  if (task === 'TRUST') { requireProof(criteria.length, 'Missing TRUST criterion registry'); return; }
+  const required = ACCEPTED_CRITERIA[task];
+  if (!required) return;
+  const have = new Set(criteria.map((c) => (typeof c === 'string' ? c : c.id)));
+  requireProof(have.size > 0, `Missing ${task} criterion registry`);
+  const missing = required.filter((id) => !have.has(id));
+  requireProof(!missing.length, `Incomplete ${task} criterion registry: missing ${missing.join(', ')}`);
+};
+
 export const gradeDetails = ({ files, parents, grade, ids, criteria = [] }) => {
   const header = /^Verdict: PASS\nTask: ([A-Z0-9-]+)\nRun: (\d{8}T\d{6}Z)\nCommit: ([a-f0-9]{40})\nIndependent: yes\n/.exec(grade);
   requireProof(header, 'Expected an independent PASS with a task, run and full commit');
@@ -66,9 +116,9 @@ export const gradeDetails = ({ files, parents, grade, ids, criteria = [] }) => {
   const rows = grade.split('\n').filter(line => line.startsWith('|')).slice(2);
   requireProof(rows.length && rows.every(row => /^\|[^|]+\| MET \|\s*[^\s|].*\|$/.test(row)), 'Unmet or missing criteria');
   requireProof(ids.length && ids.every(j => rows.some(row => paths(row).includes(j + '/checks.json'))), 'Missing journey evidence');
+  checkAcceptedInventory(task, criteria);
   checkCriteria(rows, criteria, ids);
   if (criteria.length) checkRows(rows, criteria, ids);
-  if (task === 'TRUST') requireProof(criteria.length, 'Missing TRUST criterion registry');
   return { task, id, commit };
 };
 

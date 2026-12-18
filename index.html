@@ -66,7 +66,8 @@
       </form>
 
       <form id="capture" class="panel">
-        <label for="cap-text" class="plabel">Capture a note <span class="for">for <span id="cap-target"></span></span></label>
+        <div class="cap-head"><label for="cap-text" class="plabel">Capture a note <span class="for">for <span id="cap-target"></span></span></label>
+        <button type="button" class="link small" data-action="open-reflect">Reflect · 反思</button></div>
         <textarea id="cap-text" name="text" rows="3" maxlength="4000" placeholder="A thought, a learning or a question. Use #tags to group notes." required></textarea>
         <div class="row cap-meta">
           <label class="sr" for="cap-kind">Kind</label>
@@ -93,6 +94,8 @@
 
   <footer id="foot" class="foot band"></footer>
 </div>
+
+<aside id="completion-sheet" class="comp-sheet" hidden aria-label="Task completion summary"></aside>
 
 <div id="toast" class="toast" role="status" hidden><span class="toast-msg"></span><button type="button" class="toast-undo" hidden>Undo</button></div>
 
@@ -124,6 +127,13 @@
     </fieldset>
     <label for="ed-notes">Notes</label>
     <textarea id="ed-notes" rows="3" maxlength="4000"></textarea>
+    <fieldset id="ed-comp-wrap" class="ed-comp" hidden>
+      <legend>Completion summary · 完成记录 <button type="button" class="link small" id="ed-comp-clear">Clear</button></legend>
+      <label for="ed-comp-acc">做了什么？</label>
+      <textarea id="ed-comp-acc" rows="2" maxlength="10000"></textarea>
+      <label for="ed-comp-unf">还有什么没完成？</label>
+      <textarea id="ed-comp-unf" rows="2" maxlength="10000"></textarea>
+    </fieldset>
     <p class="hint">Clear the date to move the task to the inbox.</p>
     <div id="ed-history" class="history"></div>
     <div class="dlg-actions">

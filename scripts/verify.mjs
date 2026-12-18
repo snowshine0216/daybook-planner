@@ -4,6 +4,7 @@ import { mkdirSync, writeFileSync, readdirSync, readFileSync, existsSync } from 
 import { join } from 'node:path';
 import { buildVerdict, journeysForTask } from './verdict.mjs';
 import { parseCorrectionIds, verifyCorrections } from './corrections.mjs';
+import { checkRegisteredTaskTests } from './gate-policy.mjs';
 
 const ROOT = new URL('..', import.meta.url).pathname;
 const arg = (name) => { const i = process.argv.indexOf(`--${name}`); return i > 0 ? process.argv[i + 1] : null; };
@@ -56,8 +57,9 @@ const corrections = verifyCorrections({
   executedRules: existsSync(ruleFile) ? JSON.parse(readFileSync(ruleFile, 'utf8')) : [],
   rulesPassed: steps.some((s) => s.name === 'rules' && s.ok),
 });
+const taskTests = checkRegisteredTaskTests(unitResults, task);
 const verdict = buildVerdict(steps, journeyChecks, {
-  runId, task, taskJourneys, grep, mode: 'full', corrections,
+  runId, task, taskJourneys, grep, mode: 'full', corrections, taskTests,
   commit: git('rev-parse', 'HEAD'), dirty, at: new Date().toISOString(),
 }, required);
 writeFileSync(join(runDir, 'verdict.json'), `${JSON.stringify(verdict, null, 2)}\n`);

@@ -1,4 +1,6 @@
-// Targeted mutation catalog for Daybook (C09, D7): scheduling/time/recurrence and gate policy batches.
+// Targeted mutation catalog for Daybook (C09, D7): scheduling/time/recurrence, gate policy, and Reflect batches.
+import { REFLECT_MUTANTS } from './mutants-reflect.mjs';
+
 export const MUTANTS = [
   {
     witness: { file: 'tests/lib/schedule-reference.test.mjs', name: 'differential exact check: small feasible & infeasible cases agree with independent reference (C08)' },
@@ -105,6 +107,7 @@ export const MUTANTS = [
     replace: 'const bad = hits.filter((r) => r.status === \'failed\');',
     tests: ['tests/scripts/corrections.test.mjs'],
   },
+  ...REFLECT_MUTANTS,
 ];
 
 export const applyMutant = (source, mutant) => {

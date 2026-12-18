@@ -21,25 +21,52 @@ import { briefsFor } from '../lib/briefs.js';
 import { currentChat } from './coach-actions.js';
 import { roadmapCtx } from './roadmap-actions.js';
 import { sideLists, footView, loadingView } from '../views/chrome.js';
+import { completedSummariesIn } from '../lib/completion.js';
+import { completionSheetView } from '../views/completion.js';
+import { dueExperimentFor, periodExperiments, previousPeriodMethod, weeklyLessonsInMonth } from '../lib/practice.js';
+import { gridTemplateFrom } from '../lib/reflect-grid.js';
+import { toKey } from '../lib/dates.js';
+import { dirtyOf, pendingCompletionIds } from '../lib/drafts.js';
+
+const localDateOf = (iso) => {
+  const d = new Date(iso);
+  return Number.isNaN(d.getTime()) ? null : toKey(d);
+};
 
 export const reviewRange = (s) => periodRange(s.reviewKind, s.cursor);
 
+const dayContextTasks = (items, range, completedSummaries) => {
+  const byId = new Map();
+  for (const c of completedSummaries) byId.set(c.item.id, c.item);
+  for (const i of items) if (i.date === range.start && !byId.has(i.id)) byId.set(i.id, i);
+  return [...byId.values()];
+};
+
+const reflectExtras = (s, range, completedSummaries) => ({
+  reflectMode: s.reflectMode ?? 'quick',
+  dayTasks: range.kind === 'day' ? dayContextTasks(s.items, range, completedSummaries) : [],
+  dueExperiment: range.kind === 'day' ? dueExperimentFor(s.reviews, range.start) : null,
+  tipState: s.reflectTip ?? { open: false, groupId: 'judge', index: 0 },
+  gridTemplate: gridTemplateFrom(s.settings),
+  selectedCellId: s.reflectGridCell ?? 'c1',
+  experiments: range.kind !== 'day' ? periodExperiments(s.reviews, range) : [],
+  previousMethod: range.kind !== 'day' ? previousPeriodMethod(s.reviews, range) : null,
+  weeklyLinksList: range.kind === 'month' ? weeklyLessonsInMonth(s.reviews, range) : [],
+  status: s.reflectStatus?.[range.id] ?? null,
+  drafts: s.drafts ?? {},
+});
+
 export const reviewModel = (s) => {
   const range = reviewRange(s);
+  const completedSummaries = completedSummariesIn(s.items, range, localDateOf);
   return {
-    range,
-    today: s.today,
-    stats: periodStats(s.items, range),
-    series: dailySeries(s.items, range),
-    notes: notesBetween(s.notes, range),
+    range, today: s.today, stats: periodStats(s.items, range), completedSummaries,
+    series: dailySeries(s.items, range), notes: notesBetween(s.notes, range),
     review: s.reviews.find((r) => r.id === range.id) ?? null,
-    ai: s.ai?.rangeId === range.id ? s.ai : null,
-    aiAvailable: s.aiAvailable,
-    editingNote: s.editingNote,
-    noteCtx: noteCtx(s),
-    recallQuery: s.recallQuery,
-    recallResults: recall(s.recallQuery, s),
-    past: onThisDay(s.notes, s.today),
+    ai: s.ai?.rangeId === range.id ? s.ai : null, aiAvailable: s.aiAvailable,
+    editingNote: s.editingNote, noteCtx: noteCtx(s),
+    recallQuery: s.recallQuery, recallResults: recall(s.recallQuery, s), past: onThisDay(s.notes, s.today),
+    ...reflectExtras(s, range, completedSummaries),
   };
 };
 
@@ -60,7 +87,8 @@ export const periodLabel = (s) => {
 const renderDay = (s, common) => {
   const isEmpty = ['items', 'notes'].every((n) => s.loaded.includes(n)) && s.items.length === 0 && s.notes.length === 0;
   const briefs = s.cursor === s.today ? briefsView({ briefs: briefsFor(s.briefs, s.today), running: s.briefRunning ?? {}, today: s.today, busy: s.briefBusy ?? {} }) : '';
-  return briefs + dayView({ ...common, notes: s.notes, nowHour: s.nowHour, isEmpty, editingNote: s.editingNote, ctx: noteCtx(s), displayHours: s.displayHours });
+  const dueExperiment = s.cursor === s.today ? dueExperimentFor(s.reviews, s.today) : null;
+  return briefs + dayView({ ...common, notes: s.notes, nowHour: s.nowHour, isEmpty, editingNote: s.editingNote, ctx: noteCtx(s), displayHours: s.displayHours, dueExperiment });
 };
 
 // Mount model pickers after defaults arrive so draft restoration cannot overwrite a saved model.
@@ -87,9 +115,21 @@ const mainView = (s) => {
   return renderDay(s, common);
 };
 
+const renderCompletion = (s) => {
+  const p = s.completionPrompt;
+  const item = p ? s.items.find((i) => i.id === p.id) : null;
+  if (!item) return '';
+  const draft = dirtyOf(s.drafts, `comp:${item.id}`) ?? p.draft;
+  const otherDrafts = pendingCompletionIds(s.drafts, item.id)
+    .map((id) => s.items.find((i) => i.id === id))
+    .filter(Boolean);
+  return completionSheetView({ item, draft, error: p.error, busy: p.busy, otherDrafts });
+};
+
 export const renderApp = (s) => ({
   label: periodLabel(s),
   view: mainView(s),
+  completion: renderCompletion(s),
   side: s.store.kind === 'connecting' ? '' : sideLists({ overdue: overdueItems(s.items, s.today), inbox: inboxItems(s.items) }),
   // New notes go to the selected day in Day view, otherwise today (same rule as app.js targetDate).
   capLinks: linkOptions(noteCtx(s).targets(s.view === 'day' ? s.cursor : s.today), ''),

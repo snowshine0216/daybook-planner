@@ -44,18 +44,34 @@ const sizeRules = (path, text) => [
 
 const LINE_RULES = [
   { rule: 'excuse-comment', when: (p) => !p.startsWith('tests/'), re: /(\/\/|\/\*|^\s*\*).*\b(should (never|not) happen|just in case|defensive(ly)?)\b/i },
+  {
+    rule: 'reflect-scoped-keep',
+    when: (p) => p === 'js/views/completion.js' || /^js\/views\/reflect-.*\.js$/.test(p),
+    re: /\bdata-keep(?![=])|<input\b[^>]*type=\x22(?:checkbox|radio)\x22(?![^>]*data-keep=\x22)/,
+    hint: 'use entity-scoped data-keep="scope:entity:field" (js/io/preserve.js & js/lib/drafts.js)',
+  },
+  {
+    rule: 'experiment-single-owner',
+    when: (p) => p.startsWith('js/app/') || /^js\/views\/reflect-.*\.js$/.test(p),
+    re: /\bcreateExperiment\s*\(|\.experiment\.sourceDate\s*===/,
+    hint: 'use resolveExperiment() / experimentOwnedBy() from js/lib/practice.js',
+  },
 ];
 
-const lineRules = (path, text) => text.split('\n').flatMap((line, i) => LINE_RULES
-  .filter((r) => r.when(path) && r.re.test(line))
-  .map((r) => v(r.rule, path, i + 1, line.trim().slice(0, 80), line.trim().slice(0, 120))));
+const lineRules = (path, text, record = () => {}) => {
+  const active = LINE_RULES.filter((r) => r.when(path));
+  active.forEach((r) => record(r.rule));
+  return text.split('\n').flatMap((line, i) => active
+    .filter((r) => r.re.test(line))
+    .map((r) => v(r.rule, path, i + 1, line.trim().slice(0, 80), r.hint ?? line.trim().slice(0, 120))));
+};
 
 const dedupe = (vs) => vs.filter((x, i) => vs.findIndex((y) => y.rule === x.rule && y.line === x.line) === i);
 
-export const checkFile = ({ path, text }) => (isCode(path)
+export const checkFile = ({ path, text, record = () => {} }) => (isCode(path)
   ? dedupe([
     ...(isScript(path) ? sizeRules(path, text) : []),
-    ...lineRules(path, text),
+    ...lineRules(path, text, record),
     ...checkAst({
       path, text,
       checkImpure: path.startsWith('js/lib/'),

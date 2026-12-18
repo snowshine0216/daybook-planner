@@ -1,6 +1,7 @@
 // Pure rules for the data API: which collections exist, how documents change, which snapshots to prune.
 import { validDate } from '../js/lib/dates-check.js';
 import { availabilityError, recurrenceError } from './document-shapes.mjs';
+import { completionError, reviewReflectError, gridTemplateError } from '../js/lib/reflect-shapes.js';
 import { DAY_MINUTES, MAX_DURATION } from '../js/lib/time.js';
 
 export const COLLECTIONS = Object.freeze(['items', 'notes', 'goals', 'reviews', 'pursuits', 'milestones', 'weekTargets', 'roadmaps', 'availability', 'briefs', 'chats', 'settings', 'recurrences']);
@@ -27,12 +28,14 @@ const itemError = (doc) => {
   if (Number.isInteger(doc.startMin) && Number.isInteger(doc.durationMin) && doc.startMin + doc.durationMin > DAY_MINUTES) return 'item durationMin crosses midnight';
   if (doc.slot !== undefined && doc.slot !== null && (!Number.isInteger(doc.slot) || doc.slot < 0 || doc.slot > 23)) return 'item slot must be integer 0-23';
   if (doc.hours !== undefined && doc.hours !== null && (typeof doc.hours !== 'number' || !Number.isFinite(doc.hours) || doc.hours <= 0 || doc.hours > 24)) return 'item hours must be finite 0-24';
-  return null;
+  return completionError(doc.completion);
 };
 
 /** @param {Record<string, any>} doc @param {string | null} collection @returns {string | null} */
 const collectionError = (doc, collection) => {
   if (collection === 'items') return itemError(doc);
+  if (collection === 'reviews') return reviewReflectError(doc);
+  if (collection === 'settings') return gridTemplateError(doc);
   if (collection === 'availability') return availabilityError(doc);
   if (collection === 'recurrences') {
     if (doc.startDate !== undefined && !validDate(doc.startDate)) return 'recurrence startDate must be YYYY-MM-DD';
