@@ -1,45 +1,45 @@
 Verdict: PASS
 Task: REFLECT
-Run: 20261218T061807Z
-Commit: a30bed21b888d81356573ed4cff4af491f8de09f
+Run: 20261218T084120Z
+Commit: a39fc38e572944f7f2d289c1f2511b420258ea07
 Independent: yes
 
 | Criterion | Result | Evidence |
 |---|---|---|
-| J0 | MET | J0/checks.json — 5 checks passed, including task deferral and retained hour. |
-| J1 | MET | J1/checks.json — 7 checks passed, including restart persistence against items.json. |
-| J2 | MET | J2/checks.json — 15 checks passed, including saved and edited intake trace records. |
-| J3 | MET | J3/checks.json — 18 checks passed, including accepted schedule constraints. |
-| J4 | MET | J4/checks.json — 16 checks passed, including Notebook filtering. |
-| J5 | MET | J5/checks.json — 19 checks passed, including applied and undone trace actions. |
-| J6 | MET | J6/checks.json — 33 checks passed, including Overview results against persisted records. |
-| J7 | MET | J7/checks.json — 24 checks passed, including weekly progress and targets. |
-| J8 | MET | J8/checks.json — 7 checks passed, including persisted brief statistics. |
-| J9 | MET | J9/checks.json — 13 checks passed, including explicit Notebook consent. |
-| J10 | MET | J10/checks.json — 12 checks passed, including block restoration through undo. |
-| J10b | MET | J10b/checks.json — 10 checks passed, including keyboard block creation. |
-| J11 | MET | J11/checks.json — 11 checks passed, including pinned blocks in proposals. |
-| J12 | MET | J12/checks.json — 14 checks passed, including weekly capacity limits. |
-| J12b | MET | J12b/checks.json — 16 checks passed, including goal creation. |
-| J13 | MET | J13/checks.json — 13 checks passed, including rejection of incorrect replacement confirmation. |
-| J14 | MET | J14/checks.json — 8 checks passed, including trace label counts by job and model. |
-| J15 | MET | J15/checks.json — 10 checks passed, including keyboard copying to a new open occurrence. |
-| J16 | MET | J16/checks.json — 17 checks passed, including saved date-range restoration. |
-| J17 | MET | J17/checks.json — 4 checks passed, including reopening the saved record from Day. |
-| J18 | MET | J18/checks.json — 6 checks passed, including three review periods surviving reload. |
-| J19 | MET | J19/checks.json — 5 checks passed. Keyboard focus, selective completion persistence, Chinese composition, tip exclusion, next-day response and mobile layout verified. Inspected J19/02-reflect-daily.png and J19/05-reflect-mobile.png. |
-| J20 | MET | J20/checks.json — 6 checks passed. Grid defaults, weekly lessons, Recall, conflict recovery, 20 private markers and mobile reload verified. Inspected J20/01-reflect-grid.png and J20/04-reflect-grid-mobile.png. |
-| V1 | MET | unit.log — registry reduction and missing, skipped or duplicated deep checks rejected. verdict.json — full REFLECT run with all 23 mapped journeys and matching candidate. |
-| V2 | MET | rules.log — 584 files, zero new violations. typecheck.log — passed. unit.log — completion and review shape validation rejects malformed records, dates and outcomes. |
-| V3 | MET | unit.log — seeded completion fuzzing passed 420 cases covering nine operations against the independent occurrence reference. |
-| V4 | MET | unit.log — 420 seeded multi-date cases passed with grid customization, reload and sibling preservation. Executed suite includes Unicode, HTML escaping and 10,000/10,001-character boundaries. |
-| V5 | MET | unit.log — 420 seeded calendar cases passed against independent date calculations, including leap day, ISO year boundaries and UTC, Singapore and New York DST fixtures. |
-| V6 | MET | unit.log — completion explored 36 states and 288 transitions at depth 6, two-tab saves 105 states and 304 transitions at depth 8 with six conflicts, practice 163 states and 532 transitions at depth 6. Counterexamples and temporary-store race recovery passed. |
-| V7 | MET | unit.log — private marker exclusion passed for exports, AI contexts, scheduler, repair and three brief payloads. J20/checks.json — 20 distinct persisted markers excluded from exports and Coach traces under both consent states. |
-| V8 | MET | J19/checks.json and J20/checks.json — desktop and 390px flows passed with keyboard interaction, persistence and zero overflow. e2e.log and playwright.json — 23 passed, zero skipped, unexpected or flaky results. |
-| V9 | MET | unit.log — unmodified witnesses passed. mutate.log — 24/24 mutants killed, including private export, sibling loss, revision bypass, reminder shift, unanswered outcome, mutable wording, omitted evidence and inherited completion. |
-| V10 | MET | verdict.json — clean, unfiltered full PASS at the supplied HEAD with all five stages successful and 23 corrections checked. unit.log — 788 passed, zero skipped, including signed completion validation and stale or tampered evidence rejection. playwright.json and mapped checks agree with the run. |
+| J0 | MET | J0/checks.json — 5 passing checks covering task creation, drag and deferral. |
+| J1 | MET | J1/checks.json — 7 passing checks covering disk persistence and restart. |
+| J2 | MET | J2/checks.json — 15 passing checks covering generated drafts and source URLs. |
+| J3 | MET | J3/checks.json — 18 passing checks covering proposal validation and linked scheduled items. |
+| J4 | MET | J4/checks.json — 16 passing checks covering notebook controls and layout. |
+| J5 | MET | J5/checks.json — 19 passing checks covering model context and recorded effort. |
+| J6 | MET | J6/checks.json — 33 passing checks covering overview metrics against stored records. |
+| J7 | MET | J7/checks.json — 24 passing checks covering brief timing and persistence. |
+| J8 | MET | J8/checks.json — 7 passing checks covering behind-pace calculations and presentation. |
+| J9 | MET | J9/checks.json — 13 passing checks covering settings, consent and deletion safeguards. |
+| J10 | MET | J10/checks.json — 12 passing checks covering proposal editing and collision detection. |
+| J10b | MET | J10b/checks.json — 10 passing checks covering block removal at different viewport widths. |
+| J11 | MET | J11/checks.json — 11 passing checks covering valid block moves and pinning. |
+| J12 | MET | J12/checks.json — 14 passing checks covering roadmap hierarchy and budget validation. |
+| J12b | MET | J12b/checks.json — 16 passing checks covering repair safeguards and preservation of user requests. |
+| J13 | MET | J13/checks.json — 13 passing checks covering plan export and import. |
+| J14 | MET | J14/checks.json — 8 passing checks covering trace counts and cost reconciliation. |
+| J15 | MET | J15/checks.json — 10 passing checks covering minute-level scheduling and resizing. |
+| J16 | MET | J16/checks.json — 17 passing checks covering templates, holidays and timeline settings. |
+| J17 | MET | J17/checks.json — 4 passing checks covering calendar persistence and mobile layout. |
+| J18 | MET | J18/checks.json — 6 passing checks covering independent daily, weekly and monthly saves. |
+| J19 | MET | J19/checks.json — 5 passing checks covering isolated completion drafts, Chinese input, reminder cancellation, next-day follow-up and mobile persistence. Inspected J19/02-reflect-daily.png and J19/05-reflect-mobile.png. |
+| J20 | MET | J20/checks.json — 11 passing checks covering grid customization, period lessons, Recall, conflict recovery, draft isolation, privacy and mobile reload. Inspected J20/01-reflect-grid.png and J20/04-reflect-grid-mobile.png. |
+| V1 | MET | unit.log and verdict.json — empty or reduced registries and omitted, skipped or duplicated required checks are rejected. REFLECT task inventory passed without problems. |
+| V2 | MET | rules.log, typecheck.log and unit.log — 593 files checked with zero new violations, typecheck passed, and reflection storage validation rejected malformed nested values. |
+| V3 | MET | unit.log — 420 seeded completion cases across nine operations matched the independent occurrence reference. |
+| V4 | MET | unit.log — 420 seeded reflection cases preserved sibling sections and snapshots across customization and reload. |
+| V5 | MET | unit.log — seeded calendar reference checks passed across 420 generated cases and fixed leap-day, ISO-year and DST boundaries in three time zones. |
+| V6 | MET | unit.log — completion, two-tab reflection and practice models passed at depths 6, 8 and 6 respectively. Planted counterexamples were detected. Temporary filesystem replay verified stale-write rejection, failed-save recovery and restart. |
+| V7 | MET | unit.log and J20/checks.json — 20 distinct private markers persisted on disk and remained absent from exports and both Coach trace states. Unit checks covered scheduler, repair and all three brief payloads. |
+| V8 | MET | J19/checks.json, J20/checks.json, e2e.log and playwright.json — desktop and 390px mobile flows passed. Inspected daily and grid screenshots at both widths. All 23 journeys passed with zero skipped, unexpected or flaky results. |
+| V9 | MET | unit.log and mutate.log — 804 passing unit controls and 31/31 mutations killed, including stale grid retries, unrelated draft removal and reminder cancellation. |
+| V10 | MET | unit.log and verdict.json — completion validation tests passed. The clean full REFLECT run matches the supplied commit and run ID, with all five verification steps passing, 29 corrections checked and all mapped journeys backed by checks and screenshots. |
 
-Local readiness only. Bounded exploration covers the declared finite models. Signing and final completion validation remain with the caller. Hosted checks, publication, human approval and release are outside this verdict.
+Local readiness only. Bounded models cover the tested transitions and depths. Hosted checks, signed grade completion and human approval remain outside this independent review.
 
-<!-- daybook-ed25519: dfSuytTYp2RC/4J8s2wIFqesgLpew0P5106WyfTaQ8Fg9ZPC7/2pImsZ79yGZIYDMQmRIL+SuF0s1ME/ZFHNAg== -->
+<!-- daybook-ed25519: HB7xkSHjH66zfR1GsXTlMtvdAVWij5YB7EsiPoqjcftn+HVtKawVhzESOCk7l8SjUy/b22MHcjO3VlT/4AnUBA== -->
