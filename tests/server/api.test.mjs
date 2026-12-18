@@ -117,3 +117,14 @@ test('conditional PUT compares the revision id (rev) when the document has one, 
   assert.equal((await cas({ id: 'weekly:2026-W51', updatedAt: 'T', rev: 'r2' }, 'r1')).status, 200);
   assert.equal((await cas({ id: 'weekly:2026-W51', updatedAt: 'T', rev: 'r3' }, 'r1')).status, 409);
 });
+
+test('malformed nested availability and recurrence documents get 400 without changing disk (D6)', async () => {
+  const availability = { id: 'availability', byDay: { 1: [[9, 11]] } };
+  const recurrence = { id: 'series-1', startDate: '2026-12-14', rule: { cadence: 'daily' } };
+  assert.equal((await put('availability', availability)).status, 200);
+  assert.equal((await put('recurrences', recurrence)).status, 200);
+  const previous = ['availability', 'recurrences'].map((c) => readFileSync(join(dir, `${c}.json`), 'utf8'));
+  assert.equal((await put('availability', { ...availability, byDay: { 1: 'bad' } })).status, 400);
+  assert.equal((await put('recurrences', { ...recurrence, rule: null })).status, 400);
+  assert.deepEqual(['availability', 'recurrences'].map((c) => readFileSync(join(dir, `${c}.json`), 'utf8')), previous);
+});

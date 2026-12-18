@@ -6,6 +6,7 @@ import { join } from 'node:path';
 import { createGateway } from '../server/llm.mjs';
 import { createRegistry } from '../server/providers.mjs';
 import { createTraceStore } from '../server/traces.mjs';
+import { validateReplayEntry } from '../server/replay.mjs';
 
 const ROOT = new URL('..', import.meta.url).pathname;
 const name = process.argv[2];
@@ -17,7 +18,7 @@ const gw = createGateway({ registry: createRegistry(process.env), env: process.e
 const r = await gw.call({ job: src.job, model: src.model, messages: src.messages, json: true, promptVersion: src.promptVersion });
 if (!r.ok) { console.error(`${r.status}: ${r.error}`); process.exit(1); }
 const body = { choices: [{ message: { content: r.text }, finish_reason: 'stop' }], usage: r.usageRaw };
-const entry = { match: src.match, job: src.job, model: src.model, promptVersion: src.promptVersion, recordedAt: new Date().toISOString(), traceId: r.traceId, callId: r.id, ms: r.ms, body };
+const entry = validateReplayEntry({ match: src.match, job: src.job, model: src.model, promptVersion: src.promptVersion, recordedAt: new Date().toISOString(), traceId: r.traceId, callId: r.id, ms: r.ms, body });
 writeFileSync(join(dir, `${name}.json`), `${JSON.stringify({ entries: [entry] }, null, 2)}\n`);
 console.log(`recorded ${name}: ${src.model} ${r.ms}ms → verification/journeys/replay/${name}.json`);
 console.log(r.text);

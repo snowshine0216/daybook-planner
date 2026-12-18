@@ -26,7 +26,7 @@ import { bindEvents } from './app/events.js';
 import { enableDrag } from './io/drag.js';
 import { enableResize } from './io/resize.js';
 import { openStore, openSample, COLLECTIONS } from './io/store.js';
-import { captureDrafts, restoreDrafts } from './io/preserve.js';
+import { captureDrafts, restoreDrafts, replaceView } from './io/preserve.js';
 
 const VIEWS = ['day', 'week', 'month', 'plan', 'goals', 'coach', 'notebook', 'overview', 'review', 'traces', 'settings'];
 // Journal became Notebook (T11): old #journal bookmarks still land there.
@@ -86,7 +86,7 @@ const createToast = (el) => {
   const paint = () => {
     const out = renderApp(state);
     const drafts = captureDrafts(viewEl);
-    viewEl.innerHTML = out.view;
+    replaceView(viewEl, out.view);
     restoreDrafts(viewEl, drafts);
     $('#side-lists').innerHTML = out.side;
     $('#foot').innerHTML = out.foot;

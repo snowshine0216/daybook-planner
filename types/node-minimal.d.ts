@@ -24,3 +24,11 @@ declare module 'node:path' {
 declare module 'node:crypto' {
   export function randomUUID(): string;
 }
+// Built-in Node 24 SQLite is used only as a local OS-backed store mutex.
+declare module 'node:sqlite' {
+  export class DatabaseSync {
+    constructor(path: string, options?: { timeout?: number });
+    exec(sql: string): void;
+    close(): void;
+  }
+}

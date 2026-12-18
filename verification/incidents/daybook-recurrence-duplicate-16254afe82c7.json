@@ -1,0 +1,51 @@
+{
+  "id": "daybook-recurrence-duplicate-16254afe82c7",
+  "incident": {
+    "version": 1,
+    "scenario": "recurrence-duplicate",
+    "expectedViolation": "recurring_duplicate",
+    "input": {
+      "start": "2026-12-14",
+      "days": 2,
+      "dailyCapHours": 4,
+      "availability": {
+        "weekday": [
+          [
+            9,
+            12
+          ]
+        ],
+        "weekend": []
+      },
+      "pursuits": [
+        {
+          "id": "r1",
+          "scheduleType": "recurring",
+          "cadence": "daily",
+          "requiredDates": [
+            "2026-12-14",
+            "2026-12-15"
+          ],
+          "sessionMinutes": 30
+        }
+      ]
+    },
+    "proposal": {
+      "blocks": [
+        {
+          "pursuitId": "r1",
+          "date": "2026-12-14",
+          "startMin": 540,
+          "durationMin": 30
+        },
+        {
+          "pursuitId": "r1",
+          "date": "2026-12-14",
+          "startMin": 600,
+          "durationMin": 30
+        }
+      ],
+      "unscheduled": []
+    }
+  }
+}

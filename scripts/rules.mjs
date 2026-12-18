@@ -64,12 +64,17 @@ export const checkFile = ({ path, text }) => (isCode(path)
     }),
   ]) : []);
 
-export const checkRoot = ({ rootFiles, agents }) => [
+export const checkRoot = ({ rootFiles, agents, record = () => {} }) => {
+  const issues = [
   ...rootFiles.filter((f) => f.endsWith('.md') && !ROOT_DOCS.has(f))
     .map((f) => v('docs-placement', f, 1, '', 'specs go in docs/, task lists in tasks/ (CLAUDE.md § Folder structure)')),
   ...(agents !== null && (!agents.includes('CLAUDE.md') || agents.split('\n').length > 15)
     ? [v('agents-pointer', 'AGENTS.md', 1, '', 'AGENTS.md must only point to CLAUDE.md (≤ 15 lines)')] : []),
-];
+  ];
+  record('docs-placement');
+  if (agents !== null) record('agents-pointer');
+  return issues;
+};
 
 export const violationKey = (x) => `${x.rule}|${x.file}|${x.name}`;
 

@@ -24,7 +24,7 @@ test('crash before rename preserves prior committed data and retry succeeds clea
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
 
-test('stale lock left by a dead process is reclaimed automatically on next write (C12)', async () => {
+test('orphaned legacy directory does not block the OS-backed mutex (C12)', async () => {
   const dir = mkdtempSync(join(tmpdir(), 'daybook-stale-'));
   try {
     mkdirSync(join(dir, '.data.lock'), { recursive: true });

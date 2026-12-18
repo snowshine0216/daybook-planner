@@ -21,7 +21,7 @@ test('missing or duplicate registered criteria fail even when all supplied rows 
   const base = ['Verdict: PASS', 'Task: GATE', 'Run: ' + id, 'Commit: ' + commit, 'Independent: yes',
     '', '| Criterion | Result | Evidence |', '|---|---|---|',
     '| display — renders coach reply | MET | J5/checks.json |',
-    '| persistence — saved on disk | MET | J5/checks.json |'].join('\n');
+    '| persistence — saved on disk | MET | J5/checks.json |', '| J5 | MET | J5/checks.json |'].join('\n');
   const inspect = (report, criteria) => gradeDetails({ files: [file], parents: [commit], grade: report, ids: ['J5'], criteria });
   assert.deepEqual(inspect(base, ['display', 'persistence']), { task: 'GATE', id, commit });
   const missingOne = base.replace('\n| persistence — saved on disk | MET | J5/checks.json |', '');

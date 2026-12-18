@@ -55,6 +55,12 @@ const checkCapsRef = (input, blocks, pins) => {
   });
 };
 
+const checkPairsRef = (blocks, pins) => blocks.flatMap((a, i) => blocks.slice(i + 1).flatMap((b) => {
+  if (a.date !== b.date || startOf(a) >= startOf(b) + durOf(b) || startOf(b) >= startOf(a) + durOf(a)) return [];
+  const bothPinned = [a, b].every(block => pins.some(pin => sameBlk(pin, block)));
+  return [bothPinned ? 'manual_override:overlap' : 'generated_overlap'];
+}));
+
 const refCheck = (input, proposal) => {
   const pins = input.pins ?? [];
   return [
@@ -62,6 +68,7 @@ const refCheck = (input, proposal) => {
     ...proposal.blocks.flatMap((b) => checkBlockRef(input, b, pins.some((p) => sameBlk(p, b)))),
     ...checkRecurringRef(input, proposal.blocks),
     ...checkCapsRef(input, proposal.blocks, pins),
+    ...checkPairsRef(proposal.blocks, pins),
   ];
 };
 
@@ -94,6 +101,15 @@ const exactFeasible = (input) => {
   return search(0, new Set(), {});
 };
 
+const assertMinutes = (input, out, feasible) => {
+  for (const p of input.pursuits) {
+    const placed = out.blocks.filter((b) => b.pursuitId === p.id).reduce((sum, b) => sum + durOf(b), 0);
+    const remaining = out.unscheduled.filter((u) => u.pursuitId === p.id).reduce((sum, u) => sum + (u.minutes ?? u.hours * 60), 0);
+    assert.equal(placed + remaining, p.effortHours * 60, 'all requested minutes must be accounted for');
+    if (feasible) assert.equal(placed, p.effortHours * 60, 'feasible control must schedule all requested minutes');
+  }
+};
+
 test('differential exact check: small feasible & infeasible cases agree with independent reference (C08)', () => {
   const base = { start: '2026-12-14', days: 2, availability: { weekday: [[9, 11]], weekend: [] }, busy: [], pins: [] };
   const cases = [
@@ -107,7 +123,8 @@ test('differential exact check: small feasible & infeasible cases agree with ind
     const out = greedySchedule(input);
     assert.deepEqual(refCheck(input, out).filter((e) => !e.startsWith('manual_override:')), []);
     if (!feasible) assert.ok(out.unscheduled.length > 0, 'infeasible case must report unscheduled work');
-    if (out.unscheduled.length === 0) assert.equal(feasible, true);
+    if (feasible) assert.deepEqual(out.unscheduled, [], 'feasible control must place every minute');
+    assertMinutes(input, out, feasible);
   }
 });
 
@@ -130,4 +147,18 @@ test('independent reference detects moved pins, midnight overflow and bad recurr
   const manual = { blocks: [pin, { pursuitId: 'r1', date: '2026-12-14', startMin: 600, durationMin: 30 }], unscheduled: [] };
   assert.deepEqual(refCheck(input, manual), ['manual_override:busy']);
   assert.deepEqual(validateSchedule(input, manual).map((v) => [v.code, v.pin]), [['overlap', true]]);
+});
+
+test('independent reference rejects generated pair overlap with correct minutes and spare capacity', () => {
+  const input = { start: '2026-12-14', days: 1, dailyCapHours: 3,
+    availability: { weekday: [[9, 12]], weekend: [] },
+    pursuits: [{ id: 'p1', effortHours: 2, deadline: '2026-12-14', minSession: 1, maxSession: 1 }] };
+  const block = { pursuitId: 'p1', date: input.start, startMin: 540, durationMin: 60 };
+  const proposal = { blocks: [block, { ...block }], unscheduled: [] };
+  assertMinutes(input, proposal, true);
+  assert.equal(exactFeasible(input), true);
+  assert.deepEqual(refCheck(input, proposal), ['generated_overlap']);
+  assert.deepEqual(refCheck(input, { ...proposal, blocks: [block, { ...block, startMin: 600 }] }), []);
+  assert.deepEqual(refCheck(input, { ...proposal, blocks: [block, { ...block, startMin: 570 }] }), ['generated_overlap']);
+  assert.deepEqual(refCheck(input, { ...proposal, blocks: [block, { ...block, date: '2026-12-15' }] }), []);
 });

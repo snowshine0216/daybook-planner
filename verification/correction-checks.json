@@ -1,62 +1,244 @@
 {
   "C1": {
-    "rules": ["docs-placement"],
+    "rules": [
+      "docs-placement"
+    ],
     "unit": [
-      { "file": "tests/scripts/rules.test.mjs", "name": "docs-placement: no specs or task lists at the repo root (correction C1)" }
+      {
+        "file": "tests/scripts/rules.test.mjs",
+        "name": "docs-placement: no specs or task lists at the repo root (correction C1)"
+      }
     ],
     "journeys": []
   },
   "C2": {
-    "rules": ["agents-pointer"],
+    "rules": [
+      "agents-pointer"
+    ],
     "unit": [
-      { "file": "tests/scripts/rules.test.mjs", "name": "agents-pointer: AGENTS.md must point to CLAUDE.md and stay short (correction C2)" }
+      {
+        "file": "tests/scripts/rules.test.mjs",
+        "name": "agents-pointer: AGENTS.md must point to CLAUDE.md and stay short (correction C2)"
+      }
     ],
     "journeys": []
   },
   "C3": {
     "rules": [],
     "unit": [
-      { "file": "tests/evals/graders.test.mjs", "name": "intake gold may list several accepted readings (kind family, deadline), and the check names them" }
+      {
+        "file": "tests/evals/graders.test.mjs",
+        "name": "intake gold may list several accepted readings (kind family, deadline), and the check names them"
+      }
     ],
     "journeys": []
   },
   "C4": {
     "rules": [],
     "unit": [
-      { "file": "tests/evals/judge.test.mjs", "name": "canonical rule C4: every rubric item is one specific yes/no question (\"Yes if …\"), no scales" }
+      {
+        "file": "tests/evals/judge.test.mjs",
+        "name": "canonical rule C4: every rubric item is one specific yes/no question (\"Yes if …\"), no scales"
+      }
     ],
     "journeys": []
   },
   "C5": {
     "rules": [],
     "unit": [
-      { "file": "tests/evals/graders-summary-coach.test.mjs", "name": "c07 must leave Old report untouched, including whitespace-normalized ids" },
-      { "file": "tests/evals/graders-summary-coach.test.mjs", "name": "c10 accepts a conflict warning or just an available one-hour call with Mom today" },
-      { "file": "tests/evals/graders-summary-coach.test.mjs", "name": "e02 uses noon UTC for the overdue task finished today" }
+      {
+        "file": "tests/evals/graders-summary-coach.test.mjs",
+        "name": "c07 must leave Old report untouched, including whitespace-normalized ids"
+      },
+      {
+        "file": "tests/evals/graders-summary-coach.test.mjs",
+        "name": "c10 accepts a conflict warning or just an available one-hour call with Mom today"
+      },
+      {
+        "file": "tests/evals/graders-summary-coach.test.mjs",
+        "name": "e02 uses noon UTC for the overdue task finished today"
+      }
     ],
     "journeys": []
   },
   "C6": {
     "rules": [],
     "unit": [
-      { "file": "tests/lib/time.test.mjs", "name": "parseClock parses HH:MM and H:MM and rejects invalid clocks" },
-      { "file": "tests/lib/recurrence.test.mjs", "name": "expandDates and materializeMissing generate daily, weekdays, weekly and custom-day instances without duplicates" }
+      {
+        "file": "tests/lib/time.test.mjs",
+        "name": "parseClock parses HH:MM and H:MM and rejects invalid clocks"
+      },
+      {
+        "file": "tests/lib/recurrence.test.mjs",
+        "name": "expandDates and materializeMissing generate daily, weekdays, weekly and custom-day instances without duplicates"
+      }
     ],
-    "journeys": ["J15", "J16"]
+    "journeys": [
+      "J15",
+      "J16"
+    ]
   },
   "C7": {
     "rules": [],
     "unit": [
-      { "file": "tests/views/free-time-editor.test.mjs", "name": "saved date ranges are clickable to view/edit and show an Edit button alongside Remove (C7)" }
+      {
+        "file": "tests/views/free-time-editor.test.mjs",
+        "name": "saved date ranges are clickable to view/edit and show an Edit button alongside Remove (C7)"
+      }
     ],
-    "journeys": ["J16"]
+    "journeys": [
+      "J16"
+    ]
   },
   "C8": {
     "rules": [],
     "unit": [
-      { "file": "tests/scripts/completion.test.mjs", "name": "the map, skill index, recipes and Playwright titles agree one to one" },
-      { "file": "tests/scripts/completion.test.mjs", "name": "only a matching independent grade can close a verified clean revision" }
+      {
+        "file": "tests/scripts/completion.test.mjs",
+        "name": "the map, skill index, recipes and Playwright titles agree one to one"
+      },
+      {
+        "file": "tests/scripts/completion.test.mjs",
+        "name": "only a matching independent grade can close a verified clean revision"
+      }
     ],
     "journeys": []
+  },
+  "C9": {
+    "rules": [],
+    "unit": [
+      {
+        "file": "tests/server/store-ownership.test.mjs",
+        "name": "paused live owner outlasts staleMs; three writers retain every acknowledged record (D4)"
+      }
+    ],
+    "journeys": []
+  },
+  "C10": {
+    "rules": [],
+    "unit": [
+      {
+        "file": "tests/scripts/audit.test.mjs",
+        "name": "each criterion requires its own row and exact evidence token"
+      }
+    ],
+    "journeys": []
+  },
+  "C11": {
+    "rules": [],
+    "unit": [
+      {
+        "file": "tests/scripts/audit.test.mjs",
+        "name": "a green rules stage cannot prove a nonexistent correction check"
+      }
+    ],
+    "journeys": []
+  },
+  "C12": {
+    "rules": [],
+    "unit": [
+      {
+        "file": "tests/server/document-shapes.test.mjs",
+        "name": "nested stored shapes reject every malformed field (D6)"
+      },
+      {
+        "file": "tests/scripts/audit.test.mjs",
+        "name": "computed destructuring and mutable aliases cannot hide a clock"
+      }
+    ],
+    "journeys": []
+  },
+  "C13": {
+    "rules": [],
+    "unit": [
+      {
+        "file": "tests/scripts/audit.test.mjs",
+        "name": "computed clock calls and nonliteral import paths cannot bypass the core boundary"
+      }
+    ],
+    "journeys": []
+  },
+  "C14": {
+    "rules": [],
+    "unit": [
+      {
+        "file": "tests/lib/schedule-reference.test.mjs",
+        "name": "differential exact check: small feasible & infeasible cases agree with independent reference (C08)"
+      }
+    ],
+    "journeys": []
+  },
+  "C15": {
+    "rules": [],
+    "unit": [
+      {
+        "file": "tests/scripts/mutate.test.mjs",
+        "name": "an unrelated exit, crash or skipped control cannot kill a mutant"
+      }
+    ],
+    "journeys": []
+  },
+  "C16": {
+    "rules": [],
+    "unit": [
+      {
+        "file": "tests/server/incident-gateway.test.mjs",
+        "name": "real arrange → gateway → append/outcome fold → CLI → dedup → replay, capture off preserves traces"
+      },
+      {
+        "file": "tests/server/incident-privacy.test.mjs",
+        "name": "folded production trace promotes with no arbitrary marker in any serialized field"
+      },
+      {
+        "file": "tests/server/incident-privacy.test.mjs",
+        "name": "promotion cannot reach protected fixture directories through a directory link"
+      }
+    ],
+    "journeys": []
+  },
+  "C17": {
+    "rules": [],
+    "unit": [
+      {
+        "file": "tests/scripts/pure-boundary.test.mjs",
+        "name": "pure core rejects bare and prefixed Node builtins including literal import aliases"
+      },
+      {
+        "file": "tests/scripts/pure-boundary.test.mjs",
+        "name": "pure core rejects Date calls with any arguments while permitting explicit Date construction"
+      }
+    ],
+    "journeys": []
+  },
+  "C18": {
+    "rules": [],
+    "unit": [
+      {
+        "file": "tests/lib/schedule-reference.test.mjs",
+        "name": "independent reference rejects generated pair overlap with correct minutes and spare capacity"
+      }
+    ],
+    "journeys": []
+  },
+  "C19": {
+    "rules": [],
+    "unit": [
+      {
+        "file": "tests/server/incident-minutes.test.mjs",
+        "name": "real offline CLI promotes minutes-only unscheduled trace and replays the captured violation"
+      },
+      {
+        "file": "tests/server/incident-minutes.test.mjs",
+        "name": "incident optional-field normalization preserves strict artifact and numeric validation"
+      }
+    ],
+    "journeys": []
+  },
+  "C20": {
+    "rules": [],
+    "unit": [],
+    "journeys": [
+      "J13"
+    ]
   }
 }

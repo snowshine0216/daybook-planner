@@ -1,5 +1,5 @@
 // Pure verdict for a verify run (Rule 1: done = proven). Nothing proven, a partial run or a missing journey → FAIL.
-const STEPS = ['rules', 'unit', 'e2e'];
+const STEPS = ['rules', 'typecheck', 'unit', 'mutate', 'e2e'];
 
 const journeySummary = (checks) => ({
   ok: checks.length > 0 && checks.every((c) => c.ok),
@@ -9,7 +9,8 @@ const journeySummary = (checks) => ({
 
 const stepFailures = (steps) => [
   ...STEPS.filter((n) => !steps.some((s) => s.name === n)).map((n) => `step:${n} did not run`),
-  ...steps.filter((s) => !s.ok).map((s) => `step:${s.name}`),
+  ...STEPS.filter(n => steps.filter(s => s.name === n).length > 1).map(n => 'duplicate step:' + n),
+  ...steps.filter((s) => s.ok !== true).map((s) => `step:${s.name}`),
 ];
 
 export const buildVerdict = (steps, journeyChecks, meta, required = []) => {
