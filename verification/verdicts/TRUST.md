@@ -1,41 +1,46 @@
 Verdict: PASS
 Task: TRUST
-Run: 20261217T115954Z
-Commit: 5709be3728f05044ad63e698ad24c7796b1a0e1a
+Run: 20261218T012946Z
+Commit: 434bf964ea77f1aa561cbf4c07ee3e2c0baf4321
 Independent: yes
 
 | Criterion | Result | Evidence |
 |---|---|---|
-| D1 | MET | unit.log and verdict.json confirm registered criterion enforcement, rejection of missing or duplicate criteria, evidence validation, fast-mode rejection and eight executed correction checks. |
-| D2 | MET | rules.log reports 535 files, zero new violations, five baselined and zero stale. unit.log confirms AST detection of indirect I/O, impure imports, provider aliases and concatenated endpoints. |
-| D3 | MET | unit.log confirms 400 seeded scheduling cases, deterministic replay, independent feasible and infeasible reference comparisons, and detection of moved pins, midnight overflow and invalid recurrence. |
-| D4 | MET | unit.log confirms the bounded writer model, concurrent OS processes without lost updates, CAS conflict handling, pre-rename crash recovery, dead-lock reclamation and interrupted replacement recovery. |
-| D5 | MET | e2e.log, playwright.json, J1/checks.json, J7/checks.json and J17/checks.json confirm restart persistence, mobile title containment and calendar framing. Visually inspected J1/02-after-restart.png, J7/two-tabs-390.png and J17/03-month-narrow.png. |
-| D6 | MET | typecheck.log reports success with checkJs and noEmit enabled. unit.log confirms runtime rejection of malformed item, availability and recurrence payloads. |
-| D7 | MET | unit.log confirms correction registry coverage and rejection of skipped, failed or unlinked checks. mutate.log reports all 14 scheduling and gate mutants killed. verdict.json confirms eight corrections passed. |
-| Full local verification | MET | verdict.json matches the requested commit and run, records clean full verification and five passing steps. unit.log reports 729 passes and zero skips. e2e.log and playwright.json report 21 passes with zero skipped, unexpected or flaky tests. |
-| J0 | MET | J0/checks.json — 5 passing checks covering task creation, drag, deferral and removal from today's view. |
-| J1 | MET | J1/checks.json — 7 passing checks covering saved status, restart, DOM identity and slot matching disk, and daily snapshot creation. |
-| J2 | MET | J2/checks.json — 15 passing checks covering pursuit drafts, verbatim URLs, saved edits and review traces. |
-| J3 | MET | J3/checks.json — 18 passing checks covering valid proposals, linked accepted blocks, undo and trace outcomes. |
-| J4 | MET | J4/checks.json — 16 passing checks covering note links, notebook filters, goal associations and legacy navigation. |
-| J5 | MET | J5/checks.json — 19 passing checks covering Coach context, Apply and Undo persistence, deletion refusal, privacy and retry recovery. |
-| J6 | MET | J6/checks.json — 33 passing checks covering file-derived KPIs, task and note filters, goal progress and narrow layout. |
-| J7 | MET | J7/checks.json — 24 passing checks covering brief timing, concurrent tabs, mobile title containment, check-in application, undo and interrupted saves. |
-| J8 | MET | J8/checks.json — 7 passing checks confirming the same two-hour pace deficit across stored facts, brief, Goals and Overview. |
-| J9 | MET | J9/checks.json — 13 passing checks covering settings persistence, note consent, mobile layout and separate deletion safeguards. |
-| J10 | MET | J10/checks.json — 12 passing checks covering overlap detection, repair, undo, persisted availability and edited-plan acceptance. |
-| J10b | MET | J10b/checks.json — 10 passing checks covering removal controls across three widths, keyboard editing and invalid drop protection. |
-| J11 | MET | J11/checks.json — 11 passing checks covering pin preservation through regeneration, request contents, persistence and subsequent dragging. |
-| J12 | MET | J12/checks.json — 14 passing checks covering roadmap budget warnings, edited pursuits, persisted hierarchy and seven-day arrangement. |
-| J12b | MET | J12b/checks.json — 16 passing checks covering rejected rewrites, budget repair, prerequisites, incomplete-row protection and milestone persistence. |
-| J13 | MET | J13/checks.json — 13 passing checks covering export and import equivalence, merge behavior, replacement safeguards and prerequisite preservation. |
-| J14 | MET | J14/checks.json — 8 passing checks covering trace totals, pipeline details, persisted labels and filtered export. |
-| J15 | MET | J15/checks.json — 10 passing checks covering exact minutes, resizing, independent copies and recurrence exceptions and edits. |
-| J16 | MET | J16/checks.json — 17 passing checks covering saved availability, in-place range editing, recurring placements and reload persistence. |
-| J17 | MET | J17/checks.json — 4 passing checks covering calendar edit persistence, 390×844 framing and opening the same saved record. |
-| J18 | MET | J18/checks.json — 6 passing checks covering independent Day, Week and Month reflections, recall and matching-day navigation. |
+| D1 | MET | verdict.json and unit.log confirm it. verdict.json shows mode full, dirty false, the matching commit, all 5 steps ok, corrections ok with 20 checked and 0 problems, and all 21 required journeys ok. unit.log (759 pass, 0 fail, 0 skipped) runs "each criterion requires its own row and exact evidence token", "missing or duplicate registered criteria fail even when all supplied rows say MET (C01)", "verifyCorrections rejects skipped or failed unit tests (C02)" and "repository correction-checks registry matches verification/corrections.md one to one (C02)". |
+| D2 | MET | rules.log and unit.log confirm it. rules.log reports 595 files, 0 new violations, 5 baselined and 0 stale, so the baseline did not grow. unit.log runs "AST rules catch indirect I/O and impure imports in js/lib (C06)", "computed clock calls and nonliteral import paths cannot bypass the core boundary", "pure core rejects bare and prefixed Node builtins including literal import aliases" and "provider calls are only allowed inside the gateway". |
+| D3 | MET | unit.log and unit-results.json confirm it. They run "minute-level seeded fuzz (400 cases) … (C07)", "seeded fuzzing is deterministic across identical seeds (C07)", "differential exact check … agree with independent reference (C08)", "independent reference rejects generated pair overlap" and "greedy never introduces its own violations (500 random inputs)". All passed. |
+| D4 | MET | unit.log confirms it. It runs "two OS processes writing concurrently to a shared temp store lose zero updates (C11)", "paused live owner outlasts staleMs; three writers retain every acknowledged record (D4)", "SIGKILL before rename releases ownership for two racing recovery writers (D4)", "crash before rename preserves prior committed data (C12)" and "bounded model finds lost-update counterexample unlocked and proves locked … safe (C10)". All passed. |
+| D5 | MET | playwright.json (21 expected, 0 unexpected, 0 skipped, 0 flaky) and e2e.log (21 passed) confirm it. J17/checks.json contains "390x844 mobile calendar fits viewport and seeded 1200px overflow fails (C15)". J7/checks.json shows the long title staying inside its hour at 390px in both tabs. J1/checks.json shows the post-restart DOM id and slot matching items.json on disk. I visually inspected J17 03-month-narrow.png, J17 04-day-narrow.png and J7 two-tabs-390.png, and the calendar and titles are contained in all three. |
+| D6 | MET | typecheck.log and unit.log confirm it. typecheck.log reports "ok (typecheck)". unit.log runs "project tsconfig passes no-emit checkJs without emitting files (C04/C05)", "a minute/date mismatch fails checkJs type checking (C04)", "checked constructors validate minutes, durations and dates at runtime (C04)" and "nested stored shapes reject every malformed field (D6)". |
+| D7 | MET | mutate.log and unit.log confirm it. mutate.log reports 15 of 15 mutants killed, covering the scheduling and gate targets. unit.log runs "an unrelated exit, crash or skipped control cannot kill a mutant", "every declared mutant matches live source and alters it cleanly (C09)" and "verifyCorrections rejects unlinked ledger rows, failing rules and failed journeys (C02)". |
+| J0 | MET | J0/checks.json has 5 checks, all ok. Slot 14 moved to 16 on disk, and the defer reason "Low energy" was recorded. |
+| J1 | MET | J1/checks.json has 7 checks, all ok. items.json kept the task across the restart, the post-restart DOM id matches disk, and a snapshot exists. 02-after-restart.png shows the task still at 10:00. |
+| J2 | MET | J2/checks.json has 15 checks, all ok. It covers 3 pursuits with verbatim URLs, the saved edit, the review trace and span, and discard. |
+| J3 | MET | J3/checks.json has 18 checks, all ok. They cover arrange, accept, undo and keep. |
+| J4 | MET | J4/checks.json has 16 checks, all ok. They cover notebook kinds and links shown in Notebook, Goals and Overview. |
+| J5 | MET | J5/checks.json has 19 checks, all ok. They cover coach apply and undo, the refused delete and interrupted-undo recovery. |
+| J6 | MET | J6/checks.json has 33 checks, all ok. KPIs and filters equal the data files. I inspected 04-narrow.png at 390px; see limitations. |
+| J7 | MET | J7/checks.json has 24 checks, all ok. They cover one brief per period, the two-tab claim, 390px containment, check-in apply and undo, and the interrupted apply. I inspected the 04-sunday-checkin.png and two-tabs-390.png screenshots. |
+| J8 | MET | J8/checks.json has 7 checks, all ok. "behind 2h" appears consistently, with numbers taken from the files. |
+| J9 | MET | J9/checks.json has 13 checks, all ok. I inspected 02-mobile.png: Settings is legible at 390px and the typed-confirmation deletions are separate. |
+| J10 | MET | J10/checks.json has 12 checks, all ok. It covers the busy-slot violation, the return to green, free time and accept. |
+| J10b | MET | J10b/checks.json has 10 checks, all ok. The ✕ control works at 1280, 1024 and 390px, keyboard moves keep focus, and dropping on Inbox or a past hour changes nothing. I inspected 01-add-mode-1280.png and 03-add-mode-390.png. |
+| J11 | MET | J11/checks.json has 11 checks, all ok. The pinned block is kept through regenerate. |
+| J12 | MET | J12/checks.json has 14 checks, all ok. It covers the roadmap, the flagged month, the fix that turns it green and the next 7 days. |
+| J12b | MET | J12b/checks.json has 16 checks, all ok. It covers the repair guard, options, user edits and the milestone tick. The single nested ok false is the rejected repair's validator detail, which is expected. |
+| J13 | MET | J13/checks.json has 13 checks, all ok. It covers the round trip, the preview counts, re-import adding 0, the REPLACE snapshot, the invalid-prerequisites error and prerequisite chain merges (C20). I inspected 02-preview.png and 04-invalid-prerequisites.png. |
+| J14 | MET | J14/checks.json has 8 checks, all ok. Trace totals equal the script's count, and the label is on disk. |
+| J15 | MET | J15/checks.json has 10 checks, all ok. It covers minute slots, the 15-minute snap, copy and paste, and recurrence exceptions. |
+| J16 | MET | J16/checks.json has 17 checks, all ok. It covers HH:MM free time, editing a saved range in place, and recurring daily blocks. |
+| J17 | MET | J17/checks.json has 4 checks, all ok. The calendar edit persisted on disk, the 390px viewport containment check passes with its negative control, and Day opens the same record. I inspected the 02-month.png, 03-month-narrow.png and 04-day-narrow.png screenshots. |
+| J18 | MET | J18/checks.json has 6 checks, all ok. Day, Week and Month reviews persist, and Recall opens the matching day. |
 
-No blocking defects identified in the reviewed local evidence. Hosted checks and human approval remain pending publication. Signing and completion checks remain the caller's responsibility.
+Defects and limitations:
+- In J6 04-narrow.png (390px), the Goals table's Pace column is cut off at the right edge ("behind", "on trac"). This matches the intended behaviour where summary tables scroll inside their panel. The checks pass and the content can be reached, but it is a visual rough edge.
+- In J10b 03-add-mode-390.png, block titles in the 7-column week grid wrap onto many short lines and are hard to read. They stay inside their blocks, and the ✕ controls stay on top.
+- J7 shows the deliberately unbroken long title wrapping and truncating correctly. The brief text that failed its checks is shown as "left out", which is the intended behaviour.
+- The unit.log lines marked "BLOCKED …" are the expected negative-case output of the Checkpoint 3a gate test, which passed. They are not failures.
+- The existing verification/verdicts/TRUST.md is for an older run (20261217T115954Z, commit 5709be3) and was not reused.
+- This grade covers local readiness only. Hosted CI checks, signing or publication of this verdict, and human approval have not happened yet and are not claimed here.
 
-<!-- daybook-ed25519: d4/hRzMKnsgzWKMHxcE9pCN9TKbbjgDfkME7lUDNJOpji2I0SEYfr3bvS/0ZJWpfjZzbX4zdT4bpxSKqI2kEAQ== -->
+<!-- daybook-ed25519: RZUFdsIoLonFgxiObq3T2ExWVhy7qzJBJaHTYKehbbIerAC5W2LZVwvjx2wk66AIKcGPw3chhUrMhYou6EaADg== -->
