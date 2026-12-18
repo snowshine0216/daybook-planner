@@ -148,10 +148,10 @@ export const MUTANTS = [
     tests: ['tests/lib/reflect-models.test.mjs'],
   },
   {
-    witness: {"file": "tests/scripts/gate.test.mjs", "name": "empty REFLECT criterion registry blocks closure while legacy tasks remain intact (R0/V1)"},
+    witness: {"file": "tests/scripts/gate.test.mjs", "name": "empty or reduced REFLECT criterion registry blocks closure while legacy tasks remain intact (R0/V1)"},
     id: 'gate-reflect-empty-registry', batch: 'gate', file: 'scripts/gate-policy.mjs',
-    find: 'if (task === \'TRUST\' || task === \'REFLECT\') requireProof(criteria.length, `Missing ${task} criterion registry`);',
-    replace: 'if (task === \'TRUST\') requireProof(criteria.length, `Missing ${task} criterion registry`);',
+    find: 'requireProof(!missing.length, `Incomplete ${task} criterion registry: missing ${missing.join(\', \')}`);',
+    replace: 'requireProof(true, `Incomplete ${task} criterion registry`);',
     tests: ['tests/scripts/gate.test.mjs'],
   },
 ];

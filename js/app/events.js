@@ -48,6 +48,7 @@ export const bindEvents = ({ getState, setState, actions, dialogs, plan, ai, cop
     setState({ view, editingNote: null, editingFreeRange: null, ...patch });
     if (view === 'settings') plan.settings.load();
     if (view === 'traces') plan.traces.load(); // read fresh on every visit: other tabs keep adding calls
+    if (view === 'review') plan.reflect?.refresh?.();
     if (location.hash.slice(1) !== view) history.replaceState(null, '', `#${view}`);
   };
 

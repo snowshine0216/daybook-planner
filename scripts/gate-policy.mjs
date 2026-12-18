@@ -57,6 +57,20 @@ export const criteriaForTask = (markdown, task) => {
   return rows;
 };
 
+const ACCEPTED_CRITERIA = Object.freeze({
+  REFLECT: ['V1', 'V2', 'V3', 'V4', 'V5', 'V6', 'V7', 'V8', 'V9', 'V10'],
+});
+
+const checkAcceptedInventory = (task, criteria) => {
+  if (task === 'TRUST') { requireProof(criteria.length, 'Missing TRUST criterion registry'); return; }
+  const required = ACCEPTED_CRITERIA[task];
+  if (!required) return;
+  const have = new Set(criteria.map((c) => (typeof c === 'string' ? c : c.id)));
+  requireProof(have.size > 0, `Missing ${task} criterion registry`);
+  const missing = required.filter((id) => !have.has(id));
+  requireProof(!missing.length, `Incomplete ${task} criterion registry: missing ${missing.join(', ')}`);
+};
+
 export const gradeDetails = ({ files, parents, grade, ids, criteria = [] }) => {
   const header = /^Verdict: PASS\nTask: ([A-Z0-9-]+)\nRun: (\d{8}T\d{6}Z)\nCommit: ([a-f0-9]{40})\nIndependent: yes\n/.exec(grade);
   requireProof(header, 'Expected an independent PASS with a task, run and full commit');
@@ -66,9 +80,9 @@ export const gradeDetails = ({ files, parents, grade, ids, criteria = [] }) => {
   const rows = grade.split('\n').filter(line => line.startsWith('|')).slice(2);
   requireProof(rows.length && rows.every(row => /^\|[^|]+\| MET \|\s*[^\s|].*\|$/.test(row)), 'Unmet or missing criteria');
   requireProof(ids.length && ids.every(j => rows.some(row => paths(row).includes(j + '/checks.json'))), 'Missing journey evidence');
+  checkAcceptedInventory(task, criteria);
   checkCriteria(rows, criteria, ids);
   if (criteria.length) checkRows(rows, criteria, ids);
-  if (task === 'TRUST' || task === 'REFLECT') requireProof(criteria.length, `Missing ${task} criterion registry`);
   return { task, id, commit };
 };
 

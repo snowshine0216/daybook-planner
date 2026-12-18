@@ -54,9 +54,10 @@ test('criteriaForTask rejects malformed or truncated registry rows instead of si
 });
 
 test('registered evidence types must be cited in criterion rows and backed by passing steps (D1/D7)', () => {
-  const criteria = [{ id: 'D7', evidenceType: 'unit+mutate' }];
+  const criteria = ['D1', 'D2', 'D3', 'D4', 'D5', 'D6'].map((cid) => ({ id: cid, evidenceType: 'unit' })).concat([{ id: 'D7', evidenceType: 'unit+mutate' }]);
+  const baseRows = criteria.slice(0, 6).map((c) => `| ${c.id} | MET | unit.log |`);
   const make = (ev) => ['Verdict: PASS', 'Task: TRUST', 'Run: ' + id, 'Commit: ' + commit, 'Independent: yes',
-    '', '| Criterion | Result | Evidence |', '|---|---|---|',
+    '', '| Criterion | Result | Evidence |', '|---|---|---|', ...baseRows,
     `| D7 | MET | ${ev} |`, '| J0 | MET | J0/checks.json |'].join('\n');
   const inspect = (ev) => gradeDetails({ files: ['verification/verdicts/TRUST.md'], parents: [commit], grade: make(ev), ids: ['J0'], criteria });
   assert.deepEqual(inspect('unit.log and mutate.log both pass'), { task: 'TRUST', id, commit });
@@ -73,12 +74,17 @@ test('the hook inspects all published objects, excluding only deletion records',
   assert.throws(() => pushTargets('invalid'));
 });
 
-test('empty REFLECT criterion registry blocks closure while legacy tasks remain intact (R0/V1)', () => {
+test('empty or reduced REFLECT criterion registry blocks closure while legacy tasks remain intact (R0/V1)', () => {
   const reflectGrade = ['Verdict: PASS', 'Task: REFLECT', 'Run: ' + id, 'Commit: ' + commit, 'Independent: yes',
-    '', '| Criterion | Result | Evidence |', '|---|---|---|', '| J0 | MET | J0/checks.json |'].join('\n');
+    '', '| Criterion | Result | Evidence |', '|---|---|---|', '| V1 | MET | unit.log |', '| J0 | MET | J0/checks.json |'].join('\n');
   assert.throws(
     () => gradeDetails({ files: ['verification/verdicts/REFLECT.md'], parents: [commit], grade: reflectGrade, ids: ['J0'], criteria: [] }),
     /Missing REFLECT criterion registry/,
+  );
+  const reduced = ['V1', 'V2', 'V3', 'V4', 'V5'].map((cid) => ({ id: cid, evidenceType: 'unit' }));
+  assert.throws(
+    () => gradeDetails({ files: ['verification/verdicts/REFLECT.md'], parents: [commit], grade: reflectGrade, ids: ['J0'], criteria: reduced }),
+    /Incomplete REFLECT criterion registry: missing V6, V7, V8, V9, V10/,
   );
   assert.deepEqual(gradeDetails({ files: [file], parents: [commit], grade, ids: ['J10b'], criteria: [] }), { task: 'GATE', id, commit });
 });

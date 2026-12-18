@@ -135,7 +135,7 @@ const createToast = (el) => {
     settings: createSettingsActions({ ...planDeps, api: settingsApi, reload: reloadAfterWipe }),
     roadmap: createRoadmapActions({ ...planDeps, afterAccept: afterRoadmap }),
     io: createPlanIoActions({ ...planDeps, download: downloadText, planApi, refresh: (names) => store?.refresh?.(names) }),
-    traces: createTracesActions({ getState, setState, toast, api: tracesApi }), coach: createCoachActions({ ...planDeps, withProposalLock: createCoachLock(navigator.locks) }), briefs: createBriefActions(planDeps), reflect: createReflectActions(planDeps) };
+    traces: createTracesActions({ getState, setState, toast, api: tracesApi }), coach: createCoachActions({ ...planDeps, withProposalLock: createCoachLock(navigator.locks) }), briefs: createBriefActions(planDeps), reflect: { ...createReflectActions(planDeps), refresh: () => store?.refresh?.(['reviews']) } };
   const copyJson = async () => {
     const data = Object.fromEntries(COLLECTIONS.map((c) => [c, state[c]]));
     try {

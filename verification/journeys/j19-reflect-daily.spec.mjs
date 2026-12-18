@@ -1,5 +1,5 @@
-// J19 (REFLECT): manual completion summary + skip -> daily Reflect with task context, 深入想一想 & local tips ->
-// opt-in next-day experiment -> next-day Day cue (briefs off) -> record outcome -> mobile 390px layout.
+// J19 (REFLECT): manual completion summary + skip (keyboard Tab) -> daily Reflect with task context, Chinese IME,
+// local tips -> next-day Day cue (briefs off) -> record outcome -> real mobile 390px completion & Reflect flows.
 import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -7,10 +7,19 @@ import { test, expect } from './evidence.mjs';
 import { startServer } from '../../server/main.mjs';
 
 const read = (dir, name) => { const p = join(dir, `${name}.json`); return existsSync(p) ? JSON.parse(readFileSync(p, 'utf8')) : []; };
-
 const addTask = async (page, text) => {
   await page.locator('#qa-title').fill(text);
   await page.locator('#quick-add button[type=submit]').click();
+};
+const composeChinese = async (locator, text) => {
+  await locator.focus();
+  await locator.evaluate((el, t) => {
+    el.dispatchEvent(new CompositionEvent('compositionstart', { bubbles: true, data: '' }));
+    el.dispatchEvent(new CompositionEvent('compositionupdate', { bubbles: true, data: t }));
+    el.value = t;
+    el.dispatchEvent(new CompositionEvent('compositionend', { bubbles: true, data: t }));
+    el.dispatchEvent(new Event('input', { bubbles: true }));
+  }, text);
 };
 
 const completeTasks = async (page, dir, { check, shot }) => {
@@ -18,17 +27,27 @@ const completeTasks = async (page, dir, { check, shot }) => {
   await addTask(page, '发邮件 @11 #work');
   await page.locator('[data-item]', { hasText: '准备评审' }).locator('[data-action=toggle]').click();
   await expect(page.locator('#completion-form')).toBeVisible();
+  await page.locator('#comp-acc').focus();
   await page.locator('#comp-acc').fill('写完两个方案的对比分析');
+  await page.keyboard.press('Tab');
+  const focusedId = await page.evaluate(() => document.activeElement?.id);
   await page.locator('#comp-unf').fill('还没确认客户最看重的指标');
   await shot('completion-sheet');
   await page.locator('#completion-form button[type=submit]').click();
   await expect(page.locator('#completion-sheet')).toBeHidden();
   await page.locator('[data-item]', { hasText: '发邮件' }).locator('[data-action=toggle]').click();
   await page.locator('#completion-form [data-action=comp-skip]').first().click();
-  await expect(page.locator('#completion-sheet')).toBeHidden();
   const [a, b] = ['准备评审', '发邮件'].map((t) => read(dir, 'items').find((i) => i.title === t));
-  check('completion summary persisted only on saved task, skipped task stays done without summary',
-    a?.status === 'done' && a?.completion?.accomplished === '写完两个方案的对比分析' && b?.status === 'done' && !b?.completion);
+  check('keyboard Tab moved focus and completion saved only on saved task',
+    focusedId === 'comp-unf' && a?.status === 'done' && a?.completion?.accomplished === '写完两个方案的对比分析' && b?.status === 'done' && !b?.completion);
+};
+
+const cycleTip = async (page) => {
+  await page.locator('[data-action=reflect-tip-toggle]').focus();
+  await page.keyboard.press('Enter');
+  await expect(page.locator('.rf-tip-box')).toBeVisible();
+  await page.locator('[data-action=reflect-tip-next]').click();
+  await page.locator('[data-action=reflect-tip-close]').click();
 };
 
 const writeDailyReflect = async (page, dir, { check, shot }) => {
@@ -37,19 +56,16 @@ const writeDailyReflect = async (page, dir, { check, shot }) => {
   const taskOpt = await page.locator('[data-reflect-task] option', { hasText: '准备评审' }).getAttribute('value');
   await page.locator('[data-reflect-task]').selectOption(taskOpt);
   await expect(page.locator('.rf-ctx')).toContainText('写完两个方案的对比分析');
-  await page.locator('[data-form=reflect-deep] [name=event]').fill('评审讨论中对方很快打断了细节展示');
+  await composeChinese(page.locator('[data-form=reflect-deep] [name=event]'), '评审讨论中对方很快打断了细节展示');
   await page.locator('[data-form=reflect-deep] [name=assumption]').fill('我以为方案越详细越能说服对方');
   await page.locator('[data-form=reflect-deep] [name=nextAction]').fill('下次有人让我二选一，我先问最想解决什么问题');
-  await page.locator('[data-action=reflect-tip-toggle]').click();
-  await expect(page.locator('.rf-tip-box')).toBeVisible();
-  await page.locator('[data-action=reflect-tip-next]').click();
-  await page.locator('[data-action=reflect-tip-close]').click();
+  await cycleTip(page);
   await page.locator('[data-form=reflect-deep] [name=remindTomorrow]').check();
   await shot('reflect-daily', { fullPage: true });
   await page.locator('[data-form=reflect-deep] button[type=submit]').click();
   await expect.poll(() => read(dir, 'reviews').find((r) => r.id === 'day-2026-12-18')?.experiment?.dueDate).toBe('2026-12-19');
   const saved = read(dir, 'reviews').find((r) => r.id === 'day-2026-12-18');
-  check('daily reflection and next-day experiment saved without canned tip text', saved.deep.event.includes('评审讨论') && !JSON.stringify(saved).includes('黄金思维圈'));
+  check('IME Chinese daily reflection and experiment saved without canned tips', saved.deep.event === '评审讨论中对方很快打断了细节展示' && !JSON.stringify(saved).includes('黄金思维圈'));
 };
 
 const verifyNextDayFollowup = async (page, dir, base, { check, shot }) => {
@@ -65,14 +81,24 @@ const verifyNextDayFollowup = async (page, dir, base, { check, shot }) => {
   await page.locator('[data-form=reflect-followup] button[type=submit]').click();
   await expect.poll(() => read(dir, 'reviews').find((r) => r.id === 'day-2026-12-19')?.followup?.outcome).toBe('tried');
   const fu = read(dir, 'reviews').find((r) => r.id === 'day-2026-12-19').followup;
-  check('next-day cue appeared with briefs off and immutable followup persisted',
-    fu.outcome === 'tried' && fu.actionText === '下次有人让我二选一，我先问最想解决什么问题');
+  check('next-day cue appeared with briefs off and immutable followup persisted', fu.outcome === 'tried' && fu.actionText === '下次有人让我二选一，我先问最想解决什么问题');
 };
 
-const checkMobileReflect = async (page, { check, shot }) => {
+const exerciseMobileFlow = async (page, dir, base, { check, shot }) => {
   await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(`${base}/#day`);
+  await page.reload();
+  await addTask(page, '手机端任务 @14 #life');
+  await page.locator('[data-item]', { hasText: '手机端任务' }).locator('[data-action=toggle]').click();
+  await expect(page.locator('#completion-form')).toBeVisible();
+  await composeChinese(page.locator('#comp-acc'), '手机端完成了复盘记录');
+  await shot('mobile-completion');
+  await page.locator('#completion-form button[type=submit]').click();
+  await expect(page.locator('#completion-sheet')).toBeHidden();
+  await expect.poll(() => read(dir, 'items').find((i) => i.title === '手机端任务')?.completion?.accomplished).toBe('手机端完成了复盘记录');
+  await page.locator('.sched-head [data-action=open-reflect]').click();
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
-  check('390px mobile Reflect view has zero horizontal overflow', overflow <= 1, { overflow });
+  check('390px mobile completion flow persisted and Reflect fits with zero overflow', overflow <= 1, { overflow });
   await shot('reflect-mobile', { fullPage: true });
 };
 
@@ -88,7 +114,7 @@ test('J19 Reflect daily flow from task completion through next-day experiment fo
     await completeTasks(page, dir, evidence);
     await writeDailyReflect(page, dir, evidence);
     await verifyNextDayFollowup(page, dir, base, evidence);
-    await checkMobileReflect(page, evidence);
+    await exerciseMobileFlow(page, dir, base, evidence);
   } finally {
     await srv.close();
     rmSync(dir, { recursive: true, force: true });

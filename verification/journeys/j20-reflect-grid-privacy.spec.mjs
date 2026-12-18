@@ -1,5 +1,5 @@
-// J20 (REFLECT): 九宫格 custom 对标 + default layout -> 阶段回顾 -> Recall navigation -> two-tab conflict merge ->
-// privacy across plan JSON/Markdown exports and Coach replay traces (Notebook sharing off & on) -> 390px mobile.
+// J20 (REFLECT): 九宫格 custom 对标 + default layout -> 阶段回顾 -> Recall -> two-tab conflict merge ->
+// full private-marker audit on disk vs plan JSON/Markdown & Coach replay (off/on) -> real 390px mobile grid edit & reload.
 import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -10,9 +10,17 @@ const MARKER = 'PRIVATE-J20-SECRET-7d4b';
 const REPLAY = join(import.meta.dirname, 'replay');
 const read = (dir, name) => { const p = join(dir, `${name}.json`); return existsSync(p) ? JSON.parse(readFileSync(p, 'utf8')) : []; };
 const tracesText = (dir) => {
-  try {
-    return readdirSync(join(dir, 'traces')).filter((f) => f.endsWith('.jsonl')).map((f) => readFileSync(join(dir, 'traces', f), 'utf8')).join('');
-  } catch { return ''; }
+  try { return readdirSync(join(dir, 'traces')).filter((f) => f.endsWith('.jsonl')).map((f) => readFileSync(join(dir, 'traces', f), 'utf8')).join(''); }
+  catch { return ''; }
+};
+const composeChinese = async (locator, text) => {
+  await locator.focus();
+  await locator.evaluate((el, t) => {
+    el.dispatchEvent(new CompositionEvent('compositionstart', { bubbles: true, data: '' }));
+    el.value = t;
+    el.dispatchEvent(new CompositionEvent('compositionend', { bubbles: true, data: t }));
+    el.dispatchEvent(new Event('input', { bubbles: true }));
+  }, text);
 };
 
 const seedFixture = (dir) => {
@@ -30,17 +38,7 @@ const seedFixture = (dir) => {
   writeFileSync(join(dir, 'notes.json'), JSON.stringify([{ id: 'n1', date: '2026-12-18', kind: 'thought', text: 'PUBLIC-OPTIN-NOTE-J20' }]));
 };
 
-const exerciseGridAndRetro = async (page, dir, { check, shot }) => {
-  await page.locator('[data-action=review-kind][data-kind=day]').click();
-  await page.locator('[data-action=reflect-mode][data-mode=grid]').click();
-  await page.locator('.jg-std summary').click();
-  await page.locator('[data-action=grid-starter][data-title=积极主动]').click();
-  await page.locator('[data-form=reflect-grid] [name=text]').fill(`九宫格独一无二记录 ${MARKER}-grid`);
-  await shot('reflect-grid', { fullPage: true });
-  await page.locator('[data-form=reflect-grid] button[type=submit]').click();
-  await expect.poll(() => read(dir, 'reviews').find((r) => r.id === 'day-2026-12-18')?.grid?.cells?.[0]?.title).toBe('积极主动');
-  await page.locator('[data-action=grid-save-default]').click();
-  await expect.poll(() => read(dir, 'settings').find((s) => s.id === 'reflect-grid-template')?.cells?.[0]?.title).toBe('积极主动');
+const saveWeekRetro = async (page, dir, { shot }) => {
   await page.locator('[data-action=review-kind][data-kind=week]').click();
   await page.locator('[data-action=reflect-mode][data-mode=retro]').click();
   await page.locator('[data-form=reflect-retro] [name=goalVsActual]').fill(`周回顾目标达成 ${MARKER}-retro`);
@@ -48,7 +46,23 @@ const exerciseGridAndRetro = async (page, dir, { check, shot }) => {
   await shot('reflect-retro', { fullPage: true });
   await page.locator('[data-form=reflect-retro] button[type=submit]').click();
   await expect.poll(() => read(dir, 'reviews').find((r) => r.kind === 'week')?.retro?.nextMethod).toBe('下周先列核心假设');
-  check('grid custom standard default and week retro persisted on disk', true);
+};
+
+const exerciseGridAndRetro = async (page, dir, ev) => {
+  await page.locator('[data-action=review-kind][data-kind=day]').click();
+  await page.locator('[data-action=reflect-mode][data-mode=grid]').click();
+  await page.locator('.jg-std summary').click();
+  await page.locator('[data-action=grid-starter][data-title=积极主动]').click();
+  await page.locator('[data-form=reflect-grid] [name=cellTitle]').fill(`积极主动-${MARKER}-std-title`);
+  await page.locator('[data-form=reflect-grid] [name=cellPrompt]').fill(`可控部分-${MARKER}-std-prompt`);
+  await page.locator('[data-form=reflect-grid] [name=text]').fill(`九宫格独一无二记录 ${MARKER}-grid`);
+  await ev.shot('reflect-grid', { fullPage: true });
+  await page.locator('[data-form=reflect-grid] button[type=submit]').click();
+  await expect.poll(() => read(dir, 'reviews').find((r) => r.id === 'day-2026-12-18')?.grid?.cells?.[0]?.title).toContain('积极主动');
+  await page.locator('[data-action=grid-save-default]').click();
+  await expect.poll(() => read(dir, 'settings').find((s) => s.id === 'reflect-grid-template')?.cells?.[0]?.title).toContain(`${MARKER}-std-title`);
+  await saveWeekRetro(page, dir, ev);
+  ev.check('grid custom standard default and week retro persisted on disk', true);
 };
 
 const exerciseRecall = async (page, { check }) => {
@@ -79,7 +93,7 @@ const exerciseConflict = async (page, context, base, dir, { check, shot }) => {
   await expect(staleTab.locator('.rf-alert')).toBeHidden();
   await staleTab.close();
   const doc = read(dir, 'reviews').find((r) => r.id === 'day-2026-12-18');
-  check('two-tab conflict preserved draft and merged both Quick and Deep', doc.wins === 'Tab1 Quick Win' && doc.deep.event.includes('Tab2 深度冲突测试'));
+  check('two-tab conflict preserved draft and merged both Quick and Deep', doc.wins === 'Tab1 Quick Win' && doc.deep.event.includes(`${MARKER}-deep`));
   await shot('reflect-after-merge');
 };
 
@@ -96,22 +110,37 @@ const askCoachBothStates = async (page) => {
   }
 };
 
-const exercisePrivacyAndMobile = async (page, dir, { check, shot }) => {
+const exercisePrivacy = async (page, dir, { check }) => {
   await page.locator('[data-view=goals]').click();
   const [jsonDl] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Export plan (JSON)' }).click()]);
   const [mdDl] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Progress report (.md)' }).click()]);
   const [jsonText, mdText] = [readFileSync(await jsonDl.path(), 'utf8'), readFileSync(await mdDl.path(), 'utf8')];
   await askCoachBothStates(page);
   const traceDump = tracesText(dir);
-  const diskDump = readFileSync(join(dir, 'items.json'), 'utf8') + readFileSync(join(dir, 'reviews.json'), 'utf8');
-  check('private markers exist on disk and are absent from plan JSON, Markdown and both Coach trace states',
-    diskDump.includes(MARKER) && !jsonText.includes(MARKER) && !mdText.includes(MARKER) && !traceDump.includes(MARKER) && traceDump.includes('PUBLIC-OPTIN-NOTE-J20'));
+  const diskDump = ['items', 'reviews', 'settings'].map((n) => readFileSync(join(dir, `${n}.json`), 'utf8')).join('\n');
+  const allMarkers = ['-comp', '-unf', '-grid', '-std-title', '-std-prompt', '-retro', '-deep'].map((s) => `${MARKER}${s}`);
+  const allOnDisk = allMarkers.every((m) => diskDump.includes(m));
+  check('all 7 distinct private markers exist on disk and stay absent from exports and both Coach trace states',
+    allOnDisk && jsonText.includes('Read paper') && mdText.includes('Thesis') && traceDump.includes('PUBLIC-OPTIN-NOTE-J20')
+    && !jsonText.includes(MARKER) && !mdText.includes(MARKER) && !traceDump.includes(MARKER));
+};
+
+const exerciseMobileGrid = async (page, dir, { check, shot }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.locator('[data-view=review]').click();
   await page.locator('[data-action=review-kind][data-kind=day]').click();
   await page.locator('[data-action=reflect-mode][data-mode=grid]').click();
+  await page.locator('[data-action=grid-select][data-cell=c2]').focus();
+  await page.keyboard.press('Enter');
+  await composeChinese(page.locator('[data-form=reflect-grid] [name=text]'), '手机端今日三件要事');
+  await page.locator('[data-form=reflect-grid] button[type=submit]').click();
+  await expect.poll(() => read(dir, 'reviews').find((r) => r.id === 'day-2026-12-18')?.grid?.cells?.[1]?.text).toBe('手机端今日三件要事');
+  await page.reload();
+  await page.locator('[data-action=review-kind][data-kind=day]').click();
+  await page.locator('[data-action=reflect-mode][data-mode=grid]').click();
+  await expect(page.locator('[data-action=grid-select][data-cell=c2]')).toContainText('手机端今日三件要事');
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
-  check('390px mobile 九宫格 single-column fits without overflow', overflow <= 1, { overflow });
+  check('390px mobile 九宫格 keyboard edit survives reload with zero overflow', overflow <= 1, { overflow });
   await shot('reflect-grid-mobile', { fullPage: true });
 };
 
@@ -127,7 +156,8 @@ test('J20 Reflect grid, period retro, Recall, two-tab conflict and privacy invar
     await exerciseGridAndRetro(page, dir, evidence);
     await exerciseRecall(page, evidence);
     await exerciseConflict(page, context, base, dir, evidence);
-    await exercisePrivacyAndMobile(page, dir, evidence);
+    await exercisePrivacy(page, dir, evidence);
+    await exerciseMobileGrid(page, dir, evidence);
   } finally {
     await srv.close();
     rmSync(dir, { recursive: true, force: true });

@@ -1,4 +1,4 @@
-// Bounded state-space models (BFS) with planted counterexamples + real Node FS store race replay (V6).
+// Bounded state-space models (BFS) with delayed acks, failed-write recovery, counterexamples + real Node FS store race replay (V6).
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdtempSync, rmSync } from 'node:fs';
@@ -53,40 +53,48 @@ test('V6: bounded Completion model (depth 6) verifies per-occurrence isolation a
   assert.match(bad.counterexample.reason, /contamination/);
 });
 
-const submitStep = (s, tab, sec, cur, blindLww) => {
+const ackSteps = (s, tab, sec, cur, blindLww) => {
+  const req = cur.inFlight;
+  const out = [[`${tab}:ack-fail`, { ...s, [tab]: { ...cur, inFlight: null, failed: true } }]];
   if (blindLww) {
-    const nextSrv = { ...cur.seenDoc, rev: s.srv.rev + 1, [sec]: cur.draft };
-    return [`${tab}:lww`, { ...s, srv: nextSrv, ack: { ...s.ack, [sec]: cur.draft }, [tab]: { seenRev: nextSrv.rev, seenDoc: nextSrv, draft: null } }];
+    const nextSrv = { ...req.seenDoc, rev: s.srv.rev + 1, [sec]: req.val };
+    out.push([`${tab}:lww-ack`, { ...s, srv: nextSrv, ack: { ...s.ack, [sec]: req.val }, [tab]: { seenRev: nextSrv.rev, seenDoc: nextSrv, draft: null, inFlight: null, failed: false } }]);
+  } else if (req.baseRev === s.srv.rev) {
+    const nextSrv = { ...s.srv, rev: s.srv.rev + 1, [sec]: req.val };
+    out.push([`${tab}:cas-ack`, { ...s, srv: nextSrv, ack: { ...s.ack, [sec]: req.val }, [tab]: { seenRev: nextSrv.rev, seenDoc: nextSrv, draft: null, inFlight: null, failed: false } }]);
+  } else {
+    out.push([`${tab}:cas-409`, { ...s, [tab]: { ...cur, seenRev: s.srv.rev, seenDoc: { ...s.srv }, inFlight: null, failed: true } }]);
   }
-  if (cur.seenRev === s.srv.rev) {
-    const nextSrv = { ...s.srv, rev: s.srv.rev + 1, [sec]: cur.draft };
-    return [`${tab}:cas-ok`, { ...s, srv: nextSrv, ack: { ...s.ack, [sec]: cur.draft }, [tab]: { seenRev: nextSrv.rev, seenDoc: nextSrv, draft: null } }];
-  }
-  return [`${tab}:cas-409`, { ...s, [tab]: { ...cur, seenRev: s.srv.rev, seenDoc: { ...s.srv }, conflict: true } }];
+  return out;
 };
 
 const twoTabNext = (s, blindLww = false) => {
   const out = [];
   for (const tab of ['tab1', 'tab2']) {
     const [sec, val, cur] = [tab === 'tab1' ? 'deep' : 'grid', tab === 'tab1' ? 'D1' : 'G1', s[tab]];
-    out.push([`${tab}:read`, { ...s, [tab]: { ...cur, seenRev: s.srv.rev, seenDoc: { ...s.srv } } }]);
-    if (!cur.draft) out.push([`${tab}:edit`, { ...s, [tab]: { ...cur, draft: val } }]);
-    else out.push(submitStep(s, tab, sec, cur, blindLww));
+    if (!cur.inFlight) out.push([`${tab}:read`, { ...s, [tab]: { ...cur, seenRev: s.srv.rev, seenDoc: { ...s.srv } } }]);
+    if (!cur.draft && !cur.inFlight) out.push([`${tab}:edit`, { ...s, [tab]: { ...cur, draft: val, failed: false } }]);
+    if (cur.draft && !cur.inFlight) out.push([`${tab}:submit`, { ...s, [tab]: { ...cur, inFlight: { val: cur.draft, baseRev: cur.seenRev, seenDoc: cur.seenDoc }, failed: false } }]);
+    if (cur.inFlight) out.push(...ackSteps(s, tab, sec, cur, blindLww));
   }
   return out;
 };
 
-test('V6: bounded Two-Tab Reflection model (depth 8) proves CAS prevents lost updates and catches blind LWW', () => {
+test('V6: bounded Two-Tab Reflection model (depth 8, delayed ack & failed write) proves CAS and catches blind LWW', () => {
   const emptySrv = { rev: 0, deep: '', grid: '' };
   const init = {
     srv: emptySrv, ack: { deep: '', grid: '' },
-    tab1: { seenRev: 0, seenDoc: emptySrv, draft: null, conflict: false },
-    tab2: { seenRev: 0, seenDoc: emptySrv, draft: null, conflict: false },
+    tab1: { seenRev: 0, seenDoc: emptySrv, draft: null, inFlight: null, failed: false },
+    tab2: { seenRev: 0, seenDoc: emptySrv, draft: null, inFlight: null, failed: false },
   };
-  const inv = (s) => ((s.ack.deep && s.srv.deep !== s.ack.deep) || (s.ack.grid && s.srv.grid !== s.ack.grid) ? 'lost acknowledged update' : null);
+  const inv = (s) => {
+    if ((s.ack.deep && s.srv.deep !== s.ack.deep) || (s.ack.grid && s.srv.grid !== s.ack.grid)) return 'lost acknowledged update';
+    if ((s.tab1.failed && !s.tab1.draft) || (s.tab2.failed && !s.tab2.draft)) return 'failed draft lost';
+    return null;
+  };
   const good = bfs(init, 8, (s) => twoTabNext(s, false), inv);
   assert.equal(good.ok, true);
-  assert.ok(good.states > 30 && good.transitions > 100);
+  assert.ok(good.states > 60 && good.transitions > 200);
   const bad = bfs(init, 8, (s) => twoTabNext(s, true), inv);
   assert.equal(bad.ok, false);
   assert.match(bad.counterexample.reason, /lost acknowledged update/);
@@ -113,8 +121,7 @@ const practiceNext = (s, bugMutable = false) => {
 test('V6: bounded Practice model (depth 6) enforces immutable response wording and catches mutable lookup bug', () => {
   const init = { r0: null, r1: null, snap: null };
   const inv = (s) => {
-    const due20 = dueExperimentFor([s.r0, s.r1].filter(Boolean), '2026-12-20');
-    if (due20) return 'unexpected rollover to day+2';
+    if (dueExperimentFor([s.r0, s.r1].filter(Boolean), '2026-12-20')) return 'unexpected rollover to day+2';
     if (s.snap && s.r1?.followup?.actionText !== s.snap) return 'response wording mutated after answer';
     return null;
   };
@@ -126,15 +133,17 @@ test('V6: bounded Practice model (depth 6) enforces immutable response wording a
   assert.match(bad.counterexample.reason, /mutated/);
 });
 
-test('V6: real temporary Node FS store rejects stale same-tick write with CONFLICT and recovers across restart', async (t) => {
+test('V6: real temporary Node FS store rejects stale same-tick delayed write, recovers from failed save and restart', async (t) => {
   const dir = mkdtempSync(join(tmpdir(), 'daybook-reflect-cas-'));
   t.after(() => rmSync(dir, { recursive: true, force: true }));
   const [store1, range, tick] = [createFsStore({ dir, today: () => '2026-12-18' }), periodRange('day', '2026-12-18'), '2026-12-18T12:00:00.000Z'];
   const d1 = patchReviewSection(null, range, 'deep', { event: 'Tab1' }, tick);
   await store1.put('reviews', d1, { ifUpdated: 'none' });
   const d2 = patchReviewSection(d1, range, 'grid', { cells: [{ id: 'c1', title: '每日小记', prompt: '', text: 'Tab2' }] }, tick);
+  const delayedStale = patchReviewSection(d1, range, 'deep', { event: 'Tab1-delayed' }, tick);
   await store1.put('reviews', d2, { ifUpdated: stampOfReview(d1) });
-  await assert.rejects(() => store1.put('reviews', patchReviewSection(d1, range, 'deep', { event: 'Stale' }, tick), { ifUpdated: stampOfReview(d1) }), (e) => e.code === 'CONFLICT');
+  await assert.rejects(() => store1.put('reviews', delayedStale, { ifUpdated: stampOfReview(d1) }), (e) => e.code === 'CONFLICT');
+  await assert.rejects(() => store1.put('reviews', { ...d2, deep: { event: 123 } }, { ifUpdated: stampOfReview(d2) }));
   const store2 = createFsStore({ dir, today: () => '2026-12-18' });
   const latest = (await store2.list('reviews'))[0];
   await store2.put('reviews', patchReviewSection(latest, range, 'deep', { event: 'Tab1-merged' }, tick), { ifUpdated: stampOfReview(latest) });
