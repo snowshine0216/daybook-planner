@@ -61,6 +61,33 @@ const ACCEPTED_CRITERIA = Object.freeze({
   REFLECT: ['V1', 'V2', 'V3', 'V4', 'V5', 'V6', 'V7', 'V8', 'V9', 'V10'],
 });
 
+export const REQUIRED_TASK_TESTS = Object.freeze({
+  REFLECT: [
+    { file: 'tests/lib/reflect-fuzz.test.mjs', name: 'V3: seeded completion fuzzing (420 cases, 9 ops incl. independent copy/paste & skip) matches reference' },
+    { file: 'tests/lib/reflect-fuzz.test.mjs', name: 'V4: seeded multi-date reflect fuzzing (420 cases, grid customization & reload) preserves siblings & snapshots' },
+    { file: 'tests/lib/reflect-fuzz.test.mjs', name: 'V5: seeded calendar, ISO-week & multi-timezone (UTC, Singapore, NY DST) tests match independent reference' },
+    { file: 'tests/lib/reflect-models.test.mjs', name: 'V6: bounded Completion model (depth 6) verifies per-occurrence isolation and catches series-keyed counterexample' },
+    { file: 'tests/lib/reflect-models.test.mjs', name: 'V6: bounded Two-Tab Reflection model (depth 8, delayed ack & failed write) proves CAS and catches blind LWW' },
+    { file: 'tests/lib/reflect-models.test.mjs', name: 'V6: bounded Practice model (depth 6) enforces immutable response wording and catches mutable lookup bug' },
+    { file: 'tests/lib/reflect-models.test.mjs', name: 'V6: real temporary Node FS store rejects stale same-tick delayed write, recovers from failed save and restart' },
+    { file: 'tests/lib/reflect-shapes.test.mjs', name: 'R1/V7: private completion and reflection markers never leak into plan JSON, Markdown report, or AI contexts' },
+    { file: 'tests/lib/reflect-shapes.test.mjs', name: 'R1/V7: scheduler, repair, and all three brief payloads receive public controls and zero private markers' },
+  ],
+});
+
+const normPath = (p) => String(p ?? '').replaceAll('\\', '/').replace(/^\.\//, '');
+
+export const checkTaskTests = (task, unitResults = []) => {
+  const required = REQUIRED_TASK_TESTS[task];
+  if (!required) return;
+  for (const spec of required) {
+    const hits = unitResults.filter((r) => normPath(r.file) === spec.file && r.name === spec.name);
+    requireProof(hits.length > 0, `Missing required ${task} test: ${spec.file} :: ${spec.name}`);
+    requireProof(hits.length === 1, `Duplicate required ${task} test: ${spec.name}`);
+    requireProof(hits[0].status === 'passed', `Required ${task} test did not pass (${hits[0].status}): ${spec.name}`);
+  }
+};
+
 const checkAcceptedInventory = (task, criteria) => {
   if (task === 'TRUST') { requireProof(criteria.length, 'Missing TRUST criterion registry'); return; }
   const required = ACCEPTED_CRITERIA[task];

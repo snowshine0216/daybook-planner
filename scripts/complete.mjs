@@ -1,6 +1,6 @@
 // Read-only task closure gate. Run from the repository root.
 import { git, head, inspectTip, keyPath, gradePath, knownTask, ids, taskCriteria } from './gate-git.mjs';
-import { gradeDetails, signedBody, requireProof, checkCriteriaSteps, requiredStepLogs } from './gate-policy.mjs';
+import { gradeDetails, signedBody, requireProof, checkCriteriaSteps, requiredStepLogs, checkTaskTests } from './gate-policy.mjs';
 import { readFileSync, readdirSync, existsSync } from 'node:fs';
 import { canClose } from './completion.mjs';
 import { buildVerdict } from './verdict.mjs';
@@ -40,6 +40,7 @@ const checkEvidence = (run, criteria) => {
   const stats = json('playwright.json').stats;
   requireProof(stats.expected === ids.length && !stats.skipped && !stats.flaky && !stats.unexpected, 'Incomplete browser run');
   for (const step of requiredStepLogs(criteria)) requireProof(existsSync(root + '/' + step + '.log') && read(root + '/' + step + '.log').trim(), 'Missing log ' + step);
+  checkTaskTests(task, json('unit-results.json'));
   checkCorrections({ ...run, journeys: proof.journeys });
 };
 

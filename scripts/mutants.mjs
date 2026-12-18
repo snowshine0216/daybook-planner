@@ -154,6 +154,20 @@ export const MUTANTS = [
     replace: 'requireProof(true, `Incomplete ${task} criterion registry`);',
     tests: ['tests/scripts/gate.test.mjs'],
   },
+  {
+    witness: {"file": "tests/scripts/gate.test.mjs", "name": "checkTaskTests rejects deleted, skipped, or duplicated Reflect deep checks (V1)"},
+    id: 'gate-omitted-deep-evidence', batch: 'reflect', file: 'scripts/gate-policy.mjs',
+    find: 'requireProof(hits.length > 0, `Missing required ${task} test: ${spec.file} :: ${spec.name}`);',
+    replace: 'requireProof(hits.length >= 0, `Missing required ${task} test: ${spec.file} :: ${spec.name}`);',
+    tests: ['tests/scripts/gate.test.mjs'],
+  },
+  {
+    witness: {"file": "tests/lib/completion.test.mjs", "name": "R3: duplicate and recurring materialization start without inherited completion text"},
+    id: 'reflect-inherited-completion', batch: 'reflect', file: 'js/lib/recurrence.js',
+    find: '  return newItem({\n    title: item.title,\n    date,\n    startMin,\n    durationMin: itemDurationMin(item),\n    category: item.category,\n    notes: item.notes ?? \'\',\n  }, now, id);',
+    replace: '  return { ...newItem({\n    title: item.title,\n    date,\n    startMin,\n    durationMin: itemDurationMin(item),\n    category: item.category,\n    notes: item.notes ?? \'\',\n  }, now, id), completion: item.completion ?? null };',
+    tests: ['tests/lib/completion.test.mjs'],
+  },
 ];
 
 export const applyMutant = (source, mutant) => {

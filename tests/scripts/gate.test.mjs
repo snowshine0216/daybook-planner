@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { gradeDetails, pushTargets, criteriaForTask, checkCriteriaSteps } from '../../scripts/gate-policy.mjs';
+import { gradeDetails, pushTargets, criteriaForTask, checkCriteriaSteps, checkTaskTests, REQUIRED_TASK_TESTS } from '../../scripts/gate-policy.mjs';
 
 const commit = 'a'.repeat(40);
 const id = '20261217T120000Z';
@@ -87,6 +87,14 @@ test('empty or reduced REFLECT criterion registry blocks closure while legacy ta
     /Incomplete REFLECT criterion registry: missing V6, V7, V8, V9, V10/,
   );
   assert.deepEqual(gradeDetails({ files: [file], parents: [commit], grade, ids: ['J10b'], criteria: [] }), { task: 'GATE', id, commit });
+});
+
+test('checkTaskTests rejects deleted, skipped, or duplicated Reflect deep checks (V1)', () => {
+  const all = REQUIRED_TASK_TESTS.REFLECT.map((t) => ({ file: t.file, name: t.name, status: 'passed' }));
+  assert.doesNotThrow(() => checkTaskTests('REFLECT', all));
+  assert.throws(() => checkTaskTests('REFLECT', all.slice(1)), /Missing required REFLECT test/);
+  assert.throws(() => checkTaskTests('REFLECT', [{ ...all[0], status: 'skipped' }, ...all.slice(1)]), /did not pass/);
+  assert.throws(() => checkTaskTests('REFLECT', [all[0], ...all]), /Duplicate required REFLECT test/);
 });
 
 test('unsigned, edited and untrusted reports cannot pass signature verification', async () => {
