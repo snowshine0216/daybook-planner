@@ -5,6 +5,7 @@ import { readFileSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { test, expect } from './evidence.mjs';
 import { api } from './plan-helpers.mjs';
+import { chooseAcrossRepaint } from './j13-import-race.mjs';
 import { STATE } from '../../tests/lib/plan-io.fixtures.mjs';
 
 const PLAN = ['goals', 'milestones', 'pursuits', 'weekTargets', 'items'];
@@ -100,7 +101,7 @@ const prerequisitePlan = () => ({ schema: 'daybook.plan/v1', goals: [], mileston
 
 const malformedPrerequisite = async (page, { check, shot }, plan) => {
   const bad = { ...plan, pursuits: plan.pursuits.map((p, i) => i === 2 ? { ...p, prerequisites: 'j13-b' } : p) };
-  await choose(page, 'malformed.json', JSON.stringify(bad));
+  await chooseAcrossRepaint(page, { name: 'malformed.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(bad)) });
   await expect(page.locator('#plan-import-preview')).toContainText('prerequisites must be a list of ids');
   check('malformed prerequisites show a named import error and no Merge action', await page.getByRole('button', { name: 'Merge into my plan' }).count() === 0);
   await shot('invalid-prerequisites', { fullPage: true });
@@ -135,6 +136,7 @@ const prerequisiteImport = async (page, evidence) => {
 
 test('J13 plan file: export → import → merge → round trip → replace', async ({ page, evidence }) => {
   test.setTimeout(180_000);
+  await page.route(/^https?:\/\/(?!127\.0\.0\.1:)/, (route) => route.abort());
   await seed(page);
   const first = await exportBoth(page, evidence);
   await importMerge(page, evidence, first);

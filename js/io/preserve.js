@@ -19,3 +19,14 @@ export const restoreDrafts = (root, snap) => {
     try { el.setSelectionRange(...snap.selection); } catch { /* type without selection */ }
   }
 };
+
+// A native file chooser belongs to its input node. Reuse that node while its view remains mounted so a collection
+// update cannot detach it before the chooser dispatches change to the document's delegated listener.
+export const replaceView = (root, html) => {
+  const files = [...root.querySelectorAll('input[type="file"][id]')];
+  root.innerHTML = html;
+  files.forEach((input) => {
+    const next = root.querySelector(`input[type="file"]#${CSS.escape(input.id)}`);
+    if (next) next.replaceWith(input);
+  });
+};
