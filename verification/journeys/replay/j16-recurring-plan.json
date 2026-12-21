@@ -11,7 +11,7 @@
         "choices": [
           {
             "message": {
-              "content": "{\"pursuits\":[{\"kind\":\"video\",\"title\":\"看完 YouTube 视频 7_kbBlaCQ9k\",\"scheduleType\":\"one_off\",\"effortHours\":2,\"deadline\":\"2026-12-18\",\"minSession\":1,\"maxSession\":2,\"resources\":[\"https://www.youtube.com/watch?v=7_kbBlaCQ9k\"],\"prerequisites\":[],\"assumptions\":\"2h focused watch.\"},{\"kind\":\"book\",\"title\":\"每日阅读《万万没想到》30分钟\",\"scheduleType\":\"recurring\",\"recurrence\":{\"cadence\":\"daily\",\"sessionMinutes\":30},\"deadline\":null,\"resources\":[],\"prerequisites\":[],\"assumptions\":\"30 min every day.\"},{\"kind\":\"practice\",\"title\":\"每日百词斩\",\"scheduleType\":\"recurring\",\"recurrence\":{\"cadence\":\"daily\",\"sessionMinutes\":15},\"deadline\":null,\"resources\":[],\"prerequisites\":[],\"assumptions\":\"15 min every day.\"}]}"
+              "content": "{\"pursuits\":[{\"kind\":\"video\",\"title\":\"看完 YouTube 视频 7_kbBlaCQ9k\",\"scheduleType\":\"one_off\",\"effortHours\":2,\"deadline\":\"2027-12-31\",\"minSession\":1,\"maxSession\":2,\"resources\":[\"https://www.youtube.com/watch?v=7_kbBlaCQ9k\"],\"prerequisites\":[],\"assumptions\":\"2h focused watch.\"},{\"kind\":\"book\",\"title\":\"每日阅读《万万没想到》30分钟\",\"scheduleType\":\"recurring\",\"recurrence\":{\"cadence\":\"daily\",\"sessionMinutes\":30},\"deadline\":null,\"resources\":[],\"prerequisites\":[],\"assumptions\":\"30 min every day.\"},{\"kind\":\"practice\",\"title\":\"每日百词斩\",\"scheduleType\":\"recurring\",\"recurrence\":{\"cadence\":\"daily\",\"sessionMinutes\":15},\"deadline\":null,\"resources\":[],\"prerequisites\":[],\"assumptions\":\"15 min every day.\"}]}"
             },
             "finish_reason": "stop"
           }
