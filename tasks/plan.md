@@ -43,6 +43,12 @@ Checkpoints with Snow (pause only for a one-way door or a scope change, otherwis
 | TRUST | Agent trust loop hardening (C01–C15) | Register acceptance criteria and executed correction checks; add fast non-closing checks; enable no-emit JSDoc type checking and AST boundary rules; expand scheduling fuzzing, exact reference and targeted mutations; enforce cross-process writer contract and recovery; strengthen mobile framing and persistence journeys. | Full isolated `npm run verify`, mutation check, signed `TRUST` verdict covering D1–D7 and all 21 journeys. | L |
 | REFLECT | Daybook Reflect & completion summaries (R0–R12, `docs/spec-reflect.md`) | Optional completion summary on manual done, daily Reflect + 深入想一想 + contextual Chinese tips, customizable 九宫格, next-day experiment follow-up, weekly/monthly 阶段回顾, Recall search, strict privacy exclusion, seeded fuzzing, bounded state models, targeted mutations, desktop/mobile J19 & J20. | Full isolated `npm run verify`, mutation check, signed `REFLECT` verdict covering V1–V10 and all 23 journeys (J0–J20). | L |
 
+## Repo handoff layout follow-up
+
+| # | Task | Acceptance criteria | Evidence | Size |
+|---|---|---|---|---|
+| HANDOFF | Resume from dated repo handoffs | Session start reads the newest `docs/handoffs/` file and falls back to legacy root `HANDOFF.md`. The folder map lists `docs/handoffs/` with `YYYY-MM-DDTHHMMSS-<slug>.md`. `AGENTS.md` points to the same resume rule. `.gitignore` ignores `.worktrees/`. Legacy root `HANDOFF.md` stays. Product code is unchanged. | `CLAUDE.md`, `AGENTS.md`, `.gitignore`; full isolated `npm run verify` and signed `HANDOFF` verdict | S |
+
 ## Acceptance criteria registry
 
 | Task | Criterion ID | Evidence type | Observable outcome |
