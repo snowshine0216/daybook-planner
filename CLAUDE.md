@@ -5,7 +5,7 @@ Canonical agent instructions for this repo. `AGENTS.md` only points here: edit t
 ## Session start
 
 1. Read `FACTS.md` (environment, model ids, key *names*). Never ask for anything recorded there.
-2. Read `HANDOFF.md` if present. It is the resume point.
+2. Read the newest file in `docs/handoffs/` if that folder has one. If it is empty, read legacy `HANDOFF.md` if present. That file is the resume point.
 3. The active spec is `docs/SPEC.md` and its task list is `tasks/plan.md`. Check the spec's `Status:` line: a DRAFT spec authorizes nothing beyond docs and prototypes.
 
 ## What this is
@@ -19,7 +19,8 @@ daybook-planner/
   CLAUDE.md          canonical agent instructions (this file)
   AGENTS.md          pointer to CLAUDE.md for Codex/other agents; no content of its own
   FACTS.md           environment facts: paths, model ids, env var NAMES (never values)
-  HANDOFF.md         session handoff, rewritten at each pause (~/.agents/templates/handoff-template.md)
+  docs/handoffs/     session handoffs, `YYYY-MM-DDTHHMMSS-<slug>.md` (`~/.agents/templates/handoff-template.md`)
+  HANDOFF.md         legacy resume file; read only when `docs/handoffs/` is empty
   README.md          human intro
   docs/              specs, design notes, decision records
     SPEC.md          the current spec (one spec per feature; later specs: docs/spec-<feature>.md)

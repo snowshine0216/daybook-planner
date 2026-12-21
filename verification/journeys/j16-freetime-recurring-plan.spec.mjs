@@ -1,6 +1,12 @@
 // J16: configure Free Time (HH:MM + date range + visible hours) in Settings & Plan BEFORE Arrange, then intake + arrange
 // Snow's mixed deadline video + daily 30m/15m habits and verify every matching day is scheduled inside the saved windows.
 import { test, expect } from './evidence.mjs';
+import { addDays, todayKey } from '../../js/lib/dates.js';
+
+const HOLIDAY_FROM = addDays(todayKey(), 2);
+const HOLIDAY_TO = addDays(todayKey(), 3);
+const HORIZON_END = addDays(todayKey(), 6);
+const VIDEO_DEADLINE = '2027-12-31';
 
 const api = (page, method, url, body, headers = {}) => page.evaluate(([m, u, b, h]) => fetch(u, { method: m, headers: { 'content-type': 'application/json', ...h }, body: b ? JSON.stringify(b) : undefined })
   .then((r) => (m === 'GET' ? r.json() : r.status)), [method, url, body, headers]);
@@ -33,8 +39,8 @@ const saveDefaultFreeTime = async (page, { shot }) => {
 const saveHolidayRangeAndCheckDay = async (page, { shot, check }) => {
   const form = page.locator('[data-form="free-time-save"]');
   await form.locator('[name="scope"]').selectOption('range');
-  await form.locator('[name="from"]').fill('2026-12-21');
-  await form.locator('[name="to"]').fill('2026-12-22');
+  await form.locator('[name="from"]').fill(HOLIDAY_FROM);
+  await form.locator('[name="to"]').fill(HOLIDAY_TO);
   await form.locator('[name="label"]').fill('Holiday');
   await form.locator('[name="day.1"]').fill('10:00-12:00');
   await form.locator('[data-action="ft-copy-weekdays"]').click();
@@ -52,7 +58,7 @@ const editSavedHolidayRange = async (page, { shot, check }) => {
   await form.locator('.ft-range-open').first().click();
   await form.locator('.ft-editing-bar').waitFor();
   const vals = { from: await form.locator('[name="from"]').inputValue(), label: await form.locator('[name="label"]').inputValue(), mon: await form.locator('[name="day.1"]').inputValue() };
-  check('clicking saved date range in Settings loads its span and hours', vals.from === '2026-12-21' && vals.label === 'Holiday' && vals.mon.includes('10:00'), vals);
+  check('clicking saved date range in Settings loads its span and hours', vals.from === HOLIDAY_FROM && vals.label === 'Holiday' && vals.mon.includes('10:00'), vals);
   await shot('settings-holiday-editing');
   await form.locator('[name="day.6"]').fill('10:00-11:30');
   await form.locator('button[type="submit"]').click();
@@ -66,13 +72,14 @@ const editSavedHolidayRange = async (page, { shot, check }) => {
 
 const intakeRecurring = async (page, { shot, check }) => {
   await page.goto('/#plan');
-  await page.locator('[data-intake-text]').fill('1. Finish watching https://www.youtube.com/watch?v=7_kbBlaCQ9k by Dec 18\n2. Every day read 《万万没想到》 30 min\n3. 每日百词斩');
+  await page.locator('[data-intake-text]').fill(`1. Finish watching https://www.youtube.com/watch?v=7_kbBlaCQ9k by ${VIDEO_DEADLINE}\n2. Every day read 《万万没想到》 30 min\n3. 每日百词斩`);
   await page.locator('#intake-model').selectOption('deepseek-flash');
   await page.getByRole('button', { name: 'Understand' }).click();
   await page.locator('#intake-drafts').waitFor();
   const warnings = await page.locator('#intake-drafts .warnings li').count();
   check('recurring daily habits produce zero deadline warnings in intake', warnings === 0, { warnings });
   await shot('intake-recurring-drafts');
+  await page.locator('#intake-drafts input[aria-label="Deadline"]').first().fill(HORIZON_END);
   await page.getByRole('button', { name: 'Save 3 pursuits' }).click();
   await page.locator('#plan-free-summary').waitFor();
   const summary = await page.locator('#plan-free-summary').textContent();
@@ -101,8 +108,8 @@ const arrangeAndVerifyDisk = async (page, { shot, check }) => {
   check('daily reading placed on every matching day (6-7 days) at 30m each', reads.length >= 6 && new Set(reads.map((i) => i.date)).size === reads.length && reads.every((i) => i.durationMin === 30), reads.map((i) => [i.date, i.startMin, i.durationMin]));
   check('daily vocab placed on every matching day (6-7 days) at 15m each', vocab.length >= 6 && new Set(vocab.map((i) => i.date)).size === vocab.length && vocab.every((i) => i.durationMin === 15), vocab.map((i) => [i.date, i.startMin, i.durationMin]));
   check('one-off video scheduled for full 2h total', video.reduce((a, i) => a + i.hours, 0) === 2, video);
-  const hol = items.filter((i) => i.date === '2026-12-21' || i.date === '2026-12-22');
-  check('Holiday date range (10:00-12:00) respected on Dec 21-22', hol.length > 0 && hol.every((i) => i.startMin >= 600 && i.startMin + i.durationMin <= 720), hol.map((i) => [i.date, i.startMin, i.durationMin]));
+  const hol = items.filter((i) => i.date === HOLIDAY_FROM || i.date === HOLIDAY_TO);
+  check('Holiday date range (10:00-12:00) respected on the saved holiday days', hol.length > 0 && hol.every((i) => i.startMin >= 600 && i.startMin + i.durationMin <= 720), hol.map((i) => [i.date, i.startMin, i.durationMin]));
 };
 
 const verifyReloadPersistence = async (page, { check }) => {
