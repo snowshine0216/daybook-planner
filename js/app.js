@@ -103,6 +103,9 @@ const createToast = (el) => {
     $('#foot').innerHTML = out.foot;
     fillCapLink(out.capLinks);
     $('#period-label').textContent = out.label;
+    const todayButton = $('.today-btn');
+    todayButton.textContent = state.cursor === state.today ? 'Today' : formatShort(state.cursor);
+    todayButton.title = 'Go to today';
     document.querySelectorAll('[data-view]').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.view === state.view)));
     const target = targetDate();
     $('#qa-day-opt').textContent = `To ${formatShort(target)}`;

@@ -384,5 +384,6 @@
     "journeys": [
       "J20"
     ]
-  }
+  },
+  "C30": { "rules": [], "unit": [], "journeys": ["J15"] }
 }

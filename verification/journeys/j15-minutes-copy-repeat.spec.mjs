@@ -119,8 +119,28 @@ const editFutureAndReload = async (page, firstDate, { check }) => {
   check('editing "this and future" preserves past title and updates future occurrences after reload', oldKept && futUpdated, { oldKept, futUpdated });
 };
 
+const dateNavigation = async (page, { shot }) => {
+  const center = page.locator('[data-nav="0"]');
+  await expect(center).toHaveText('Today');
+  for (const [step, width] of [[-1, 1440], [1, 390]]) {
+    await page.setViewportSize({ width, height: 900 });
+    const expected = await page.evaluate((offset) => {
+      const date = new Date();
+      date.setDate(date.getDate() + offset);
+      return date.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
+    }, step);
+    await page.locator(`[data-nav="${step}"]`).click();
+    await expect(center).toHaveText(expected);
+    await shot(`date-${width}`);
+    await center.click();
+    await expect(center).toHaveText('Today');
+  }
+  await page.setViewportSize({ width: 1440, height: 1000 });
+};
+
 test('J15 minute slots, 15m drag, duplicate, copy/paste and repeating tasks', async ({ page, evidence }) => {
   await reset(page);
+  await dateNavigation(page, evidence);
   await minuteQuickAddAndDrag(page, evidence);
   await resize15m(page, evidence);
   await exactEdit(page, evidence);
