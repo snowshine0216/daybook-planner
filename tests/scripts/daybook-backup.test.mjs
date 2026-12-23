@@ -71,7 +71,7 @@ test('VPS-BACKUP B3: timer and SOP agree on the verifiable restore workflow', ()
   const sop = readFileSync('docs/daybook-vps-sop.md', 'utf8');
   assert.match(timer, /OnCalendar=\*-\*-\* 03:30:00 Asia\/Singapore\nPersistent=true/);
   assert.match(service, /daybook-backup\.py create \/var\/lib\/daybook\/data \/var\/backups\/daybook --keep 30/);
-  for (const term of ['Git', 'Cloudflare Access', 'DEEPSEEK_API_KEY', 'DASHSCOPE_API_KEY', 'daybook-backup.py verify', '/var/backups/daybook']) {
+  for (const term of ['Git', 'Cloudflare Access', '/etc/daybook/daybook.env', '/api/llm/status', 'daybook-backup.py verify', '/var/backups/daybook']) {
     assert.ok(sop.includes(term), term);
   }
 });
