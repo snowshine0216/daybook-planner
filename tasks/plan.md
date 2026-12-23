@@ -49,6 +49,12 @@ Checkpoints with Snow (pause only for a one-way door or a scope change, otherwis
 |---|---|---|---|---|
 | HANDOFF | Resume from dated repo handoffs | Session start reads the newest `docs/handoffs/` file and falls back to legacy root `HANDOFF.md`. The folder map lists `docs/handoffs/` with `YYYY-MM-DDTHHMMSS-<slug>.md`. `AGENTS.md` points to the same resume rule. `.gitignore` ignores `.worktrees/`. Legacy root `HANDOFF.md` stays. Product code is unchanged. | `CLAUDE.md`, `AGENTS.md`, `.gitignore`; full isolated `npm run verify` and signed `HANDOFF` verdict | S |
 
+## VPS operations
+
+| # | Task | Acceptance criteria | Evidence | Size |
+|---|---|---|---|---|
+| VPS-BACKUP | Automate hosted backups and document operations | A daily timer produces a private archive of persistent Daybook data, checks the archive before publishing it, and retains the latest 30 backups. A restore rehearsal reproduces the original files. The operating guide covers Git deployment, Cloudflare, key entry, migration, backup and recovery. | Backup contract tests, deployed timer and isolated restore evidence, full gate, independent verdict | S |
+
 ## Acceptance criteria registry
 
 | Task | Criterion ID | Evidence type | Observable outcome |
@@ -70,3 +76,6 @@ Checkpoints with Snow (pause only for a one-way door or a scope change, otherwis
 | REFLECT | V8 | e2e | Real desktop (1440px) and mobile (390px) journeys J19 and J20 cover completion through next-day check, 九宫格, period lessons, Recall, reload, keyboard focus and privacy without regressing J0–J18 |
 | REFLECT | V9 | unit+mutate | Targeted Reflect mutations fail their intended assertions while unmodified controls pass |
 | REFLECT | V10 | unit+gate | Full verification logs, exact checks, browser screenshots and clean candidate identity agree on REFLECT and pass gate completion validation |
+| VPS-BACKUP | B1 | unit | Verified archive reproduces planner files and traces, excludes runtime files, and catches corrupt data or unsafe members |
+| VPS-BACKUP | B2 | unit | Failed backup leaves the previous archives intact; a successful run retains only its latest archives |
+| VPS-BACKUP | B3 | unit | Delivery includes a persistent Singapore-time timer and documented instructions for deployment, verification and restore |

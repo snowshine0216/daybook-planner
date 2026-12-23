@@ -1,0 +1,18 @@
+[Unit]
+Description=Create and verify a private Daybook data backup
+StartLimitIntervalSec=30min
+StartLimitBurst=3
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/python3 /opt/daybook/ops/daybook-backup.py create /var/lib/daybook/data /var/backups/daybook --keep 30
+UMask=0077
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectHome=yes
+ProtectSystem=strict
+ReadOnlyPaths=/var/lib/daybook/data
+ReadWritePaths=/var/backups/daybook
+InaccessiblePaths=-/etc/daybook
+Restart=on-failure
+RestartSec=2min

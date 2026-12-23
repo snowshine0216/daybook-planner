@@ -20,3 +20,5 @@ Before resetting, finish ongoing requests and close other planner tabs or runnin
 ## Coach recovery
 
 If a save is interrupted, reopen the chat and use the proposal's Apply or Undo button to finish. Keep the planner open at one address in one browser profile. Coach Apply and Undo require Web Locks. Tabs at different addresses or in different profiles do not share these locks.
+
+For the hosted instance, see the [VPS operating procedure](docs/daybook-vps-sop.md).
