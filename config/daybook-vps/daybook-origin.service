@@ -1,0 +1,23 @@
+[Unit]
+Description=Daybook loopback proxy for Cloudflare Tunnel
+Requires=daybook.service
+After=daybook.service
+
+[Service]
+DynamicUser=yes
+EnvironmentFile=/etc/daybook/origin.env
+Environment=XDG_CONFIG_HOME=/var/lib/daybook-origin/config
+Environment=XDG_DATA_HOME=/var/lib/daybook-origin/data
+ExecStart=/opt/daybook/caddy run --config /etc/daybook/Caddyfile
+StateDirectory=daybook-origin
+StateDirectoryMode=0700
+UMask=0077
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=yes
+Restart=on-failure
+RestartSec=3s
+
+[Install]
+WantedBy=multi-user.target

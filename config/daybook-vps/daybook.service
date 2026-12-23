@@ -1,0 +1,28 @@
+[Unit]
+Description=Daybook Planner
+After=network.target
+
+[Service]
+User=daybook
+Group=daybook
+WorkingDirectory=/opt/daybook/app
+Environment=DAYBOOK_PORT=4318
+Environment=DAYBOOK_DATA_DIR=/var/lib/daybook/data
+Environment=TZ=Asia/Singapore
+Environment=GIT_CONFIG_COUNT=1
+Environment=GIT_CONFIG_KEY_0=safe.directory
+Environment=GIT_CONFIG_VALUE_0=/opt/daybook/app
+EnvironmentFile=-/etc/daybook/daybook.env
+ExecStart=/opt/daybook/node /opt/daybook/app/server/main.mjs
+StateDirectory=daybook
+StateDirectoryMode=0700
+UMask=0077
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=yes
+Restart=on-failure
+RestartSec=3s
+
+[Install]
+WantedBy=multi-user.target
